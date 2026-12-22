@@ -623,6 +623,25 @@
     body.batwoman-pov .pov-accent-text { color: #f472b6 !important; }
     body.batwoman-pov .pov-accent-border { border-color: rgba(244, 114, 182, 0.55) !important; }
     body.batwoman-pov #heroTitleAccent { color: #f472b6; }
+    .hud-action-btn {
+      height: 34px;
+      min-width: 34px;
+      padding: 0 9px;
+      border-radius: 10px;
+      background: rgba(10, 16, 32, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #e2e8f0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+    .hud-action-btn:hover { border-color: #facc15; color: #f8fafc; }
+    body.desktop-mode #btnTouchToggle { display: none; }
     .z-50 { z-index: 50; }
     .bg-black\/75 { background-color: rgba(0, 0, 0, 0.75); }
     .bg-slate-950\/90 { background-color: rgba(2, 6, 23, 0.90); }
@@ -658,10 +677,10 @@
 
       <!-- Utility controls -->
       <div class="flex items-center gap-1.5 pointer-events-auto">
-        <button id="btnTouchToggle" type="button" class="glass rounded-xl px-2 py-1.5 text-xs font-bold text-slate-200 hover:border-yellow-400" title="Toggle Touch Controls">📱</button>
-        <button id="btnPause" type="button" class="glass rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-200 hover:border-yellow-400" title="Pause">II</button>
-        <button id="btnMuteHud" type="button" class="glass rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-200 hover:border-yellow-400" title="Mute / Unmute">🔊</button>
-        <button id="btnExitHud" type="button" class="glass rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-200 hover:border-yellow-400">Exit</button>
+        <button id="btnTouchToggle" type="button" class="hud-action-btn" title="Toggle Touch Controls" aria-label="Toggle Touch Controls"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg></button>
+        <button id="btnPause" type="button" class="hud-action-btn" title="Pause" aria-label="Pause"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg></button>
+        <button id="btnMuteHud" type="button" class="hud-action-btn" title="Mute / Unmute" aria-label="Mute or Unmute"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+        <button id="btnExitHud" type="button" class="hud-action-btn" title="Exit to Lobby"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Exit</span></button>
       </div>
     </div>
 
@@ -2147,7 +2166,9 @@
     if (sName) sName.textContent = eq.name;
     if (sTrait) sTrait.textContent = eq.trait;
     btnMuteLobby.textContent = profile.muted ? '🔇' : '🔊';
-    btnMuteHud.textContent = profile.muted ? '🔇' : '🔊';
+    btnMuteHud.innerHTML = profile.muted
+      ? '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>'
+      : '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
     const hasClaimable = Object.values(profile.missions).some(m => m.progress >= m.goal && !m.claimed);
     missionsDot.classList.toggle('hidden', !hasClaimable);
     renderWantedBoard();
