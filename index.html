@@ -4654,7 +4654,7 @@
       ctx.ellipse(0, 5, f.isPlayer ? 22 : 17, 4.5, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
-      if (f.isPlayer && !(onlineMode && onlineRole === 'guest')) {
+      if (f.isPlayer) {
         ctx.strokeStyle = '#facc15';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
@@ -5467,11 +5467,6 @@
     }
     storyActive = false;
     storyBossPhase2 = false;
-    if (onlineMode && onlineRole === 'host' && onlineWs && onlineWs.readyState === 1) {
-      try {
-        onlineWs.send(JSON.stringify({ type: 'event', kind: 'match_end', winnerId: winner.id, reason }));
-      } catch (_) {}
-    }
     if (onlineMode || onlineWs) closeOnlineRoom(true);
     const om = document.getElementById('onlineModal');
     if (om) om.classList.add('hidden');
