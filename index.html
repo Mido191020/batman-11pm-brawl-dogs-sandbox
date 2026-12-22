@@ -405,9 +405,14 @@
     }
 
     .hud-chip {
-      background: rgba(10, 16, 32, 0.88);
+      background: rgba(10, 16, 32, 0.92);
       border: 1px solid rgba(148, 163, 184, 0.24);
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+    body.in-match .backdrop-blur-sm,
+    body.in-match .backdrop-blur-md {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
     }
 
     .btn-gold {
@@ -1882,7 +1887,7 @@
 
   // --- DOM References ---
   const canvas = document.getElementById('gameCanvas');
-  const ctx = canvas.getContext('2d', { alpha: false });
+  const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true }) || canvas.getContext('2d', { alpha: false });
   const lobbyOverlay = document.getElementById('lobbyOverlay');
   const pauseOverlay = document.getElementById('pauseOverlay');
   const transitionOverlay = document.getElementById('transitionOverlay');
@@ -1904,8 +1909,16 @@
   const analogKnobEl = document.getElementById('analogKnob');
   const analogArcEl = document.getElementById('analogArc');
   let lastTimerSec = -1;
-  let dprCap = (('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || window.matchMedia('(pointer: coarse)').matches) ? 1.5 : 2;
+  let lastCdText = '';
+  let dprCap = (('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || window.matchMedia('(pointer: coarse)').matches) ? 1.25 : 1.5;
   let avgFrameMs = 16.67;
+  const frameTimeRing = new Float32Array(120);
+  let frameTimeIdx = 0;
+  let frameTimeCount = 0;
+  let frameP50Ms = 16.67;
+  let frameP95Ms = 16.67;
+  let frameMaxMs = 16.67;
+  let lastDrawAlpha = 0;
   let dprSlowSec = 0;
   let dprSteppedDown = false;
 
@@ -2787,6 +2800,14 @@
       accent: isMalak ? '#f472b6' : c.accent,
       x: opts.x,
       y: ARENA_Y,
+      prevX: opts.x,
+      prevY: ARENA_Y,
+      trailChain: Array.from({ length: 4 }, (_, i) => ({
+        x: opts.x - (opts.facing || 1) * (6 + i * 9),
+        y: ARENA_Y - 45 + i * 6,
+        ox: opts.x - (opts.facing || 1) * (6 + i * 9),
+        oy: ARENA_Y - 45 + i * 6
+      })),
       vx: 0,
       knockVx: 0,
       vy: 0,
@@ -3999,9 +4020,26 @@
       }
     }
 
-    // Tick input buffer
-    for (const k of Object.keys(inputBuffer)) {
-      if (inputBuffer[k] > 0) inputBuffer[k] = Math.max(0, inputBuffer[k] - dt);
+    // Tick input buffer (zero per-tick Object.keys allocation)
+    if (inputBuffer.jump > 0) inputBuffer.jump = Math.max(0, inputBuffer.jump - dt);
+    if (inputBuffer.punch > 0) inputBuffer.punch = Math.max(0, inputBuffer.punch - dt);
+    if (inputBuffer.parry > 0) inputBuffer.parry = Math.max(0, inputBuffer.parry - dt);
+    if (inputBuffer.batarang > 0) inputBuffer.batarang = Math.max(0, inputBuffer.batarang - dt);
+    if (inputBuffer.surge > 0) inputBuffer.surge = Math.max(0, inputBuffer.surge - dt);
+    if (inputBuffer.dash > 0) inputBuffer.dash = Math.max(0, inputBuffer.dash - dt);
+
+    // Snapshot previous positions for smooth render interpolation
+    for (let i = 0; i < fighters.length; i++) {
+      fighters[i].prevX = fighters[i].x;
+      fighters[i].prevY = fighters[i].y;
+    }
+    for (let i = 0; i < projectiles.length; i++) {
+      projectiles[i].prevX = projectiles[i].x;
+      projectiles[i].prevY = projectiles[i].y;
+    }
+    for (let i = 0; i < crates.length; i++) {
+      crates[i].prevX = crates[i].x;
+      crates[i].prevY = crates[i].y;
     }
 
     if (hitstop > 0) {
@@ -4056,6 +4094,14 @@
             f.alive = true;
             f.x = (arenaLeft + arenaRight) / 2 + (Math.random() - 0.5) * 140;
             f.y = ARENA_Y - 170;
+            f.prevX = f.x;
+            f.prevY = f.y;
+            if (f.trailChain) {
+              for (let ti = 0; ti < f.trailChain.length; ti++) {
+                f.trailChain[ti].x = f.trailChain[ti].ox = f.x - f.facing * (6 + ti * 9);
+                f.trailChain[ti].y = f.trailChain[ti].oy = f.y - 45 + ti * 6;
+              }
+            }
             f.vx = 0;
             f.knockVx = 0;
             f.vy = 0;
@@ -4305,6 +4351,39 @@
         }
       }
       if (f.y > WORLD_H + 65 || f.x < -90 || f.x > WORLD_W + 90) handleRingOut(f);
+
+      // Update 4-node Verlet spring chain for living hair / capes / whip / scarf
+      if (f.trailChain && f.trailChain.length === 4) {
+        const ch = f.trailChain;
+        const ax = f.x - f.facing * 5 * f.scale;
+        const ay = f.y - 45 * f.scale;
+        ch[0].x = ch[0].ox = ax;
+        ch[0].y = ch[0].oy = ay;
+        const windX = -f.facing * 26 - f.vx * 0.08;
+        const gravY = 120;
+        for (let ni = 1; ni < 4; ni++) {
+          const n = ch[ni];
+          const vx = (n.x - n.ox) * 0.86;
+          const vy = (n.y - n.oy) * 0.86;
+          n.ox = n.x;
+          n.oy = n.y;
+          n.x += vx + windX * dt * dt * 14;
+          n.y += vy + gravY * dt * dt * 14;
+        }
+        const segLen = 9.5 * f.scale;
+        for (let iter = 0; iter < 2; iter++) {
+          for (let ni = 1; ni < 4; ni++) {
+            const p0 = ch[ni - 1];
+            const p1 = ch[ni];
+            const dx = p1.x - p0.x;
+            const dy = p1.y - p0.y;
+            const d = Math.hypot(dx, dy) || 0.001;
+            const diff = (d - segLen) / d;
+            p1.x -= dx * diff;
+            p1.y -= dy * diff;
+          }
+        }
+      }
     }
 
     // 11 PM Bat-Gadget Supply Crates (drop onto rooftop for dynamic mid-match powerups!)
@@ -4402,9 +4481,14 @@
     const p = fighters.find(f => f.isPlayer);
     if (p) {
       if (p.batarangCooldown > 0) {
+        const cdStr = p.batarangCooldown.toFixed(1);
+        if (cdStr !== lastCdText) {
+          lastCdText = cdStr;
+          cdOverlay.textContent = cdStr;
+        }
         cdOverlay.classList.remove('hidden');
-        cdOverlay.textContent = p.batarangCooldown.toFixed(1);
-      } else {
+      } else if (lastCdText !== '') {
+        lastCdText = '';
         cdOverlay.classList.add('hidden');
       }
       if (tSurgeBtn) tSurgeBtn.classList.toggle('hidden', p.surge < 100);
@@ -4548,39 +4632,133 @@
   }
 
   let lastHudSig = '';
+  let lastHudRosterKey = '';
   let hudRedrawCount = 0;
+  let hudInnerHtmlCount = 0;
+  let hudCardRefs = [];
+
+  function buildHudNodes() {
+    hudFighters.textContent = '';
+    hudCardRefs = fighters.map(f => {
+      const card = document.createElement('div');
+      const border = f.isPlayer ? 'border-yellow-400/85 shadow-[0_0_12px_rgba(250,204,21,0.22)]' : 'border-slate-700/80';
+      card.className = `hud-chip relative overflow-hidden rounded-lg px-1.5 sm:px-2 py-1 border ${border} flex items-center gap-1.5`;
+
+      const img = document.createElement('img');
+      img.src = f.costume.img;
+      img.alt = '';
+      img.className = 'w-5 h-5 sm:w-6 sm:h-6 rounded-md object-cover border border-slate-600 shrink-0';
+
+      const col = document.createElement('div');
+      col.className = 'leading-none';
+
+      const topRow = document.createElement('div');
+      topRow.className = 'text-[9px] sm:text-[10px] font-extrabold text-white flex items-center gap-0.5 max-w-[66px] truncate';
+      const bossSpan = document.createElement('span');
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = f.name;
+      const stocksSpan = document.createElement('span');
+      stocksSpan.className = 'text-[8px] text-yellow-300 tracking-tighter ml-0.5';
+      topRow.appendChild(bossSpan);
+      topRow.appendChild(nameSpan);
+      topRow.appendChild(stocksSpan);
+
+      const botRow = document.createElement('div');
+      botRow.className = 'flex items-center gap-1 mt-0.5';
+      const dmgSpan = document.createElement('span');
+      dmgSpan.className = 'font-display text-[11px] sm:text-xs font-bold text-emerald-300 tabular-nums';
+      botRow.appendChild(dmgSpan);
+
+      let surgeSpan = null;
+      if (f.isPlayer) {
+        surgeSpan = document.createElement('span');
+        surgeSpan.className = 'text-[8px] font-black text-sky-300/80 tabular-nums';
+        botRow.appendChild(surgeSpan);
+      }
+
+      col.appendChild(topRow);
+      col.appendChild(botRow);
+
+      const barWrap = document.createElement('div');
+      barWrap.className = 'absolute bottom-0 inset-x-0 h-[2px] bg-slate-800';
+      const barFill = document.createElement('div');
+      barFill.className = 'h-full';
+      barFill.style.transformOrigin = 'left center';
+      barFill.style.width = '100%';
+      barFill.style.transform = 'scaleX(0)';
+      barWrap.appendChild(barFill);
+
+      card.appendChild(img);
+      card.appendChild(col);
+      card.appendChild(barWrap);
+      hudFighters.appendChild(card);
+
+      return {
+        id: f.id, card, bossSpan, stocksSpan, dmgSpan, surgeSpan, barFill,
+        lastDead: null, lastBoss: null, lastStocks: null, lastDmg: -1, lastDmgTier: -1, lastSurge: -1, lastSurgeFull: null
+      };
+    });
+  }
+
   function updateHudPills(force = false) {
+    const rosterKey = fighters.map(f => `${f.id}:${f.name}:${f.costume.id}`).join('|') + `|${roundStage}`;
+    if (force || rosterKey !== lastHudRosterKey || hudCardRefs.length !== fighters.length) {
+      lastHudRosterKey = rosterKey;
+      buildHudNodes();
+      lastHudSig = '';
+    }
     const sig = fighters.map(f =>
       `${f.id}|${f.alive?1:0}|${f.stocks}|${Math.round(f.damage)}|${f.isPlayer?Math.round(f.surge):0}|${f.isBoss?1:0}`
     ).join(';') + `|${roundStage}`;
     if (!force && sig === lastHudSig) return;
     lastHudSig = sig;
     hudRedrawCount++;
-    hudFighters.innerHTML = fighters.map(f => {
-      const deadCls = (!f.alive && f.stocks <= 0) ? 'opacity-35 grayscale' : '';
-      const bossTag = f.isBoss ? '👑' : '';
-      const border = f.isPlayer ? 'border-yellow-400/85 shadow-[0_0_12px_rgba(250,204,21,0.22)]' : 'border-slate-700/80';
+
+    const showStocks = selectedMode === 'tournament' && roundStage === 2;
+    for (let i = 0; i < fighters.length; i++) {
+      const f = fighters[i];
+      const ref = hudCardRefs[i];
+      if (!ref) continue;
+      const isDead = !f.alive && f.stocks <= 0;
+      if (isDead !== ref.lastDead) {
+        ref.lastDead = isDead;
+        ref.card.classList.toggle('opacity-35', isDead);
+        ref.card.classList.toggle('grayscale', isDead);
+      }
+      if (f.isBoss !== ref.lastBoss) {
+        ref.lastBoss = f.isBoss;
+        ref.bossSpan.textContent = f.isBoss ? '👑' : '';
+      }
+      const stockTxt = showStocks ? '●'.repeat(Math.max(0, f.stocks)) : '';
+      if (stockTxt !== ref.lastStocks) {
+        ref.lastStocks = stockTxt;
+        ref.stocksSpan.textContent = stockTxt;
+      }
       const dmg = Math.round(f.damage);
-      const dmgColor = dmg >= 100 ? 'text-red-400' : dmg >= 55 ? 'text-amber-300' : 'text-emerald-300';
-      const barColor = dmg >= 100 ? '#ef4444' : dmg >= 55 ? '#fbbf24' : '#34d399';
-      const barPct = Math.min(100, Math.round((dmg / 140) * 100));
-      const stockDots = selectedMode === 'tournament' && roundStage === 2
-        ? `<span class="text-[8px] text-yellow-300 tracking-tighter ml-0.5">${'●'.repeat(Math.max(0, f.stocks))}</span>`
-        : '';
-      return `<div class="hud-chip relative overflow-hidden rounded-lg px-1.5 sm:px-2 py-1 border ${border} ${deadCls} flex items-center gap-1.5">
-        <img src="${f.costume.img}" alt="" class="w-5 h-5 sm:w-6 sm:h-6 rounded-md object-cover border border-slate-600 shrink-0" />
-        <div class="leading-none">
-          <div class="text-[9px] sm:text-[10px] font-extrabold text-white flex items-center gap-0.5 max-w-[66px] truncate">${bossTag}${escapeHtml(f.name)}${stockDots}</div>
-          <div class="flex items-center gap-1 mt-0.5">
-            <span class="font-display text-[11px] sm:text-xs font-bold ${dmgColor} tabular-nums">${dmg}%</span>
-            ${f.isPlayer ? `<span class="text-[8px] font-black ${f.surge >= 100 ? 'text-yellow-300 animate-pulse' : 'text-sky-300/80'} tabular-nums">⚡${Math.round(f.surge)}%</span>` : ''}
-          </div>
-        </div>
-        <div class="absolute bottom-0 inset-x-0 h-[2px] bg-slate-800">
-          <div class="h-full transition-all duration-150" style="width:${barPct}%;background:${barColor}"></div>
-        </div>
-      </div>`;
-    }).join('');
+      if (dmg !== ref.lastDmg) {
+        ref.lastDmg = dmg;
+        ref.dmgSpan.textContent = `${dmg}%`;
+        const tier = dmg >= 100 ? 2 : dmg >= 55 ? 1 : 0;
+        if (tier !== ref.lastDmgTier) {
+          ref.lastDmgTier = tier;
+          ref.dmgSpan.className = `font-display text-[11px] sm:text-xs font-bold tabular-nums ${tier === 2 ? 'text-red-400' : tier === 1 ? 'text-amber-300' : 'text-emerald-300'}`;
+          ref.barFill.style.backgroundColor = tier === 2 ? '#ef4444' : tier === 1 ? '#fbbf24' : '#34d399';
+        }
+        ref.barFill.style.transform = `scaleX(${Math.min(1, dmg / 140).toFixed(3)})`;
+      }
+      if (ref.surgeSpan) {
+        const sg = Math.round(f.surge);
+        if (sg !== ref.lastSurge) {
+          ref.lastSurge = sg;
+          ref.surgeSpan.textContent = `⚡${sg}%`;
+          const full = sg >= 100;
+          if (full !== ref.lastSurgeFull) {
+            ref.lastSurgeFull = full;
+            ref.surgeSpan.className = `text-[8px] font-black tabular-nums ${full ? 'text-yellow-300 animate-pulse' : 'text-sky-300/80'}`;
+          }
+        }
+      }
+    }
   }
 
   // --- Rendering (Module 3: Offscreen 2-Layer Parallax + Arena Lighting + Platforms) ---
@@ -4803,21 +4981,22 @@
     }
   }
 
-  function drawFighter(f) {
+  function drawFighter(f, nowMs = performance.now(), alpha = 1) {
     if (!f.alive) return;
+    const rx = (typeof f.prevX === 'number') ? f.prevX + (f.x - f.prevX) * alpha : f.x;
+    const ry = (typeof f.prevY === 'number') ? f.prevY + (f.y - f.prevY) * alpha : f.y;
     const suit = f.costume || COSTUMES[0];
     const sid = suit.id || 'vigilante';
-    const nowMs = performance.now();
     const isFlash = f.flashWhite > 0;
     const speedRatio = Math.min(1, Math.abs(f.vx) / 320);
     const isMoving = Math.abs(f.vx) > 22;
     const runPhase = isMoving ? (f.animPhase || nowMs * 0.022) : nowMs * 0.005;
     const runBob = (f.grounded && isMoving) ? -Math.abs(Math.sin(runPhase)) * 3.8 * speedRatio : 0;
-    const idleBob = (f.grounded && !isMoving ? Math.sin(nowMs * 0.006 + f.x * 0.03) * 1.6 : 0) + runBob;
+    const idleBob = (f.grounded && !isMoving ? Math.sin(nowMs * 0.006 + rx * 0.03) * 1.6 : 0) + runBob;
 
     ctx.save();
     const vibX = (hitstop > 0 && f.stunTimer > 0) ? (Math.sin(nowMs * 0.14) * 3.5) : 0;
-    ctx.translate(f.x + vibX, f.y);
+    ctx.translate(rx + vibX, ry);
 
     if (f.invulnTimer > 0 && Math.floor(f.invulnTimer * 16) % 2 === 0) ctx.globalAlpha = 0.45;
     ctx.scale(f.facing * f.scale * (f.sx || 1), f.scale * (f.sy || 1));
@@ -4861,33 +5040,40 @@
       }
     }
 
-    // --- 1. CHARACTER-SPECIFIC CAPE / GLIDER WINGS / WHIP / SCARF (with Rim-Light Separation) ---
-    const capeWave = Math.sin(nowMs * 0.015 + f.x * 0.05) * 5.5;
+    // --- 1. CHARACTER-SPECIFIC CAPE / GLIDER WINGS / WHIP / SCARF (with Verlet Spring Secondary Motion) ---
+    const capeWave = Math.sin(nowMs * 0.015 + rx * 0.05) * 5.5;
     const airFlare = f.grounded ? 0 : Math.max(-14, Math.min(18, -f.vy * 0.032));
     const spdDrag = Math.abs(f.vx) * 0.026 + (f.dashTimer > 0 ? 13 : 0);
+    // Verlet spring offset in fighter-local coordinates (drives flowing tail/cape/scarf/whip tips!)
+    let vdx = 0, vdy = 0;
+    if (f.trailChain && f.trailChain.length === 4) {
+      const tip = f.trailChain[3];
+      const base = f.trailChain[0];
+      vdx = Math.max(-22, Math.min(22, ((tip.x - base.x) * f.facing) / (f.scale || 1) + 27)) * 0.55;
+      vdy = Math.max(-18, Math.min(18, ((tip.y - base.y) / (f.scale || 1)) - 18)) * 0.55;
+    }
 
     if (isCatwoman) {
-      // Catwoman: gracefully coiled/curved dark-leather whip trailing from hip (no stiff pink stick!)
+      // Catwoman: gracefully coiled/curved dark-leather whip driven by Verlet spring motion
       ctx.strokeStyle = isFlash ? '#ffffff' : '#1b1126';
       ctx.lineWidth = 2.6;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(-6, -24 + idleBob);
-      ctx.bezierCurveTo(-18 - spdDrag * 0.45, -18 + capeWave * 0.55 + airFlare * 0.35, -26 - spdDrag * 0.75, -31 + capeWave * 0.85 + airFlare * 0.5, -19 - spdDrag * 0.65, -36 + capeWave * 0.45 + airFlare * 0.6);
-      ctx.quadraticCurveTo(-14 - spdDrag * 0.5, -38 + capeWave * 0.3, -29 - spdDrag * 0.9, -23 + capeWave * 0.6 + airFlare * 0.5);
+      ctx.bezierCurveTo(-18 - spdDrag * 0.45 + vdx * 0.5, -18 + capeWave * 0.45 + airFlare * 0.35 + vdy * 0.5, -26 - spdDrag * 0.75 + vdx, -31 + capeWave * 0.65 + airFlare * 0.5 + vdy, -19 - spdDrag * 0.65 + vdx, -36 + capeWave * 0.4 + airFlare * 0.6 + vdy);
+      ctx.quadraticCurveTo(-14 - spdDrag * 0.5 + vdx, -38 + capeWave * 0.3 + vdy, -29 - spdDrag * 0.9 + vdx * 1.15, -23 + capeWave * 0.5 + airFlare * 0.5 + vdy * 1.15);
       ctx.stroke();
-      // Subtle rose-silver sheen along outer whip curve
       ctx.strokeStyle = isFlash ? '#ffffff' : 'rgba(244, 114, 182, 0.65)';
       ctx.lineWidth = 1.0;
       ctx.stroke();
     } else if (isRoseShadow) {
-      // Rose Vigilante: flowing silk rose-gold scarf trailing cleanly from neck
+      // Rose Vigilante: flowing silk rose-gold scarf driven by Verlet spring motion
       ctx.strokeStyle = isFlash ? '#ffffff' : '#db2777';
       ctx.lineWidth = 4.6;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(-4, -45 + idleBob);
-      ctx.bezierCurveTo(-17 - spdDrag * 0.65, -49 + capeWave * 0.65 + airFlare * 0.35, -27 - spdDrag * 0.9, -37 + capeWave * 0.9 + airFlare * 0.5, -34 - spdDrag * 1.05, -41 + capeWave * 0.55 + airFlare * 0.6);
+      ctx.bezierCurveTo(-17 - spdDrag * 0.65 + vdx * 0.6, -49 + capeWave * 0.5 + airFlare * 0.35 + vdy * 0.6, -27 - spdDrag * 0.9 + vdx, -37 + capeWave * 0.7 + airFlare * 0.5 + vdy, -34 - spdDrag * 1.05 + vdx * 1.2, -41 + capeWave * 0.45 + airFlare * 0.6 + vdy * 1.2);
       ctx.stroke();
       ctx.strokeStyle = isFlash ? '#ffffff' : '#fbcfe8';
       ctx.lineWidth = 1.4;
@@ -5309,7 +5495,7 @@
     const headY = -55 + idleBob;
     const headR = isFemale ? 9.0 : 9.8;
 
-    // Layered flowing hair behind head for female suits
+    // Layered flowing hair behind head for female suits (driven by Verlet spring)
     if (isFemale && !isFlash) {
       const hairBase = isBatwoman ? '#991b1b'
         : isBatgirl ? '#9a3412'
@@ -5322,15 +5508,15 @@
       ctx.fillStyle = hairBase;
       ctx.beginPath();
       ctx.moveTo(-5, headY - 5);
-      ctx.quadraticCurveTo(-18 - spdDrag * 0.5, headY - 7 + capeWave * 0.45, -24 - spdDrag * 0.75, headY + 5 + capeWave * 0.6 + airFlare * 0.25);
-      ctx.quadraticCurveTo(-15 - spdDrag * 0.35, headY + 9 + capeWave * 0.35, -5, headY + 4);
+      ctx.quadraticCurveTo(-18 - spdDrag * 0.5 + vdx * 0.6, headY - 7 + capeWave * 0.35 + vdy * 0.6, -24 - spdDrag * 0.75 + vdx, headY + 5 + capeWave * 0.5 + airFlare * 0.25 + vdy);
+      ctx.quadraticCurveTo(-15 - spdDrag * 0.35 + vdx * 0.5, headY + 9 + capeWave * 0.3 + vdy * 0.5, -5, headY + 4);
       ctx.closePath();
       ctx.fill();
       ctx.strokeStyle = hairHi;
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(-7, headY - 2);
-      ctx.quadraticCurveTo(-16 - spdDrag * 0.4, headY - 3 + capeWave * 0.4, -21 - spdDrag * 0.6, headY + 4 + capeWave * 0.5);
+      ctx.quadraticCurveTo(-16 - spdDrag * 0.4 + vdx * 0.5, headY - 3 + capeWave * 0.35 + vdy * 0.5, -21 - spdDrag * 0.6 + vdx * 0.9, headY + 4 + capeWave * 0.45 + vdy * 0.9);
       ctx.stroke();
     }
 
@@ -5440,13 +5626,16 @@
       ctx.fill();
     }
 
+    const isBlinking = f.grounded && !isMoving && f.stunTimer <= 0 && f.attackTimer <= 0 && ((nowMs + (rx * 17)) % 3800 < 110);
     if (isFemale) {
-      // Expressive feminine eyes
-      ctx.fillStyle = f.stunTimer > 0 ? '#ef4444' : (isBatwoman ? '#ffffff' : (isBatgirl ? '#fef08a' : (isRoseShadow ? '#f472b6' : '#fbcfe8')));
-      ctx.beginPath();
-      ctx.moveTo(1.8, headY - 2.0); ctx.lineTo(8.0, headY - 3.0); ctx.lineTo(6.8, headY + 0.3);
-      ctx.closePath();
-      ctx.fill();
+      // Expressive feminine eyes with subtle idle blink
+      if (!isBlinking) {
+        ctx.fillStyle = f.stunTimer > 0 ? '#ef4444' : (isBatwoman ? '#ffffff' : (isBatgirl ? '#fef08a' : (isRoseShadow ? '#f472b6' : '#fbcfe8')));
+        ctx.beginPath();
+        ctx.moveTo(1.8, headY - 2.0); ctx.lineTo(8.0, headY - 3.0); ctx.lineTo(6.8, headY + 0.3);
+        ctx.closePath();
+        ctx.fill();
+      }
     } else if (sid === 'cyber') {
       // Swept-back angular cyber tech-fins + cyan LED visor
       ctx.fillStyle = isFlash ? '#ffffff' : '#0f172a';
@@ -5604,21 +5793,40 @@
       ctx.stroke();
     }
 
+    // 3-Phase Active Melee Combat Smear Arc (anime fighting-game crescent slash!)
+    if (f.attackTimer > 0 && !isFlash) {
+      const pArc = Math.max(0, Math.min(1, f.attackTimer / 0.16));
+      ctx.save();
+      ctx.globalAlpha = 0.85 * pArc;
+      ctx.strokeStyle = effectiveAccent;
+      ctx.lineWidth = (f.comboStep === 2 || f.isDashAttack) ? 7.5 : 4.8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(14, -34 + idleBob, (f.comboStep === 2 || f.isDashAttack) ? 34 : 26, -0.95, 0.85);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.arc(16, -34 + idleBob, (f.comboStep === 2 || f.isDashAttack) ? 31 : 23, -0.75, 0.65);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.restore();
 
-    const topY = f.y - 76 * f.scale;
+    const topY = ry - 76 * f.scale;
     if (f.attackWindup > 0) {
       ctx.save();
       ctx.fillStyle = '#facc15';
       ctx.font = '900 22px Inter, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('⚡', f.x, topY - 18);
+      ctx.fillText('⚡', rx, topY - 18);
       ctx.restore();
     }
     if (f.isBoss) {
       ctx.font = '18px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('👑', f.x, topY - 16);
+      ctx.fillText('👑', rx, topY - 16);
     }
     // Skip floating canvas nameplate in lobby (top-left profile badge already shows name; avoids overlapping CONTROLS bar)
     if (gameState !== 'lobby') {
@@ -5626,21 +5834,21 @@
       ctx.font = '700 12px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = f.isPlayer ? '#facc15' : '#e2e8f0';
-      ctx.fillText(f.name, f.x, topY);
+      ctx.fillText(f.name, rx, topY);
       if (f.isPlayer && gameState === 'playing') {
-        const bob = Math.sin(performance.now() * 0.008) * 3;
+        const bob = Math.sin(nowMs * 0.008) * 3;
         ctx.fillStyle = '#facc15';
         ctx.beginPath();
-        ctx.moveTo(f.x, topY - 12 + bob);
-        ctx.lineTo(f.x - 5.5, topY - 21 + bob);
-        ctx.lineTo(f.x + 5.5, topY - 21 + bob);
+        ctx.moveTo(rx, topY - 12 + bob);
+        ctx.lineTo(rx - 5.5, topY - 21 + bob);
+        ctx.lineTo(rx + 5.5, topY - 21 + bob);
         ctx.closePath();
         ctx.fill();
       }
       if (f.speechTimer > 0 && f.speechText) {
         ctx.font = '800 10px Inter, sans-serif';
         const tw = ctx.measureText(f.speechText).width + 12;
-        const bx = Math.max(tw / 2 + 8, Math.min(WORLD_W - tw / 2 - 8, f.x));
+        const bx = Math.max(tw / 2 + 8, Math.min(WORLD_W - tw / 2 - 8, rx));
         ctx.fillStyle = f.isPlayer ? 'rgba(250,204,21,0.95)' : 'rgba(255,255,255,0.94)';
         ctx.beginPath();
         ctx.roundRect(bx - tw / 2, topY - 38, tw, 18, 6);
@@ -5652,7 +5860,12 @@
     }
   }
 
-  function draw() {
+  let cachedLobbySpotKey = '';
+  let cachedLobbySpotGrad = null;
+
+  function draw(alpha = 1) {
+    lastDrawAlpha = alpha;
+    document.body.classList.toggle('in-match', gameState === 'playing');
     const isPortrait = height > width * 1.05;
     let scale = Math.min(width / WORLD_W, height / WORLD_H);
     let camCenterX = WORLD_W / 2;
@@ -5677,16 +5890,16 @@
 
     drawBackground(camCenterX);
     drawArena();
-    // Ring-out vertical light beams
+    // Ring-out vertical light beams (zero per-frame gradient allocation)
     for (const bm of ringBeams) {
       const a = Math.max(0, bm.life / bm.maxLife);
       ctx.save();
-      ctx.globalAlpha = a * 0.65;
-      const g = ctx.createLinearGradient(bm.x, WORLD_H, bm.x, 0);
-      g.addColorStop(0, bm.color);
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(bm.x - 28 * a, 0, 56 * a, WORLD_H);
+      ctx.globalAlpha = a * 0.45;
+      ctx.fillStyle = bm.color;
+      ctx.fillRect(bm.x - 26 * a, 0, 52 * a, WORLD_H);
+      ctx.globalAlpha = a * 0.25;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(bm.x - 10 * a, 0, 20 * a, WORLD_H);
       ctx.restore();
     }
     // Afterimage knockback trails
@@ -5733,37 +5946,41 @@
         speechTimer: 0,
         speechText: ''
       };
-      // Subtle spotlight halo under hero on the rooftop (pink for Catwoman POV)
-      ctx.save();
-      const spot = ctx.createRadialGradient(lobbyHero.x, ARENA_Y, 8, lobbyHero.x, ARENA_Y, 96);
-      spot.addColorStop(0, isCatwomanPov() ? '#f472b655' : (eq.accent + '44'));
-      spot.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = spot;
+      // Cached spotlight halo under hero on the rooftop (zero per-frame radialGradient allocation)
+      const spotKey = isCatwomanPov() ? 'cw' : eq.accent;
+      if (spotKey !== cachedLobbySpotKey || !cachedLobbySpotGrad) {
+        cachedLobbySpotKey = spotKey;
+        cachedLobbySpotGrad = ctx.createRadialGradient(WORLD_W * 0.5, ARENA_Y, 8, WORLD_W * 0.5, ARENA_Y, 96);
+        cachedLobbySpotGrad.addColorStop(0, isCatwomanPov() ? '#f472b655' : (eq.accent + '44'));
+        cachedLobbySpotGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      }
+      ctx.fillStyle = cachedLobbySpotGrad;
       ctx.beginPath();
       ctx.ellipse(lobbyHero.x, ARENA_Y + 4, 96, 22, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.restore();
-      drawFighter(lobbyHero);
+      drawFighter(lobbyHero, performance.now(), 1);
     } else {
-      for (const f of fighters) drawFighter(f);
+      const nowDraw = performance.now();
+      for (const f of fighters) drawFighter(f, nowDraw, alpha);
     }
 
-    // Render 11 PM Bat-Gadget Supply Crates (with parachute when descending!)
+    // Render 11 PM Bat-Gadget Supply Crates (interpolated!)
     for (const cr of crates) {
+      const crX = (typeof cr.prevX === 'number') ? cr.prevX + (cr.x - cr.prevX) * alpha : cr.x;
+      const crY = (typeof cr.prevY === 'number') ? cr.prevY + (cr.y - cr.prevY) * alpha : cr.y;
       ctx.save();
       const pulse = 0.75 + Math.sin(performance.now() * 0.01) * 0.25;
       const col = cr.kind === 'surge' ? '#facc15' : cr.kind === 'triple' ? '#38bdf8' : '#34d399';
       if (!cr.grounded) {
-        // Parachute canopy
         ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
         ctx.lineWidth = 1.3;
         ctx.beginPath();
-        ctx.moveTo(cr.x - 10, cr.y - 26); ctx.lineTo(cr.x - 18, cr.y - 46);
-        ctx.moveTo(cr.x + 10, cr.y - 26); ctx.lineTo(cr.x + 18, cr.y - 46);
+        ctx.moveTo(crX - 10, crY - 26); ctx.lineTo(crX - 18, crY - 46);
+        ctx.moveTo(crX + 10, crY - 26); ctx.lineTo(crX + 18, crY - 46);
         ctx.stroke();
         ctx.fillStyle = col;
         ctx.beginPath();
-        ctx.arc(cr.x, cr.y - 46, 19, Math.PI, 0);
+        ctx.arc(crX, crY - 46, 19, Math.PI, 0);
         ctx.fill();
       }
       ctx.fillStyle = '#0f172a';
@@ -5771,20 +5988,22 @@
       ctx.lineWidth = 2.4;
       ctx.globalAlpha = pulse;
       ctx.beginPath();
-      ctx.roundRect(cr.x - 14, cr.y - 28, 28, 28, 5);
+      ctx.roundRect(crX - 14, crY - 28, 28, 28, 5);
       ctx.fill();
       ctx.stroke();
       ctx.globalAlpha = 1;
       ctx.fillStyle = col;
       ctx.font = 'bold 14px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(cr.kind === 'surge' ? '⚡' : cr.kind === 'triple' ? '🦇' : '🛡', cr.x, cr.y - 9);
+      ctx.fillText(cr.kind === 'surge' ? '⚡' : cr.kind === 'triple' ? '🦇' : '🛡', crX, crY - 9);
       ctx.restore();
     }
 
     for (const pr of projectiles) {
+      const prX = (typeof pr.prevX === 'number') ? pr.prevX + (pr.x - pr.prevX) * alpha : pr.x;
+      const prY = (typeof pr.prevY === 'number') ? pr.prevY + (pr.y - pr.prevY) * alpha : pr.y;
       ctx.save();
-      ctx.translate(pr.x, pr.y);
+      ctx.translate(prX, prY);
       ctx.rotate(pr.angle);
       ctx.fillStyle = pr.color;
       ctx.beginPath();
@@ -5878,36 +6097,48 @@
   let totalFixedTicks = 0;
 
   function loop(now) {
+    const workStart = performance.now();
     if (!lastTime) lastTime = now;
     const rawMs = Math.max(0, now - lastTime);
     const frameDt = Math.min(0.10, rawMs / 1000); // Spiral-of-Death guard
     lastTime = now;
-    avgFrameMs = avgFrameMs * 0.9 + Math.min(100, rawMs) * 0.1;
-    if (!dprSteppedDown && isTouchDevice && gameState === 'playing' && dprCap > 1.25) {
-      if (avgFrameMs > 22) {
-        dprSlowSec += frameDt;
-        if (dprSlowSec >= 2) {
-          dprSteppedDown = true;
-          dprCap = 1.25;
-          resizeCanvas();
-        }
-      } else {
-        dprSlowSec = Math.max(0, dprSlowSec - frameDt * 0.5);
-      }
-    }
     accumulator += frameDt;
     while (accumulator >= FIXED_DT) {
       update(FIXED_DT);
       accumulator -= FIXED_DT;
       totalFixedTicks++;
     }
-    draw();
+    const alpha = Math.max(0, Math.min(1, accumulator / FIXED_DT));
+    draw(alpha);
+    const workMs = Math.max(0.05, performance.now() - workStart);
+    avgFrameMs = avgFrameMs * 0.9 + Math.min(100, workMs) * 0.1;
+    frameTimeRing[frameTimeIdx] = workMs;
+    frameTimeIdx = (frameTimeIdx + 1) % 120;
+    if (frameTimeCount < 120) frameTimeCount++;
+    if (frameTimeIdx % 15 === 0 && frameTimeCount >= 10) {
+      const sample = Array.from(frameTimeRing.subarray(0, frameTimeCount)).sort((a, b) => a - b);
+      frameP50Ms = sample[Math.floor(sample.length * 0.50)];
+      frameP95Ms = sample[Math.min(sample.length - 1, Math.floor(sample.length * 0.95))];
+      frameMaxMs = sample[sample.length - 1];
+    }
+    if (!dprSteppedDown && gameState === 'playing' && dprCap > 1.0) {
+      if (frameP95Ms > 18) {
+        dprSlowSec += frameDt;
+        if (dprSlowSec >= 2) {
+          dprSteppedDown = true;
+          dprCap = 1.0;
+          resizeCanvas();
+        }
+      } else {
+        dprSlowSec = Math.max(0, dprSlowSec - frameDt * 0.5);
+      }
+    }
     rafId = requestAnimationFrame(loop);
   }
 
-  // Module 1: Clean internal diagnostics handle (read-only telemetry for QA & future Module 6 netcode)
+  // Module 1: Clean internal diagnostics handle (read-only telemetry for QA & netcode)
   window.__BATMAN_ENGINE__ = {
-    version: 'M6.5-AuditHardened',
+    version: 'M6.5-Complete',
     fixedDt: FIXED_DT,
     getState: () => ({
       gameState,
@@ -5926,6 +6157,11 @@
       botStates: fighters.filter(f => !f.isPlayer && f.alive).map(b => `${b.name}:${b.aiState}`),
       playerTitle: getAchievementsState().title,
       avgFrameMs: Number(avgFrameMs.toFixed(2)),
+      p50Ms: Number(frameP50Ms.toFixed(2)),
+      p95Ms: Number(frameP95Ms.toFixed(2)),
+      maxMs: Number(frameMaxMs.toFixed(2)),
+      lastDrawAlpha: Number(lastDrawAlpha.toFixed(3)),
+      hudInnerHtmlCount,
       dpr,
       shakeMag,
       camKickX,
