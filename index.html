@@ -2025,6 +2025,7 @@
     const ritualLabel = document.getElementById('heroRitualLabel');
     if (titleAccent) titleAccent.textContent = bw ? 'BATWOMAN' : 'BATMAN';
     if (ritualLabel) ritualLabel.textContent = bw ? 'Batwoman · 11:00 PM Ritual' : '11:00 PM Rooftop Ritual';
+    if (typeof rebuildArenaVisuals === 'function' && ctx) rebuildArenaVisuals();
   }
   playerNameInput.value = profile.name;
   syncNamePresetUI();
@@ -2414,10 +2415,11 @@
 
   function rebuildArenaVisuals() {
     const arena = getActiveArena();
+    const bwPov = (typeof isBatwomanPov === 'function') && isBatwomanPov();
     cachedSkyGrad = ctx.createLinearGradient(0, 0, 0, WORLD_H);
-    cachedSkyGrad.addColorStop(0, arena.sky[0]);
-    cachedSkyGrad.addColorStop(0.58, arena.sky[1]);
-    cachedSkyGrad.addColorStop(1, arena.sky[2]);
+    cachedSkyGrad.addColorStop(0, bwPov ? '#090410' : arena.sky[0]);
+    cachedSkyGrad.addColorStop(0.58, bwPov ? '#1a0b22' : arena.sky[1]);
+    cachedSkyGrad.addColorStop(1, bwPov ? '#2d1036' : arena.sky[2]);
     cachedBodyGrad = ctx.createLinearGradient(0, ARENA_Y, 0, WORLD_H);
     cachedBodyGrad.addColorStop(0, arena.roof[0]);
     cachedBodyGrad.addColorStop(1, arena.roof[1]);
@@ -2577,7 +2579,7 @@
       ventCooldown: 0,
       batEars: opts.isPlayer ? ((profile.batStyle && profile.batStyle.ears) || 'classic') : (['classic', 'arkham', 'tactical', 'beyond'][Math.floor(Math.random() * 4)]),
       batEmblem: opts.isPlayer ? ((profile.batStyle && profile.batStyle.emblem) || 'wing') : (['wing', 'oval', 'neon'][Math.floor(Math.random() * 3)]),
-      batTrim: isMalak ? '#f472b6' : (opts.isPlayer ? ((profile.batStyle && profile.batStyle.trim) || '') : ''),
+      batTrim: (opts.isPlayer && profile.batStyle && profile.batStyle.trim) ? profile.batStyle.trim : (isMalak ? '#f472b6' : ''),
       aiArchetype: opts.archetype || (opts.name === 'Omar' ? 'skirmisher' : opts.name === 'Youssef' ? 'menace' : opts.name === 'Salma' ? 'wildcard' : 'boss'),
       animPhase: 0,
       wasGrounded: true,
@@ -3501,8 +3503,7 @@
   function updateAI(f, dt) {
     if (!f.alive || f.stunTimer > 0) return;
     if (openingGraceTimer > 0) {
-      openingGraceTimer = Math.max(0, openingGraceTimer - dt * 0.35);
-      // Opening 1.4s grace window: bots space out gently before full aggression
+      // Opening 1.4s grace window: ticked ONCE per frame in update(dt)
       return;
     }
 
@@ -3762,6 +3763,7 @@
     }
 
     matchTime = Math.max(0, matchTime - dt);
+    if (openingGraceTimer > 0) openingGraceTimer = Math.max(0, openingGraceTimer - dt);
     const curSec = Math.ceil(matchTime);
     if (curSec !== lastTimerSec) {
       lastTimerSec = curSec;
@@ -4233,8 +4235,9 @@
     const sigX = WORLD_W * 0.5 + Math.sin(signalAngle) * 145;
     const sigY = 124 + Math.cos(signalAngle * 1.4) * 16;
     ctx.save();
+    const bwPov = isBatwomanPov();
     if (arena.signalType === 'twin') {
-      // Twin cyberpunk searchlights for Neon Helipad
+      // Twin cyberpunk searchlights for Neon Helipad (rose-pink on Batwoman POV)
       const drawSweep = (originX, angleOffset, col) => {
         const tx = originX + Math.sin(signalAngle * 1.15 + angleOffset) * 240;
         ctx.fillStyle = col;
@@ -4246,11 +4249,10 @@
         ctx.closePath();
         ctx.fill();
       };
-      drawSweep(240, 0, 'rgba(56, 189, 248, 0.11)');
-      drawSweep(760, 2.2, 'rgba(232, 121, 249, 0.10)');
+      drawSweep(240, 0, bwPov ? 'rgba(244, 114, 182, 0.16)' : 'rgba(56, 189, 248, 0.11)');
+      drawSweep(760, 2.2, bwPov ? 'rgba(236, 72, 153, 0.13)' : 'rgba(232, 121, 249, 0.10)');
     } else {
       // Classic sweeping Bat-Signal (pink on Batwoman POV, violet on Storm Spire, golden on Clocktower)
-      const bwPov = isBatwomanPov();
       ctx.fillStyle = bwPov ? 'rgba(244, 114, 182, 0.16)' : (arena.id === 'storm_spire' ? 'rgba(192, 132, 252, 0.14)' : 'rgba(250, 204, 21, 0.16)');
       ctx.beginPath();
       ctx.moveTo(sigX - 58, sigY + 12);
