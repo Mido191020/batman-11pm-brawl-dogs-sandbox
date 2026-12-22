@@ -100,7 +100,7 @@ export class BrawlRoom extends DurableObject {
   }
 
   async webSocketMessage(ws, message) {
-    if (typeof message !== "string") return;
+    if (typeof message !== "string" || message.length > 4096) return;
     let msg;
     try {
       msg = JSON.parse(message);
@@ -166,7 +166,7 @@ export class BrawlRoom extends DurableObject {
     }
   }
 
-  async webSocketClose(ws) {
+  handleDisconnect(ws) {
     const meta = ws.deserializeAttachment();
     if (!meta) return;
     this.broadcast({ type: "peer_left", role: meta.role }, ws);
@@ -177,6 +177,15 @@ export class BrawlRoom extends DurableObject {
       if (m) players.push({ pid: m.pid, role: m.role, name: m.name || m.role, suit: m.suit || "vigilante", batStyle: m.batStyle || null });
     }
     this.broadcast({ type: "room_state", code: meta.code, players }, ws);
+  }
+
+  async webSocketClose(ws) {
+    this.handleDisconnect(ws);
+  }
+
+  async webSocketError(ws) {
+    this.handleDisconnect(ws);
+    try { ws.close(1011, "error"); } catch (_) {}
   }
 }
 

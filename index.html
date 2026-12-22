@@ -5525,7 +5525,7 @@
   btnStartGame.addEventListener('click', () => { storyActive = false; storyBossPhase2 = false; startMatch(1); });
   btnStartFinal.addEventListener('click', () => startMatch(2));
   btnPlayAgain.addEventListener('click', () => {
-    if (onlineMode && onlineWs && onlineWs.readyState === 1) {
+    if (onlineMode && onlineWs && onlineWs.readyState === 1 && onlinePlayers.length === 2 && !onlineGuestDisconnected) {
       if (onlineRole === 'host') {
         onlineWs.send(JSON.stringify({ type: 'start', arena: getActiveArena().id, seed: Date.now() % 100000 }));
       } else {
@@ -5535,6 +5535,7 @@
       }
       return;
     }
+    if (onlineMode) closeOnlineRoom(true);
     startMatch(1);
   });
   btnExitHud.addEventListener('click', goToLobby);
@@ -5726,7 +5727,7 @@
     const om = document.getElementById('onlineModal');
     if (om) om.classList.add('hidden');
     onlineMode = true;
-    onlineGuestDisconnected = false;
+    onlineGuestDisconnected = onlinePlayers.length < 2;
     guestTargetState = null;
     profile.arena = arenaId || profile.arena;
     rebuildArenaVisuals();
@@ -5857,8 +5858,14 @@
             showBanner('Host left the rooftop', 2.6, 'red');
             goToLobby();
           }
-        } else if (onlineStatus) {
-          onlineStatus.textContent = 'Opponent left the room.';
+        } else {
+          onlineGuestDisconnected = true;
+          if (onlineStatus) onlineStatus.textContent = 'Opponent left the room.';
+          if (!endOverlay.classList.contains('hidden')) {
+            const rb = document.getElementById('endRewardBanner');
+            if (rb) rb.textContent = 'Opponent left the room — tap Rematch for offline play.';
+          }
+          if (onlineRole === 'guest') closeOnlineRoom(true);
         }
       } else if (msg.type === 'error' && onlineStatus) {
         onlineStatus.textContent = msg.message || 'Room error.';
