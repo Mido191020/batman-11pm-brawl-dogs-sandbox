@@ -881,6 +881,11 @@
             </button>
           </div>
 
+          <button id="btnStoryOpen" type="button" class="hud-chip rounded-2xl px-3 py-2 text-xs font-black text-yellow-200 hover:border-yellow-400 transition flex items-center gap-1.5 shrink-0" title="Story Mode (Beta)">
+            <span>📖 Story</span>
+            <span class="px-1 py-px rounded bg-yellow-400/20 border border-yellow-400/50 text-[8px] font-black text-yellow-300 uppercase">BETA</span>
+          </button>
+
           <button id="btnStartGame" type="button" class="btn-gold rounded-2xl px-6 sm:px-9 py-3.5 sm:py-4 text-base sm:text-xl flex items-center gap-2 shrink-0">
             <span>⚡</span>
             <span>FIGHT</span>
@@ -1071,6 +1076,38 @@
   </div>
 </div>
 
+<!-- Story Mode (Beta) Chapter Select Modal -->
+<div id="storyModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+  <div class="glass w-full max-w-md rounded-3xl p-5 border border-yellow-400/35 shadow-2xl">
+    <div class="flex items-center justify-between mb-3">
+      <div>
+        <div class="font-display text-lg font-black text-yellow-300 flex items-center gap-2">
+          <span>📖 Road to 11:00 PM</span>
+          <span class="px-1.5 py-0.5 rounded bg-yellow-400/20 border border-yellow-400/50 text-[9px] text-yellow-200 uppercase">BETA</span>
+        </div>
+        <div id="storySubtitle" class="text-[11px] text-slate-400">Clear all 5 chapters to unlock Midnight Legend.</div>
+      </div>
+      <button id="btnStoryClose" type="button" class="rounded-xl px-2.5 py-1 text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200 hover:border-yellow-400">✕</button>
+    </div>
+    <div id="storyChapterList" class="flex flex-col gap-2 max-h-[60vh] overflow-y-auto pr-1"></div>
+  </div>
+</div>
+
+<!-- Story Mode Pre-Fight Comic Clash Overlay (tap/Space to skip) -->
+<div id="storyClashOverlay" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 cursor-pointer select-none">
+  <div class="w-full max-w-md rounded-3xl p-6 border-2 border-yellow-400/70 bg-gradient-to-br from-slate-900 via-slate-950 to-slate-900 text-center shadow-[0_0_50px_rgba(250,204,21,0.28)]">
+    <div id="storyClashTime" class="text-[11px] font-black uppercase tracking-widest text-yellow-300 mb-1">10:45 PM</div>
+    <div id="storyClashTitle" class="font-display text-2xl font-black text-white mb-3">The Signal</div>
+    <div class="flex items-center justify-center gap-4 mb-3">
+      <div class="text-sm font-black text-sky-300" id="storyClashPlayer">Mido</div>
+      <div class="px-2.5 py-1 rounded-full bg-red-600/90 text-xs font-black text-white">VS</div>
+      <div class="text-sm font-black text-yellow-300" id="storyClashRival">Salma</div>
+    </div>
+    <div id="storyClashLine" class="text-xs italic text-slate-300 mb-3">"You're late to the rooftop."</div>
+    <div class="text-[10px] text-slate-500 uppercase tracking-wider">Tap or press Space to skip</div>
+  </div>
+</div>
+
 <script>
 (() => {
   'use strict';
@@ -1167,6 +1204,8 @@
     equipped: 'vigilante',
     arena: 'gotham_tower',
     touchMode: 'analog',
+    storyChapter: 1,
+    storyCleared: false,
     batStyle: { ears: 'classic', emblem: 'wing', trim: '' },
     unlocked: ['vigilante'],
     muted: false,
@@ -1190,6 +1229,8 @@
   if (!profile.arenaWins || typeof profile.arenaWins !== 'object') profile.arenaWins = { gotham_tower: 0, neon_helipad: 0, storm_spire: 0 };
   if (!profile.career || typeof profile.career !== 'object') profile.career = { totalParries: 0, totalRevenges: 0, maxCombo: 0 };
   if (profile.touchMode !== 'analog' && profile.touchMode !== 'dpad') profile.touchMode = 'analog';
+  if (typeof profile.storyChapter !== 'number' || profile.storyChapter < 1 || profile.storyChapter > 5) profile.storyChapter = 1;
+  profile.storyCleared = !!profile.storyCleared;
   if (!profile.batStyle || typeof profile.batStyle !== 'object') profile.batStyle = { ears: 'classic', emblem: 'wing', trim: '' };
   if (['Salman', 'Mushtar', 'Hassani', 'Mohamed', 'Nyx', 'Vex', 'Raze', 'Kip'].includes(profile.crownHolder)) profile.crownHolder = 'Malak';
   if (!profile.missions || !profile.missions.counters || !profile.missions.kos || !profile.missions.wins) {
@@ -1280,7 +1321,8 @@
       { id: 'combo_legend', icon: '🔥', name: '11 PM Legend', desc: '5-Hit Combo or 3 Crowns', done: (profile.career.maxCombo || 0) >= 5 || (profile.crowns || 0) >= 3 }
     ];
     const doneCount = list.filter(a => a.done).length;
-    const title = doneCount >= 5 ? '11 PM Legend'
+    const title = profile.storyCleared ? '👑 Midnight Legend'
+      : doneCount >= 5 ? '11 PM Legend'
       : doneCount >= 3 ? 'Gotham Guardian'
       : (profile.career.totalParries || 0) >= 10 ? 'Counter Master'
       : (profile.crowns || 0) >= 1 ? 'Rooftop Contender'
@@ -3023,6 +3065,25 @@
     if (killer && killer.isPlayer) {
       playerStats.kos++;
       profile.missions.kos.progress++;
+      if (storyActive && storyCurrentChapter === 3 && playerStats.kos >= 2) {
+        const p = fighters.find(f => f.isPlayer);
+        if (p) {
+          finishMatch(p, 'Storm survived — 2 Ring-Outs scored!');
+          return;
+        }
+      }
+    }
+
+    if (storyActive && storyCurrentChapter === 5 && !victim.isPlayer && victim.isBoss && victim.stocks === 2 && !storyBossPhase2) {
+      storyBossPhase2 = true;
+      victim.speechText = 'Okay, no more holding back!';
+      victim.speechTimer = 2.8;
+      victim.tripleRang = true;
+      victim.surge = 100;
+      victim.surgeTimer = 5.0;
+      victim.dashCooldown = 0;
+      hitstop = Math.max(hitstop, 0.14);
+      showBanner('⚡ 11:00 PM OVERDRIVE — PHASE 2!', 2.2, 'gold');
     }
 
     if (selectedMode === 'boss') {
@@ -3195,6 +3256,21 @@
     }
 
     // Reward economy
+    const wasStory = storyActive;
+    const clearedCh = storyCurrentChapter;
+    if (wasStory) {
+      if (winner.isPlayer) {
+        storyLostLast[clearedCh] = false;
+        if (clearedCh >= (profile.storyChapter || 1) && clearedCh < 5) {
+          profile.storyChapter = clearedCh + 1;
+        }
+        if (clearedCh === 5) {
+          profile.storyCleared = true;
+        }
+      } else {
+        storyLostLast[clearedCh] = true;
+      }
+    }
     const baseReward = winner.isPlayer ? 55 : 20;
     const bonus = playerStats.parries * 8 + playerStats.kos * 12 + revengeBonus;
     lastMatchCoins = baseReward + bonus;
@@ -3223,7 +3299,11 @@
       reason,
       suitName: winSuitObj.name,
       arenaName: getActiveArena().name,
-      modeLabel: selectedMode === 'boss' ? '1 VS ALL · CROWN STEAL' : '11 PM ROOFTOP FINAL',
+      modeLabel: wasStory && clearedCh === 5 && winner.isPlayer
+        ? 'STORY ENDING · MIDNIGHT LEGEND'
+        : wasStory
+        ? `STORY CH.${clearedCh} · ROAD TO 11 PM`
+        : selectedMode === 'boss' ? '1 VS ALL · CROWN STEAL' : '11 PM ROOFTOP FINAL',
       isPlayer: !!winner.isPlayer,
       hits: playerStats.hits,
       parries: playerStats.parries,
@@ -3232,7 +3312,11 @@
       streak: profile.streak,
     };
     document.getElementById('endCostumeImg').src = winSuitObj.img;
-    document.getElementById('endBadge').textContent = selectedMode === 'boss' ? '1 vs All · Crown Steal' : '11 PM Rooftop Final';
+    document.getElementById('endBadge').textContent = wasStory
+      ? (clearedCh === 5 && winner.isPlayer ? '👑 Midnight Legend · Story Cleared!' : `Story Chapter ${clearedCh}`)
+      : (selectedMode === 'boss' ? '1 vs All · Crown Steal' : '11 PM Rooftop Final');
+    storyActive = false;
+    storyBossPhase2 = false;
     document.getElementById('endWinnerName').textContent = winner.name;
     document.getElementById('endTitleLine').textContent = reason;
     // Track top 5 leaderboard runs locally
@@ -5033,11 +5117,14 @@
 
   // Module 1: Clean internal diagnostics handle (read-only telemetry for QA & future Module 6 netcode)
   window.__BATMAN_ENGINE__ = {
-    version: 'M5.9-PerfTurbo',
+    version: 'M6.0-StoryBeta',
     fixedDt: FIXED_DT,
     getState: () => ({
       gameState,
       roundStage,
+      storyActive,
+      storyChapter: profile.storyChapter,
+      storyCleared: profile.storyCleared,
       arenaId: getActiveArena().id,
       touchMode: profile.touchMode,
       batStyle: profile.batStyle,
@@ -5062,6 +5149,12 @@
 
   function goToLobby() {
     gameState = 'lobby';
+    storyActive = false;
+    storyBossPhase2 = false;
+    const sm = document.getElementById('storyModal');
+    const sc = document.getElementById('storyClashOverlay');
+    if (sm) sm.classList.add('hidden');
+    if (sc) sc.classList.add('hidden');
     shakeMag = 0;
     camKickX = 0;
     camKickY = 0;
@@ -5088,11 +5181,121 @@
     syncLobbyUI();
   }
 
-  btnStartGame.addEventListener('click', () => startMatch(1));
+  btnStartGame.addEventListener('click', () => { storyActive = false; storyBossPhase2 = false; startMatch(1); });
   btnStartFinal.addEventListener('click', () => startMatch(2));
   btnPlayAgain.addEventListener('click', () => startMatch(1));
   btnExitHud.addEventListener('click', goToLobby);
   btnPauseExit.addEventListener('click', goToLobby);
+
+  // --- Story Mode (Beta): Road to 11:00 PM (isolated secondary mode) ---
+  let storyActive = false;
+  let storyCurrentChapter = 1;
+  let storyBossPhase2 = false;
+  const storyLostLast = {};
+  let storyClashTimer = null;
+
+  const STORY_CHAPTERS = [
+    { ch: 1, time: '10:45 PM', title: 'The Signal', arena: 'gotham_tower', rivals: 'Salma', desc: '1v1 duel against Salma.', line: "You're late to the rooftop.", retry: "Back already? Let's finish this." },
+    { ch: 2, time: '10:50 PM', title: 'Rooftop Ambush', arena: 'neon_helipad', rivals: 'Omar & Youssef', desc: '1v2 ambush on the helipad.', line: "Two capes against one!", retry: "Surrounded again. Watch your back." },
+    { ch: 3, time: '10:54 PM', title: 'Storm of Impostors', arena: 'storm_spire', rivals: '3 Impostors', desc: '4P brawl — survive & score 2 Ring-Outs.', line: "Lightning picks the real Batman.", retry: "Hold the edge and toss them off!" },
+    { ch: 4, time: '10:58 PM', title: 'Midnight Trap', arena: 'neon_helipad', rivals: 'Omar', desc: 'High-tempo 1v1 vs Omar.', line: "No slowing down now.", retry: "Too slow! Watch the batarangs." },
+    { ch: 5, time: '11:00 PM', title: 'THE REAL BATMAN', arena: 'gotham_tower', rivals: 'Final Boss', desc: '2-stock boss fight with Phase 2 Overdrive.', line: "Midnight belongs to one of us.", retry: "Still standing? Show me your best." }
+  ];
+
+  function renderStoryModal() {
+    const list = document.getElementById('storyChapterList');
+    const sub = document.getElementById('storySubtitle');
+    if (!list) return;
+    if (sub) sub.textContent = profile.storyCleared ? '👑 Midnight Legend unlocked! Replay any chapter.' : `Progress: Chapter ${profile.storyChapter}/5 unlocked.`;
+    list.innerHTML = STORY_CHAPTERS.map(c => {
+      const unlocked = c.ch <= (profile.storyChapter || 1) || profile.storyCleared;
+      const cleared = c.ch < (profile.storyChapter || 1) || profile.storyCleared;
+      return `<button type="button" data-story-ch="${c.ch}" ${unlocked ? '' : 'disabled'} class="w-full text-left rounded-2xl p-3 border transition ${unlocked ? 'bg-slate-900/90 border-yellow-400/40 hover:border-yellow-300 cursor-pointer' : 'bg-slate-950/60 border-slate-800 opacity-50 cursor-not-allowed'}">
+        <div class="flex items-center justify-between">
+          <span class="font-display text-xs font-black text-yellow-300">${c.time} · CH.${c.ch} ${c.title}</span>
+          <span class="text-[10px] font-bold ${cleared ? 'text-emerald-400' : unlocked ? 'text-sky-300' : 'text-slate-500'}">${cleared ? '✅ Cleared' : unlocked ? 'PLAY' : '🔒 Locked'}</span>
+        </div>
+        <div class="text-[11px] text-slate-400 mt-0.5">${c.desc}</div>
+      </button>`;
+    }).join('');
+    list.querySelectorAll('button[data-story-ch]').forEach(btn => {
+      btn.addEventListener('click', () => launchStoryChapter(Number(btn.dataset.storyCh)));
+    });
+  }
+
+  function launchStoryChapter(ch) {
+    const cfg = STORY_CHAPTERS.find(c => c.ch === ch);
+    if (!cfg) return;
+    const sm = document.getElementById('storyModal');
+    const ov = document.getElementById('storyClashOverlay');
+    if (sm) sm.classList.add('hidden');
+    storyActive = true;
+    storyCurrentChapter = ch;
+    storyBossPhase2 = false;
+    profile.arena = cfg.arena;
+    rebuildArenaVisuals();
+    const pName = (playerNameInput.value || '').trim().slice(0, 16) || profile.name || 'Vigilante';
+    const bossName = pName.toLowerCase() === 'malak' ? 'Mido' : 'Malak';
+
+    const startNow = () => {
+      if (storyClashTimer) { clearTimeout(storyClashTimer); storyClashTimer = null; }
+      if (ov) ov.classList.add('hidden');
+      selectedMode = 'tournament';
+      startMatch(ch === 5 ? 2 : 1);
+      if (ch === 1) {
+        fighters = [
+          createFighter({ id: 'p', name: pName, isPlayer: true, costume: getEquippedCostume(), x: 280, facing: 1, stocks: 1 }),
+          createFighter({ id: 'b1', name: 'Salma', archetype: 'wildcard', costume: BOT_POOL[2].costume, x: 700, facing: -1, stocks: 1 })
+        ];
+      } else if (ch === 2) {
+        fighters = [
+          createFighter({ id: 'p', name: pName, isPlayer: true, costume: getEquippedCostume(), x: 260, facing: 1, stocks: 1 }),
+          createFighter({ id: 'b1', name: 'Omar', archetype: 'skirmisher', costume: BOT_POOL[0].costume, x: 640, facing: -1, stocks: 1 }),
+          createFighter({ id: 'b2', name: 'Youssef', archetype: 'menace', costume: BOT_POOL[1].costume, x: 760, facing: -1, stocks: 1 })
+        ];
+      } else if (ch === 4) {
+        const omar = createFighter({ id: 'b1', name: 'Omar', archetype: 'skirmisher', costume: BOT_POOL[0].costume, x: 700, facing: -1, stocks: 1 });
+        omar.tripleRang = true;
+        fighters = [
+          createFighter({ id: 'p', name: pName, isPlayer: true, costume: getEquippedCostume(), x: 280, facing: 1, stocks: 1 }),
+          omar
+        ];
+      } else if (ch === 5) {
+        fighters = [
+          createFighter({ id: 'p', name: pName, isPlayer: true, costume: getEquippedCostume(), x: 280, facing: 1, stocks: 2 }),
+          createFighter({ id: 'boss', name: bossName, archetype: 'boss', costume: BOT_POOL[3].costume, x: 700, facing: -1, stocks: 2, isBoss: true })
+        ];
+      }
+      hudModeLabel.textContent = `Story CH.${ch}`;
+      hudRoundLabel.textContent = `${cfg.time} · ${cfg.title}`;
+      updateHudPills(true);
+    };
+
+    if (ov) {
+      document.getElementById('storyClashTime').textContent = cfg.time;
+      document.getElementById('storyClashTitle').textContent = cfg.title;
+      document.getElementById('storyClashPlayer').textContent = pName;
+      document.getElementById('storyClashRival').textContent = ch === 5 ? bossName : cfg.rivals;
+      document.getElementById('storyClashLine').textContent = `"${storyLostLast[ch] ? cfg.retry : cfg.line}"`;
+      ov.classList.remove('hidden');
+      ov.onclick = startNow;
+      storyClashTimer = setTimeout(startNow, 1500);
+    } else {
+      startNow();
+    }
+  }
+
+  const btnStoryOpen = document.getElementById('btnStoryOpen');
+  const btnStoryClose = document.getElementById('btnStoryClose');
+  if (btnStoryOpen) btnStoryOpen.addEventListener('click', () => { renderStoryModal(); const sm = document.getElementById('storyModal'); if (sm) sm.classList.remove('hidden'); });
+  if (btnStoryClose) btnStoryClose.addEventListener('click', () => { const sm = document.getElementById('storyModal'); if (sm) sm.classList.add('hidden'); });
+  window.addEventListener('keydown', (e) => {
+    const ov = document.getElementById('storyClashOverlay');
+    if (ov && !ov.classList.contains('hidden') && e.code === 'Space') {
+      e.preventDefault();
+      if (ov.onclick) ov.onclick();
+    }
+  });
 
   // Part 1: Reactive Emote Strip
   const EMOTE_TEXT = { laugh: '😂 HAHA!', batman: "I'M BATMAN 🦇", shock: '😱 WHOA!' };
