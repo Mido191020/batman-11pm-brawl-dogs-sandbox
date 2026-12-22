@@ -1198,7 +1198,7 @@
   if (profile.touchMode !== 'analog' && profile.touchMode !== 'dpad') profile.touchMode = 'analog';
   if (!profile.batStyle || typeof profile.batStyle !== 'object') profile.batStyle = { ears: 'classic', emblem: 'wing', trim: '' };
   if (['Salman', 'Mushtar', 'Hassani', 'Mohamed', 'Nyx', 'Vex', 'Raze', 'Kip'].includes(profile.crownHolder)) profile.crownHolder = 'Malak';
-  if (!profile.missions || !profile.missions.counters) {
+  if (!profile.missions || !profile.missions.counters || !profile.missions.hits || !profile.missions.parries || !profile.missions.kos || !profile.missions.wins) {
     profile.missions = JSON.parse(JSON.stringify(DEFAULT_PROFILE.missions));
   }
 
@@ -2602,6 +2602,7 @@
       return (e.clientY - startY > 18) || (e.clientY - rect.top > rect.height * 0.80);
     }
     zone.addEventListener('pointerdown', (e) => {
+      if (activePtr !== null) return;
       e.preventDefault();
       ensureAudio();
       activePtr = e.pointerId;
@@ -2711,6 +2712,7 @@
 
     let upFlickArmed = true;
     zone.addEventListener('pointerdown', (e) => {
+      if (activePtr !== null) return;
       e.preventDefault();
       ensureAudio();
       activePtr = e.pointerId;
@@ -2738,8 +2740,20 @@
   (function bindJumpWithCut() {
     const el = document.getElementById('tJump');
     if (!el) return;
-    el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.classList.add('pressed'); queueInput('jump'); });
-    const up = () => { el.classList.remove('pressed'); releaseJumpCut(); };
+    let jumpPtr = null;
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (jumpPtr !== null) return;
+      jumpPtr = e.pointerId;
+      el.classList.add('pressed');
+      queueInput('jump');
+    });
+    const up = (e) => {
+      if (jumpPtr !== null && e.pointerId !== jumpPtr) return;
+      jumpPtr = null;
+      el.classList.remove('pressed');
+      releaseJumpCut();
+    };
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
     el.addEventListener('pointerleave', up);
