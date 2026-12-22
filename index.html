@@ -655,6 +655,9 @@
     .cursor-pointer { cursor: pointer; }
     .select-none { user-select: none; -webkit-user-select: none; }
     .pr-1 { padding-right: 0.25rem; }
+    .hover\:border-red-400:hover { border-color: #f87171; }
+    .text-pink-300 { color: #f9a8d4; }
+    .border-pink-400\/50 { border-color: rgba(244, 114, 182, 0.5); }
   </style>
 </head>
 <body>
@@ -894,6 +897,11 @@
             </button>
           </div>
 
+          <button id="btnOnlineOpen" type="button" class="hud-chip rounded-2xl px-3 py-2 text-xs font-black text-sky-200 hover:border-sky-400 transition flex items-center gap-1.5 shrink-0" title="Online 1v1 Room">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+            <span>Online 1v1</span>
+          </button>
+
           <button id="btnStoryOpen" type="button" class="hud-chip rounded-2xl px-3 py-2 text-xs font-black text-yellow-200 hover:border-yellow-400 transition flex items-center gap-1.5 shrink-0" title="Story Mode (Beta)">
             <span>📖 Story</span>
             <span class="px-1 py-px rounded bg-yellow-400/20 border border-yellow-400/50 text-[8px] font-black text-yellow-300 uppercase">BETA</span>
@@ -1121,9 +1129,65 @@
   </div>
 </div>
 
+<!-- Online 1v1 Rooms Modal (Module 6 — Zero-CDN Native WebSocket) -->
+<div id="onlineModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+  <div class="glass w-full max-w-md rounded-3xl p-5 border border-sky-400/35 shadow-2xl">
+    <div class="flex items-center justify-between mb-3">
+      <div>
+        <div class="font-display text-lg font-bold text-white flex items-center gap-2">
+          <svg class="w-4 h-4 text-sky-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+          <span>Online 1v1 Room</span>
+        </div>
+        <div id="onlineStatus" class="text-[11px] text-slate-400">Create a room or join with a 4-8 character code.</div>
+      </div>
+      <button id="btnOnlineClose" type="button" class="rounded-xl px-2.5 py-1 text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200 hover:border-yellow-400 flex items-center justify-center" aria-label="Close">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div id="onlineLobbyControls" class="flex flex-col gap-2.5">
+      <button id="btnOnlineCreate" type="button" class="btn-gold w-full rounded-xl py-2.5 text-sm">Create Room</button>
+      <div class="flex items-center gap-2">
+        <input id="onlineCodeInput" type="text" maxlength="8" placeholder="ROOM CODE" aria-label="Room Code" class="flex-1 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs font-bold text-white uppercase tracking-wider" />
+        <button id="btnOnlineJoin" type="button" class="rounded-xl px-4 py-2 text-xs font-bold bg-sky-500/20 border border-sky-400/75 text-sky-200 hover:border-yellow-400">Join</button>
+      </div>
+    </div>
+
+    <div id="onlineRoomPanel" class="hidden flex flex-col gap-2.5 mt-2">
+      <div class="rounded-2xl bg-slate-950/90 border border-slate-700 p-3 flex items-center justify-between gap-2">
+        <div>
+          <div class="text-[10px] text-slate-400 font-bold uppercase">Room Code</div>
+          <div id="onlineCodeDisplay" class="font-display text-xl font-bold text-yellow-300 tracking-wider">----</div>
+        </div>
+        <button id="btnOnlineCopy" type="button" class="rounded-xl px-3 py-1.5 text-xs font-bold bg-slate-800 border border-slate-600 text-sky-200 hover:border-sky-400">Copy Invite Link</button>
+      </div>
+      <div id="onlineRoster" class="flex flex-col gap-1.5"></div>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btnOnlineStart" type="button" class="btn-gold rounded-xl py-2.5 text-xs" disabled>Start 1v1 Brawl</button>
+        <button id="btnOnlineLeave" type="button" class="rounded-xl py-2.5 text-xs font-bold bg-slate-900 border border-slate-600 text-slate-200 hover:border-red-400">Leave Room</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
 (() => {
   'use strict';
+
+  // Module 6: Online 1v1 Rooms config (override via ?ws=ws://127.0.0.1:8787 for local testing)
+  const ONLINE_WS_BASE = 'wss://batman-11pm-rooms.at744245.workers.dev';
+  let onlineMode = false;
+  let onlineRole = null;
+  let onlineRoomCode = null;
+  let onlineWs = null;
+  let onlinePlayers = [];
+  let onlineGuestDisconnected = false;
+  const remoteKeys = { left: false, right: false, down: false };
+  const remoteBuffer = { jump: false, punch: false, parry: false, dash: false, batarang: false, surge: false };
+  let lastNetSnapshotAt = 0;
+  let lastNetInputAt = 0;
+  let lastSentInputSig = '';
+  let guestTargetState = null;
 
   // --- Safe localStorage helpers ---
   function loadJSON(key, fallback) {
@@ -3377,6 +3441,14 @@
     }
     storyActive = false;
     storyBossPhase2 = false;
+    if (onlineMode && onlineRole === 'host' && onlineWs && onlineWs.readyState === 1) {
+      try {
+        onlineWs.send(JSON.stringify({ type: 'event', kind: 'match_end', winnerId: winner.id, reason }));
+      } catch (_) {}
+    }
+    if (onlineMode || onlineWs) closeOnlineRoom(true);
+    const om = document.getElementById('onlineModal');
+    if (om) om.classList.add('hidden');
     document.getElementById('endWinnerName').textContent = winner.name;
     document.getElementById('endTitleLine').textContent = reason;
     // Track top 5 leaderboard runs locally
@@ -3407,6 +3479,7 @@
   }
 
   function checkMatchEnd() {
+    if (onlineMode && onlineRole === 'guest') return;
     if (selectedMode === 'boss') {
       if (matchTime <= 0) {
         const king = fighters.find(f => f.isBoss) || fighters[0];
@@ -3832,7 +3905,7 @@
       f.ventCooldown = Math.max(0, f.ventCooldown - dt);
       f.speechTimer = Math.max(0, f.speechTimer - dt);
 
-      if (f.isPlayer) {
+      if (f.isPlayer && !(onlineMode && onlineRole === 'guest')) {
         const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
         const speedWeight = Math.abs(analogAxisX) > 0.05 ? Math.max(0.45, Math.abs(analogAxisX)) : 1.0;
         if (f.stunTimer <= 0) {
@@ -3861,7 +3934,29 @@
         if (inputBuffer.parry > 0 && startParry(f)) inputBuffer.parry = 0;
         if (inputBuffer.batarang > 0 && throwBatarang(f)) inputBuffer.batarang = 0;
       } else {
-        updateAI(f, dt);
+        if (onlineMode && onlineRole === 'host' && f.id === 'p2' && !onlineGuestDisconnected) {
+          const rDir = (remoteKeys.left ? -1 : 0) + (remoteKeys.right ? 1 : 0);
+          if (f.stunTimer <= 0) {
+            if (rDir !== 0) {
+              f.facing = rDir;
+              const spd = 330 * (f.surgeTimer > 0 ? 1.25 : 1);
+              f.vx += (rDir * spd - f.vx) * Math.min(1, dt * 15);
+            } else if (f.grounded) {
+              f.vx *= Math.pow(0.001, dt);
+              if (Math.abs(f.vx) < 8) f.vx = 0;
+            }
+          }
+          if (remoteBuffer.surge) { triggerSurge(f); remoteBuffer.surge = false; }
+          if (remoteBuffer.dash) { tryBotDash(f, rDir || f.facing); remoteBuffer.dash = false; }
+          if (remoteBuffer.jump) { tryJump(f); remoteBuffer.jump = false; }
+          if (remoteBuffer.punch) { startAttack(f); remoteBuffer.punch = false; }
+          if (remoteBuffer.parry) { startParry(f); remoteBuffer.parry = false; }
+          if (remoteBuffer.batarang) { throwBatarang(f); remoteBuffer.batarang = false; }
+        } else if (onlineMode && onlineRole === 'guest') {
+          // Guest interpolates smoothly toward Host snapshots instead of running AI
+        } else {
+          updateAI(f, dt);
+        }
       }
 
       if (f.attackWindup > 0) {
@@ -4158,6 +4253,95 @@
       pp.y += pp.vy * dt;
       pp.vy *= 0.94;
       if (pp.life <= 0) popups.splice(i, 1);
+    }
+
+    if (onlineMode && onlineRole === 'host' && onlineWs && onlineWs.readyState === 1 && gameState === 'playing') {
+      const nowMs = performance.now();
+      if (nowMs - lastNetSnapshotAt >= 50) {
+        lastNetSnapshotAt = nowMs;
+        onlineWs.send(JSON.stringify({
+          type: 'state',
+          matchTime: Number(matchTime.toFixed(2)),
+          fighters: fighters.map(ff => [
+            ff.id,
+            Math.round(ff.x),
+            Math.round(ff.y),
+            Math.round(ff.vx),
+            Math.round(ff.vy),
+            ff.facing,
+            Math.round(ff.damage),
+            ff.stocks,
+            Math.round(ff.surge || 0),
+            Number((ff.animPhase || 0).toFixed(2)),
+            (ff.alive ? 1 : 0) | (ff.grounded ? 2 : 0) | (ff.attackTimer > 0 ? 4 : 0) | (ff.parryTimer > 0 ? 8 : 0) | (ff.dashTimer > 0 ? 16 : 0) | (ff.stunTimer > 0 ? 32 : 0)
+          ]),
+          projectiles: projectiles.map(pr => [Math.round(pr.x), Math.round(pr.y), Number((pr.angle || 0).toFixed(2))])
+        }));
+      }
+    } else if (onlineMode && onlineRole === 'guest' && onlineWs && onlineWs.readyState === 1 && gameState === 'playing') {
+      const nowMs = performance.now();
+      const inputPayload = {
+        type: 'input',
+        l: !!keys.left,
+        r: !!keys.right,
+        d: !!keys.down,
+        j: inputBuffer.jump > 0,
+        p: inputBuffer.punch > 0,
+        pa: inputBuffer.parry > 0,
+        da: inputBuffer.dash > 0,
+        b: inputBuffer.batarang > 0,
+        s: inputBuffer.surge > 0
+      };
+      const sig = `${+inputPayload.l}${+inputPayload.r}${+inputPayload.d}${+inputPayload.j}${+inputPayload.p}${+inputPayload.pa}${+inputPayload.da}${+inputPayload.b}${+inputPayload.s}`;
+      const moving = inputPayload.l || inputPayload.r || inputPayload.d;
+      if (sig !== lastSentInputSig || (moving && nowMs - lastNetInputAt >= 33)) {
+        lastSentInputSig = sig;
+        lastNetInputAt = nowMs;
+        onlineWs.send(JSON.stringify(inputPayload));
+        // Clear edge-triggered actions after sending so they are not re-sent
+        inputBuffer.jump = 0;
+        inputBuffer.punch = 0;
+        inputBuffer.parry = 0;
+        inputBuffer.dash = 0;
+        inputBuffer.batarang = 0;
+        inputBuffer.surge = 0;
+      }
+      if (guestTargetState && Array.isArray(guestTargetState.fighters)) {
+        for (const row of guestTargetState.fighters) {
+          const ff = fighters.find(x => x.id === row[0]);
+          if (!ff) continue;
+          ff.x += (row[1] - ff.x) * 0.35;
+          ff.y += (row[2] - ff.y) * 0.35;
+          ff.vx = row[3];
+          ff.vy = row[4];
+          ff.facing = row[5];
+          ff.damage = row[6];
+          ff.stocks = row[7];
+          ff.surge = row[8];
+          ff.animPhase = row[9];
+          const flags = row[10] || 0;
+          ff.alive = !!(flags & 1);
+          ff.grounded = !!(flags & 2);
+          ff.attackTimer = (flags & 4) ? Math.max(ff.attackTimer, 0.08) : 0;
+          ff.parryTimer = (flags & 8) ? Math.max(ff.parryTimer, 0.08) : 0;
+          ff.dashTimer = (flags & 16) ? Math.max(ff.dashTimer, 0.08) : 0;
+          ff.stunTimer = (flags & 32) ? Math.max(ff.stunTimer, 0.08) : 0;
+        }
+        if (Array.isArray(guestTargetState.projectiles)) {
+          projectiles = guestTargetState.projectiles.map(pr => ({
+            x: pr[0],
+            y: pr[1],
+            angle: pr[2] || 0,
+            vx: 0,
+            vy: 0,
+            life: 0.2,
+            age: 0,
+            ownerId: null,
+            color: '#38bdf8'
+          }));
+        }
+        if (typeof guestTargetState.matchTime === 'number') matchTime = guestTargetState.matchTime;
+      }
     }
 
     crowdHype = Math.max(0, crowdHype - dt);
@@ -5247,6 +5431,9 @@
       storyActive,
       storyChapter: profile.storyChapter,
       storyCleared: profile.storyCleared,
+      onlineMode,
+      onlineRole,
+      onlineRoomCode,
       arenaId: getActiveArena().id,
       touchMode: profile.touchMode,
       batStyle: profile.batStyle,
@@ -5280,6 +5467,9 @@
     }
     storyActive = false;
     storyBossPhase2 = false;
+    if (onlineMode || onlineWs) closeOnlineRoom(true);
+    const om = document.getElementById('onlineModal');
+    if (om) om.classList.add('hidden');
     const sm = document.getElementById('storyModal');
     const sc = document.getElementById('storyClashOverlay');
     if (sm) sm.classList.add('hidden');
@@ -5420,6 +5610,213 @@
   const btnStoryClose = document.getElementById('btnStoryClose');
   if (btnStoryOpen) btnStoryOpen.addEventListener('click', () => { renderStoryModal(); const sm = document.getElementById('storyModal'); if (sm) sm.classList.remove('hidden'); });
   if (btnStoryClose) btnStoryClose.addEventListener('click', () => { const sm = document.getElementById('storyModal'); if (sm) sm.classList.add('hidden'); });
+
+  // --- Module 6: Online 1v1 Room Client (Native WebSocket, Zero-CDN) ---
+  const btnOnlineOpen = document.getElementById('btnOnlineOpen');
+  const btnOnlineClose = document.getElementById('btnOnlineClose');
+  const btnOnlineCreate = document.getElementById('btnOnlineCreate');
+  const btnOnlineJoin = document.getElementById('btnOnlineJoin');
+  const btnOnlineCopy = document.getElementById('btnOnlineCopy');
+  const btnOnlineStart = document.getElementById('btnOnlineStart');
+  const btnOnlineLeave = document.getElementById('btnOnlineLeave');
+  const onlineCodeInput = document.getElementById('onlineCodeInput');
+  const onlineCodeDisplay = document.getElementById('onlineCodeDisplay');
+  const onlineStatus = document.getElementById('onlineStatus');
+  const onlineLobbyControls = document.getElementById('onlineLobbyControls');
+  const onlineRoomPanel = document.getElementById('onlineRoomPanel');
+  const onlineRoster = document.getElementById('onlineRoster');
+
+  function getOnlineWsBase() {
+    try {
+      const p = new URLSearchParams(window.location.search).get('ws');
+      if (p && /^wss?:\/\//.test(p)) return p.replace(/\/$/, '');
+    } catch (_) {}
+    return ONLINE_WS_BASE;
+  }
+
+  function makeRoomCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let out = '';
+    for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    return out;
+  }
+
+  function closeOnlineRoom(silent = false) {
+    if (onlineWs) {
+      try { onlineWs.onclose = null; onlineWs.close(); } catch (_) {}
+      onlineWs = null;
+    }
+    onlineMode = false;
+    onlineRole = null;
+    onlineRoomCode = null;
+    onlinePlayers = [];
+    onlineGuestDisconnected = false;
+    guestTargetState = null;
+    remoteKeys.left = remoteKeys.right = remoteKeys.down = false;
+    if (onlineLobbyControls) onlineLobbyControls.classList.remove('hidden');
+    if (onlineRoomPanel) onlineRoomPanel.classList.add('hidden');
+    if (!silent && onlineStatus) onlineStatus.textContent = 'Create a room or join with a 4-8 character code.';
+  }
+
+  function renderOnlineRoster() {
+    if (!onlineRoster) return;
+    onlineRoster.textContent = '';
+    for (const pl of onlinePlayers) {
+      const isMalak = String(pl.name || '').trim().toLowerCase() === 'malak';
+      const badge = isMalak ? 'Catwoman' : 'Batman';
+      const badgeCls = isMalak ? 'text-pink-300 border-pink-400/50' : 'text-yellow-300 border-yellow-400/50';
+      const row = document.createElement('div');
+      row.className = 'rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 flex items-center justify-between text-xs';
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'font-bold text-white';
+      nameSpan.textContent = `${pl.role === 'host' ? 'P1' : 'P2'} · ${String(pl.name || pl.role).slice(0, 16)}`;
+      const badgeSpan = document.createElement('span');
+      badgeSpan.className = `px-2 py-0.5 rounded-full border text-[10px] font-bold ${badgeCls}`;
+      badgeSpan.textContent = badge;
+      row.appendChild(nameSpan);
+      row.appendChild(badgeSpan);
+      onlineRoster.appendChild(row);
+    }
+    if (btnOnlineStart) {
+      const ready = onlineRole === 'host' && onlinePlayers.length === 2;
+      btnOnlineStart.disabled = !ready;
+      btnOnlineStart.classList.toggle('opacity-50', !ready);
+      btnOnlineStart.classList.toggle('hidden', onlineRole !== 'host');
+    }
+  }
+
+  function startOnlineMatch(arenaId) {
+    const om = document.getElementById('onlineModal');
+    if (om) om.classList.add('hidden');
+    onlineMode = true;
+    onlineGuestDisconnected = false;
+    guestTargetState = null;
+    profile.arena = arenaId || profile.arena;
+    rebuildArenaVisuals();
+    selectedMode = 'tournament';
+    startMatch(2);
+    const p1Meta = onlinePlayers.find(pl => pl.role === 'host') || { name: 'Host', suit: 'vigilante', batStyle: null };
+    const p2Meta = onlinePlayers.find(pl => pl.role === 'guest') || { name: 'Guest', suit: 'vigilante', batStyle: null };
+    const p1Suit = COSTUMES.find(c => c.id === p1Meta.suit) || COSTUMES[0];
+    const p2Suit = COSTUMES.find(c => c.id === p2Meta.suit) || COSTUMES[0];
+    fighters = [
+      createFighter({ id: 'p1', name: p1Meta.name, isPlayer: onlineRole === 'host', costume: p1Suit, x: 280, facing: 1, stocks: 2 }),
+      createFighter({ id: 'p2', name: p2Meta.name, isPlayer: onlineRole === 'guest', costume: p2Suit, x: 700, facing: -1, stocks: 2 })
+    ];
+    hudModeLabel.textContent = 'Online 1v1';
+    hudRoundLabel.textContent = `Room ${onlineRoomCode || ''}`;
+    updateHudPills(true);
+  }
+
+  function connectOnlineRoom(rawCode) {
+    const code = String(rawCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length < 4 || code.length > 8) {
+      if (onlineStatus) onlineStatus.textContent = 'Enter a valid 4-8 character room code.';
+      return;
+    }
+    closeOnlineRoom(true);
+    onlineRoomCode = code;
+    if (onlineCodeDisplay) onlineCodeDisplay.textContent = code;
+    if (onlineStatus) onlineStatus.textContent = `Connecting to room ${code}...`;
+    const wsUrl = `${getOnlineWsBase()}/room/${code}`;
+    let ws;
+    try {
+      ws = new WebSocket(wsUrl);
+    } catch (_) {
+      if (onlineStatus) onlineStatus.textContent = 'Unable to open WebSocket connection.';
+      return;
+    }
+    onlineWs = ws;
+    ws.onopen = () => {
+      const pName = (playerNameInput.value || '').trim().slice(0, 16) || profile.name || 'Vigilante';
+      ws.send(JSON.stringify({ type: 'join', name: pName, suit: profile.equipped || 'vigilante', batStyle: profile.batStyle || null }));
+      if (onlineLobbyControls) onlineLobbyControls.classList.add('hidden');
+      if (onlineRoomPanel) onlineRoomPanel.classList.remove('hidden');
+    };
+    ws.onmessage = (ev) => {
+      let msg;
+      try { msg = JSON.parse(ev.data); } catch (_) { return; }
+      if (msg.type === 'welcome') {
+        onlineRole = msg.role;
+        onlineRoomCode = msg.code || code;
+        if (onlineStatus) onlineStatus.textContent = msg.role === 'host' ? 'Waiting for opponent to join...' : 'Connected! Waiting for host to start.';
+      } else if (msg.type === 'room_state') {
+        onlinePlayers = Array.isArray(msg.players) ? msg.players : [];
+        renderOnlineRoster();
+        if (onlineStatus && gameState === 'lobby') {
+          onlineStatus.textContent = onlinePlayers.length === 2 ? 'Both fighters ready!' : 'Share the invite link to bring in P2.';
+        }
+      } else if (msg.type === 'start') {
+        startOnlineMatch(msg.arena);
+      } else if (msg.type === 'input' && onlineRole === 'host') {
+        remoteKeys.left = !!msg.l;
+        remoteKeys.right = !!msg.r;
+        remoteKeys.down = !!msg.d;
+        if (msg.j) remoteBuffer.jump = true;
+        if (msg.p) remoteBuffer.punch = true;
+        if (msg.pa) remoteBuffer.parry = true;
+        if (msg.da) remoteBuffer.dash = true;
+        if (msg.b) remoteBuffer.batarang = true;
+        if (msg.s) remoteBuffer.surge = true;
+      } else if (msg.type === 'state' && onlineRole === 'guest') {
+        guestTargetState = msg;
+      } else if (msg.type === 'event' && msg.kind === 'match_end' && onlineRole === 'guest') {
+        const winFighter = fighters.find(ff => ff.id === msg.winnerId) || fighters[0];
+        if (winFighter) finishMatch(winFighter, msg.reason || 'Online 1v1 finished!');
+      } else if (msg.type === 'peer_left') {
+        if (gameState === 'playing') {
+          if (onlineRole === 'host') {
+            onlineGuestDisconnected = true;
+            showBanner('Opponent disconnected — Bot took over', 2.6, 'sky');
+          } else {
+            showBanner('Host left the rooftop', 2.6, 'red');
+            goToLobby();
+          }
+        } else if (onlineStatus) {
+          onlineStatus.textContent = 'Opponent left the room.';
+        }
+      } else if (msg.type === 'error' && onlineStatus) {
+        onlineStatus.textContent = msg.message || 'Room error.';
+      }
+    };
+    ws.onclose = () => {
+      if (onlineMode && gameState === 'playing' && onlineRole === 'guest') {
+        showBanner('Host left the rooftop', 2.6, 'red');
+        goToLobby();
+      }
+    };
+  }
+
+  if (btnOnlineOpen) btnOnlineOpen.addEventListener('click', () => {
+    const om = document.getElementById('onlineModal');
+    if (om) om.classList.remove('hidden');
+  });
+  if (btnOnlineClose) btnOnlineClose.addEventListener('click', () => {
+    const om = document.getElementById('onlineModal');
+    if (om) om.classList.add('hidden');
+  });
+  if (btnOnlineCreate) btnOnlineCreate.addEventListener('click', () => connectOnlineRoom(makeRoomCode()));
+  if (btnOnlineJoin) btnOnlineJoin.addEventListener('click', () => connectOnlineRoom(onlineCodeInput ? onlineCodeInput.value : ''));
+  if (btnOnlineLeave) btnOnlineLeave.addEventListener('click', () => closeOnlineRoom(false));
+  if (btnOnlineCopy) btnOnlineCopy.addEventListener('click', () => {
+    if (!onlineRoomCode) return;
+    const link = `${window.location.origin}${window.location.pathname}?room=${onlineRoomCode}`;
+    try { navigator.clipboard.writeText(link); } catch (_) {}
+    if (onlineStatus) onlineStatus.textContent = `Copied invite: ${link}`;
+  });
+  if (btnOnlineStart) btnOnlineStart.addEventListener('click', () => {
+    if (onlineWs && onlineWs.readyState === 1 && onlineRole === 'host') {
+      onlineWs.send(JSON.stringify({ type: 'start', arena: getActiveArena().id, seed: Date.now() % 100000 }));
+    }
+  });
+  try {
+    const initialRoom = new URLSearchParams(window.location.search).get('room');
+    if (initialRoom) {
+      const om = document.getElementById('onlineModal');
+      if (om) om.classList.remove('hidden');
+      connectOnlineRoom(initialRoom);
+    }
+  } catch (_) {}
   window.addEventListener('keydown', (e) => {
     const ov = document.getElementById('storyClashOverlay');
     if (ov && !ov.classList.contains('hidden') && e.code === 'Space') {
