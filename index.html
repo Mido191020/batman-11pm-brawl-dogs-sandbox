@@ -672,7 +672,10 @@
       <div class="hud-chip rounded-xl px-2.5 py-1.5 flex items-center gap-2.5 pointer-events-auto border-yellow-400/30">
         <div>
           <div id="hudModeLabel" class="font-display text-[9px] sm:text-[10px] uppercase tracking-wider text-yellow-400 font-bold leading-tight">Tournament</div>
-          <div id="hudRoundLabel" class="text-[11px] sm:text-xs font-black text-white leading-tight">Semi-Final</div>
+          <div class="flex items-center gap-1.5">
+            <div id="hudRoundLabel" class="text-[11px] sm:text-xs font-black text-white leading-tight">Semi-Final</div>
+            <span id="hudPingPill" class="hidden rounded-full bg-slate-900 border border-slate-700 px-1.5 py-px text-[9px] font-bold text-emerald-300 tabular-nums">--ms</span>
+          </div>
         </div>
         <div class="h-6 w-px bg-slate-700/90"></div>
         <div id="hudTimer" class="font-display text-xl sm:text-2xl font-bold tabular-nums text-yellow-300 leading-none">60</div>
@@ -1188,6 +1191,14 @@
   let lastNetInputAt = 0;
   let lastSentInputSig = '';
   let guestTargetState = null;
+  let onlinePingTimer = null;
+
+  function sendOnlineFx(fx, x, y, color, label = '', heavy = false) {
+    if (!(onlineMode && onlineRole === 'host' && onlineWs && onlineWs.readyState === 1)) return;
+    try {
+      onlineWs.send(JSON.stringify({ type: 'event', kind: 'fx', fx, x: Math.round(x), y: Math.round(y), color, label, heavy: !!heavy }));
+    } catch (_) {}
+  }
 
   // --- Safe localStorage helpers ---
   function loadJSON(key, fallback) {
@@ -2964,6 +2975,7 @@
     crowdHype = 1.4;
     spawnBurst(f.x, f.y - 34 * f.scale, '#facc15', 26, 390);
     addPopup(f.x, f.y - 88 * f.scale, '⚡ 11 PM SURGE!', '#facc15', 25);
+    sendOnlineFx('surge', f.x, f.y - 34 * f.scale, '#facc15', '⚡ 11 PM SURGE!', true);
     showBanner(`⚡ ${f.name} unleashed 11 PM BAT-SURGE!`, 1.8, 'gold');
     // Radial shockwave pushes nearby rivals away
     for (const o of fighters) {
@@ -3053,6 +3065,7 @@
     // Victim Parry check
     if (victim.parryTimer > 0) {
       sfxParry();
+      sendOnlineFx('parry', victim.x, victim.y - 38 * victim.scale, '#facc15', 'COUNTER!', true);
       if (victim.isPlayer) haptic(32);
       hitstop = 0.09;
       shakeMag = 12;
@@ -3152,7 +3165,9 @@
     spawnBurst(victim.x, victim.y - 32 * victim.scale, isLethalSpark ? '#ff2d55' : (isMeteorSpike ? '#38bdf8' : (isHeavy ? '#ef4444' : '#fde047')), isLethalSpark ? 22 : (isHeavy || isMeteorSpike ? 15 : 8), isLethalSpark ? 380 : (isHeavy ? 280 : 180));
 
     const label = isLethalSpark ? 'LETHAL! 💥' : isMeteorSpike ? 'SPIKE! ⚡' : isDashStrike ? 'DASH STRIKE!' : isAirSlam ? 'AIR SLAM!' : (isHeavy ? ['CRUNCH!', 'BOOM!', 'SMASH!'] : ['POW!', 'BAM!', 'WHACK!'])[Math.floor(Math.random() * 3)];
-    addPopup(victim.x, victim.y - 70 * victim.scale, label, isLethalSpark ? '#facc15' : (isMeteorSpike ? '#38bdf8' : (isHeavy || isAirSlam || isDashStrike ? '#f87171' : '#ffffff')), isLethalSpark ? 25 : (isHeavy || isMeteorSpike ? 22 : 17));
+    const popCol = isLethalSpark ? '#facc15' : (isMeteorSpike ? '#38bdf8' : (isHeavy || isAirSlam || isDashStrike ? '#f87171' : '#ffffff'));
+    addPopup(victim.x, victim.y - 70 * victim.scale, label, popCol, isLethalSpark ? 25 : (isHeavy || isMeteorSpike ? 22 : 17));
+    sendOnlineFx('hit', victim.x, victim.y - 32 * victim.scale, popCol, label, !!(isHeavy || isLethalSpark || isMeteorSpike || isAirSlam || isDashStrike));
   }
 
   function handleRingOut(victim) {
@@ -3164,6 +3179,7 @@
     const bx = Math.max(30, Math.min(WORLD_W - 30, victim.x));
     ringBeams.push({ x: bx, color: victim.accent, life: 0.55, maxLife: 0.55 });
     spawnBurst(bx, Math.min(WORLD_H - 20, victim.y), victim.accent, 24, 350);
+    sendOnlineFx('ko', bx, Math.min(WORLD_H - 20, victim.y), victim.accent, `${victim.name} KO!`, true);
 
     crowdHype = 1.2;
     const botMeta = BOT_POOL.find(b => b.name === victim.name);
@@ -3446,7 +3462,6 @@
         onlineWs.send(JSON.stringify({ type: 'event', kind: 'match_end', winnerId: winner.id, reason }));
       } catch (_) {}
     }
-    if (onlineMode || onlineWs) closeOnlineRoom(true);
     const om = document.getElementById('onlineModal');
     if (om) om.classList.add('hidden');
     document.getElementById('endWinnerName').textContent = winner.name;
@@ -4964,7 +4979,14 @@
       ctx.fill();
     }
 
-    if (sid === 'cyber') {
+    if (isCatwoman) {
+      // Catwoman glowing eyes (preserves cat ears & reflective pink goggles across all Locker suits)
+      ctx.fillStyle = f.stunTimer > 0 ? '#ef4444' : '#fbcfe8';
+      ctx.beginPath();
+      ctx.moveTo(2, headY - 2.2); ctx.lineTo(9, headY - 3.4); ctx.lineTo(7.5, headY + 0.4);
+      ctx.closePath();
+      ctx.fill();
+    } else if (sid === 'cyber') {
       // Swept-back angular cyber tech-fins
       ctx.fillStyle = isFlash ? '#ffffff' : '#0f172a';
       ctx.beginPath();
@@ -5502,7 +5524,20 @@
 
   btnStartGame.addEventListener('click', () => { storyActive = false; storyBossPhase2 = false; startMatch(1); });
   btnStartFinal.addEventListener('click', () => startMatch(2));
-  btnPlayAgain.addEventListener('click', () => startMatch(1));
+  btnPlayAgain.addEventListener('click', () => {
+    if (onlineMode && onlineWs && onlineWs.readyState === 1 && onlinePlayers.length === 2 && !onlineGuestDisconnected) {
+      if (onlineRole === 'host') {
+        onlineWs.send(JSON.stringify({ type: 'start', arena: getActiveArena().id, seed: Date.now() % 100000 }));
+      } else {
+        onlineWs.send(JSON.stringify({ type: 'event', kind: 'rematch_req' }));
+        const rb = document.getElementById('endRewardBanner');
+        if (rb) rb.textContent = 'Rematch requested — waiting for Host...';
+      }
+      return;
+    }
+    if (onlineMode) closeOnlineRoom(true);
+    startMatch(1);
+  });
   btnExitHud.addEventListener('click', goToLobby);
   btnPauseExit.addEventListener('click', goToLobby);
 
@@ -5642,6 +5677,9 @@
   }
 
   function closeOnlineRoom(silent = false) {
+    if (onlinePingTimer) { clearInterval(onlinePingTimer); onlinePingTimer = null; }
+    const pingEl = document.getElementById('hudPingPill');
+    if (pingEl) pingEl.classList.add('hidden');
     if (onlineWs) {
       try { onlineWs.onclose = null; onlineWs.close(); } catch (_) {}
       onlineWs = null;
@@ -5689,7 +5727,7 @@
     const om = document.getElementById('onlineModal');
     if (om) om.classList.add('hidden');
     onlineMode = true;
-    onlineGuestDisconnected = false;
+    onlineGuestDisconnected = onlinePlayers.length < 2;
     guestTargetState = null;
     profile.arena = arenaId || profile.arena;
     rebuildArenaVisuals();
@@ -5705,6 +5743,14 @@
     ];
     hudModeLabel.textContent = 'Online 1v1';
     hudRoundLabel.textContent = `Room ${onlineRoomCode || ''}`;
+    const pingEl = document.getElementById('hudPingPill');
+    if (pingEl) { pingEl.textContent = '--ms'; pingEl.classList.remove('hidden'); }
+    if (onlinePingTimer) clearInterval(onlinePingTimer);
+    onlinePingTimer = setInterval(() => {
+      if (onlineWs && onlineWs.readyState === 1) {
+        try { onlineWs.send(JSON.stringify({ type: 'ping', t: Date.now() })); } catch (_) {}
+      }
+    }, 2000);
     updateHudPills(true);
   }
 
@@ -5760,6 +5806,46 @@
         if (msg.s) remoteBuffer.surge = true;
       } else if (msg.type === 'state' && onlineRole === 'guest') {
         guestTargetState = msg;
+      } else if (msg.type === 'pong') {
+        const pingEl = document.getElementById('hudPingPill');
+        if (pingEl && typeof msg.t === 'number') {
+          pingEl.textContent = `${Math.max(1, Date.now() - msg.t)}ms`;
+        }
+      } else if (msg.type === 'event' && msg.kind === 'fx' && onlineRole === 'guest') {
+        const fxX = Number(msg.x) || WORLD_W * 0.5;
+        const fxY = Number(msg.y) || ARENA_Y - 40;
+        const fxCol = msg.color || '#facc15';
+        if (msg.fx === 'hit') {
+          sfxHit(!!msg.heavy, 1, 'vigilante');
+          hitstop = Math.max(hitstop, msg.heavy ? 0.08 : 0.04);
+          shakeMag = Math.max(shakeMag, msg.heavy ? 9.5 : 4.5);
+          spawnBurst(fxX, fxY, fxCol, msg.heavy ? 15 : 8, msg.heavy ? 280 : 180);
+          if (msg.label) addPopup(fxX, fxY - 38, msg.label, fxCol, msg.heavy ? 22 : 17);
+        } else if (msg.fx === 'parry') {
+          sfxParry();
+          hitstop = Math.max(hitstop, 0.09);
+          shakeMag = Math.max(shakeMag, 12);
+          spawnBurst(fxX, fxY, '#facc15', 16, 260);
+          addPopup(fxX, fxY - 38, msg.label || 'COUNTER!', '#facc15', 22);
+        } else if (msg.fx === 'ko') {
+          sfxKO();
+          sfxCrowdRoar();
+          hitstop = Math.max(hitstop, 0.10);
+          shakeMag = Math.max(shakeMag, 14);
+          ringBeams.push({ x: fxX, color: fxCol, life: 0.55, maxLife: 0.55 });
+          spawnBurst(fxX, fxY, fxCol, 24, 350);
+          if (msg.label) addPopup(fxX, ARENA_Y - 110, msg.label, '#f87171', 20);
+        } else if (msg.fx === 'surge') {
+          sfxCrown();
+          sfxClash();
+          hitstop = Math.max(hitstop, 0.09);
+          shakeMag = Math.max(shakeMag, 14);
+          spawnBurst(fxX, fxY, '#facc15', 26, 390);
+          addPopup(fxX, fxY - 46, msg.label || '⚡ 11 PM SURGE!', '#facc15', 24);
+        }
+      } else if (msg.type === 'event' && msg.kind === 'rematch_req' && onlineRole === 'host') {
+        const rb = document.getElementById('endRewardBanner');
+        if (rb) rb.textContent = 'Opponent requested a Rematch! Tap Rematch to start.';
       } else if (msg.type === 'event' && msg.kind === 'match_end' && onlineRole === 'guest') {
         const winFighter = fighters.find(ff => ff.id === msg.winnerId) || fighters[0];
         if (winFighter) finishMatch(winFighter, msg.reason || 'Online 1v1 finished!');
@@ -5772,8 +5858,14 @@
             showBanner('Host left the rooftop', 2.6, 'red');
             goToLobby();
           }
-        } else if (onlineStatus) {
-          onlineStatus.textContent = 'Opponent left the room.';
+        } else {
+          onlineGuestDisconnected = true;
+          if (onlineStatus) onlineStatus.textContent = 'Opponent left the room.';
+          if (!endOverlay.classList.contains('hidden')) {
+            const rb = document.getElementById('endRewardBanner');
+            if (rb) rb.textContent = 'Opponent left the room — tap Rematch for offline play.';
+          }
+          if (onlineRole === 'guest') closeOnlineRoom(true);
         }
       } else if (msg.type === 'error' && onlineStatus) {
         onlineStatus.textContent = msg.message || 'Room error.';
