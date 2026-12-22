@@ -12,6 +12,7 @@
   <style id="offlineTailwind">
 .fixed{position:fixed}
 .bg-slate-950\/92{background-color:rgba(2,6,23,.92)}
+.px-4{padding-left:1rem;padding-right:1rem}
     /* Offline Zero-CDN Preflight & Compiled Utility Engine (Module 5) */
     *, ::before, ::after { border-width: 0; border-style: solid; border-color: #334155; }
     h1, h2, h3, p { margin: 0; }
@@ -1731,8 +1732,8 @@
     } else if (suitId === 'crimson') {
       // Raze / Crimson Brawler: extra-heavy low-end hydraulic slam
       playTone('sine', jitter(96), 24, heavy ? 0.24 : 0.15, heavy ? 0.34 : 0.22);
-    } else if (suitId === 'champion') {
-      // Nyx / Golden Champion: resonant golden harmonic chime over impact
+    } else if (suitId === 'dark89' || suitId === 'batgirl') {
+      // Dark Knight / Batgirl: resonant golden harmonic chime over impact
       playTone('triangle', jitter(660) * stepMult, 495, heavy ? 0.16 : 0.09, heavy ? 0.14 : 0.09);
     }
   };
@@ -4200,7 +4201,7 @@
       }
 
       // Heavy knockback afterimage trail
-      if (f.dashTimer > 0 || (f.stunTimer > 0 && Math.abs(f.knockVx) > 260) || (f.isBoss && f.attackTimer > 0) || (f.costume.id === 'champion' && Math.abs(f.vx) > 250 && Math.random() < 0.25)) {
+      if (f.dashTimer > 0 || (f.stunTimer > 0 && Math.abs(f.knockVx) > 260) || (f.isBoss && f.attackTimer > 0) || ((f.costume.id === 'dark89' || f.costume.id === 'batgirl') && Math.abs(f.vx) > 250 && Math.random() < 0.25)) {
         if (trails.length > 24) trails.shift();
         trails.push({ x: f.x, y: f.y, facing: f.facing, scale: f.scale, color: f.accent, life: 0.16, maxLife: 0.16 });
       }
@@ -4883,8 +4884,8 @@
     const backLift = isMoving ? Math.max(0, -Math.cos(runPhase)) * 5.2 * speedRatio : 0;
     const frontLift = isMoving ? Math.max(0, Math.cos(runPhase)) * 5.2 * speedRatio : 0;
     const airTuck = f.grounded ? 0 : (f.vy < 0 ? -6.5 : -3.5);
-    const bootColor = sid === 'crimson' ? '#450a0a' : sid === 'champion' ? '#1c1917' : '#0f172a';
-    const shinAccent = sid === 'cyber' ? '#38bdf8' : sid === 'crimson' ? '#ef4444' : sid === 'champion' ? '#facc15' : '#475569';
+    const bootColor = sid === 'crimson' ? '#0b0f19' : (sid === 'batgirl' ? '#ca8a04' : (sid === 'catwoman' ? '#0f0a14' : (sid === 'dark89' ? '#111827' : '#0f172a')));
+    const shinAccent = sid === 'cyber' || sid === 'stealth' ? '#38bdf8' : (sid === 'crimson' ? '#ef4444' : (sid === 'batgirl' || sid === 'dark89' ? '#facc15' : (sid === 'catwoman' || sid === 'rose_shadow' ? '#ec4899' : '#475569')));
 
     // Back leg with dynamic stride swing
     ctx.save();
@@ -4962,51 +4963,73 @@
         ctx.arc(2, -31.5 + idleBob, 2.2, 0, Math.PI * 2);
         ctx.fill();
       } else if (sid === 'crimson') {
-        // Crimson Brawler: spiked shoulder pauldrons + tactical cross-strap + red crest
-        ctx.fillStyle = '#991b1b';
-        ctx.beginPath();
-        ctx.roundRect(-17, -46 + idleBob, 9, 9, 3);
-        ctx.roundRect(8, -46 + idleBob, 9, 9, 3);
-        ctx.fill();
-        // Shoulder spikes
-        ctx.fillStyle = '#fca5a5';
-        ctx.beginPath();
-        ctx.moveTo(-16, -45 + idleBob); ctx.lineTo(-20, -51 + idleBob); ctx.lineTo(-12, -46 + idleBob);
-        ctx.moveTo(16, -45 + idleBob); ctx.lineTo(20, -51 + idleBob); ctx.lineTo(12, -46 + idleBob);
-        ctx.fill();
-        // Cross-chest leather strap
-        ctx.strokeStyle = '#1f2937';
-        ctx.lineWidth = 3.2;
-        ctx.beginPath();
-        ctx.moveTo(-11, -43 + idleBob); ctx.lineTo(9, -20 + idleBob);
-        ctx.stroke();
+        // Batman Beyond: sleek jet-black chest with large glowing red bat emblem
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(-10, -42 + idleBob, 20, 14);
         ctx.fillStyle = '#ef4444';
         ctx.beginPath();
-        ctx.moveTo(2, -36 + idleBob); ctx.lineTo(8, -32 + idleBob); ctx.lineTo(2, -27 + idleBob); ctx.lineTo(-4, -32 + idleBob);
+        ctx.moveTo(2, -37 + idleBob);
+        ctx.lineTo(5, -39 + idleBob); ctx.lineTo(12, -37 + idleBob);
+        ctx.lineTo(9, -31 + idleBob); ctx.lineTo(5, -32 + idleBob);
+        ctx.lineTo(2, -26 + idleBob); ctx.lineTo(-1, -32 + idleBob);
+        ctx.lineTo(-5, -31 + idleBob); ctx.lineTo(-8, -37 + idleBob);
+        ctx.lineTo(-1, -39 + idleBob);
         ctx.closePath();
         ctx.fill();
-      } else if (sid === 'champion') {
-        // Golden Champion: ornate gold winged shoulder plates + radiant winged chest crest
-        ctx.fillStyle = '#eab308';
+      } else if (sid === 'catwoman') {
+        // Catwoman Midnight Rose: sleek plum/rose-pink V-neck zipper accent (no bat)
+        ctx.strokeStyle = '#ec4899';
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
-        ctx.moveTo(-15, -44 + idleBob); ctx.lineTo(-6, -45 + idleBob); ctx.lineTo(-9, -37 + idleBob); ctx.closePath();
-        ctx.moveTo(15, -44 + idleBob); ctx.lineTo(6, -45 + idleBob); ctx.lineTo(9, -37 + idleBob); ctx.closePath();
+        ctx.moveTo(-6, -43 + idleBob); ctx.lineTo(1, -34 + idleBob); ctx.lineTo(7, -43 + idleBob);
+        ctx.moveTo(1, -34 + idleBob); ctx.lineTo(1, -21 + idleBob);
+        ctx.stroke();
+        ctx.fillStyle = '#f9a8d4';
+        ctx.beginPath();
+        ctx.arc(1, -34 + idleBob, 2.0, 0, Math.PI * 2);
         ctx.fill();
-        // Radiant winged gold emblem
+      } else if (sid === 'rose_shadow') {
+        // Rose Vigilante: pearl-white / midnight-pink chest panel accent (no yellow bat)
+        ctx.fillStyle = '#db2777';
+        ctx.beginPath();
+        ctx.moveTo(-8, -42 + idleBob); ctx.lineTo(8, -42 + idleBob);
+        ctx.lineTo(5, -31 + idleBob); ctx.lineTo(-5, -31 + idleBob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fbcfe8';
+        ctx.beginPath();
+        ctx.arc(1, -36 + idleBob, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (sid === 'dark89') {
+        // 1989 Dark Knight: classic yellow oval with black bat silhouette inside
         ctx.fillStyle = '#facc15';
         ctx.beginPath();
+        ctx.ellipse(2, -33 + idleBob, 8.2, 4.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0b0f19';
+        ctx.beginPath();
+        ctx.moveTo(2, -35.5 + idleBob); ctx.lineTo(8, -35 + idleBob); ctx.lineTo(5.5, -31 + idleBob);
+        ctx.lineTo(2, -29.5 + idleBob); ctx.lineTo(-1.5, -31 + idleBob); ctx.lineTo(-4, -35 + idleBob);
+        ctx.closePath();
+        ctx.fill();
+      } else if (sid === 'stealth') {
+        // Arctic Stealth: ice-blue (#38bdf8) bat emblem
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
         ctx.moveTo(2, -35 + idleBob);
-        ctx.lineTo(10, -37 + idleBob); ctx.lineTo(7, -30 + idleBob);
-        ctx.lineTo(2, -27 + idleBob);
-        ctx.lineTo(-3, -30 + idleBob); ctx.lineTo(-6, -37 + idleBob);
+        ctx.lineTo(4, -37 + idleBob); ctx.lineTo(5, -34 + idleBob);
+        ctx.lineTo(10, -36 + idleBob); ctx.lineTo(8, -31 + idleBob);
+        ctx.lineTo(5, -32 + idleBob); ctx.lineTo(2, -29 + idleBob);
+        ctx.lineTo(-1, -32 + idleBob); ctx.lineTo(-4, -31 + idleBob);
+        ctx.lineTo(-6, -36 + idleBob); ctx.lineTo(-1, -34 + idleBob);
+        ctx.lineTo(0, -37 + idleBob);
         ctx.closePath();
         ctx.fill();
       } else {
-        // Night Vigilante: classic sculpted chest armor + real winged Bat-Emblem!
+        // Night Vigilante & Batgirl Violet Knight: crisp gold (#facc15) winged Bat-Emblem
         ctx.fillStyle = 'rgba(255,255,255,0.06)';
         ctx.fillRect(-10, -41 + idleBob, 20, 10);
-        // Classic Bat-silhouette emblem
-        ctx.fillStyle = f.isBoss ? '#facc15' : '#facc15';
+        ctx.fillStyle = '#facc15';
         ctx.beginPath();
         ctx.moveTo(2, -35 + idleBob);
         ctx.lineTo(4, -37 + idleBob); ctx.lineTo(5, -34 + idleBob);
@@ -5040,7 +5063,7 @@
       ctx.roundRect(6, -39 + idleBob + armBob, gW, 13, 3);
       ctx.fill();
       // Gauntlet forearm & fist
-      ctx.fillStyle = isFlash ? '#ffffff' : (sid === 'cyber' ? '#0ea5e9' : sid === 'crimson' ? '#dc2626' : sid === 'champion' ? '#ca8a04' : '#1e293b');
+      ctx.fillStyle = isFlash ? '#ffffff' : (sid === 'cyber' || sid === 'stealth' ? '#0ea5e9' : (sid === 'crimson' ? '#dc2626' : (sid === 'batgirl' || sid === 'dark89' ? '#ca8a04' : (sid === 'catwoman' || sid === 'rose_shadow' ? '#db2777' : '#1e293b'))));
       ctx.beginPath();
       ctx.roundRect(9, -31 + idleBob + armBob, gW + 1.5, 8.5, 3);
       ctx.fill();
@@ -5166,21 +5189,13 @@
       ctx.moveTo(2, headY - 2.5); ctx.lineTo(9.5, headY - 4); ctx.lineTo(8, headY + 0.5);
       ctx.closePath();
       ctx.fill();
-    } else if (sid === 'champion') {
-      // Golden Champion: ornate winged gold crown-crest + sovereign ears
-      ctx.fillStyle = isFlash ? '#ffffff' : '#111827';
+    } else if (sid === 'dark89') {
+      // 1989 Dark Knight: classic sharp cowl ears + crisp comic eyes
+      ctx.fillStyle = isFlash ? '#ffffff' : '#0b0f19';
       ctx.beginPath();
-      ctx.moveTo(-9, headY - 6); ctx.lineTo(-11, headY - 21); ctx.lineTo(-3, headY - 10);
-      ctx.moveTo(3, headY - 10); ctx.lineTo(11, headY - 21); ctx.lineTo(9, headY - 6);
+      ctx.moveTo(-9, headY - 6); ctx.lineTo(-11, headY - 22); ctx.lineTo(-3, headY - 10);
+      ctx.moveTo(3, headY - 10); ctx.lineTo(11, headY - 22); ctx.lineTo(9, headY - 6);
       ctx.fill();
-      // Gold crown tiara band
-      ctx.fillStyle = isFlash ? '#ffffff' : '#facc15';
-      ctx.beginPath();
-      ctx.moveTo(-8, headY - 7); ctx.lineTo(-5, headY - 14); ctx.lineTo(0, headY - 9);
-      ctx.lineTo(5, headY - 14); ctx.lineTo(9, headY - 7); ctx.lineTo(0, headY - 5);
-      ctx.closePath();
-      ctx.fill();
-      // Blazing golden eyes
       ctx.fillStyle = f.stunTimer > 0 ? '#ef4444' : '#fef08a';
       ctx.beginPath();
       ctx.moveTo(2, headY - 2); ctx.lineTo(9.5, headY - 3.5); ctx.lineTo(8, headY + 0.8);
@@ -5201,8 +5216,8 @@
       ctx.fill();
     }
 
-    // Universal Batman Chest Emblem Overlay (when player customizes emblem style)
-    if (!isFlash && f.isPlayer) {
+    // Universal Batman Chest Emblem Overlay (male suits only; keeps Catwoman/Rose clean)
+    if (!isFlash && f.isPlayer && !isFemale) {
       if (emblemStyle === 'oval') {
         ctx.fillStyle = '#facc15';
         ctx.beginPath();
@@ -5312,33 +5327,36 @@
       ctx.textAlign = 'center';
       ctx.fillText('👑', f.x, topY - 16);
     }
-    ctx.save();
-    ctx.font = '700 12px Inter, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = f.isPlayer ? '#facc15' : '#e2e8f0';
-    ctx.fillText(f.name, f.x, topY);
-    if (f.isPlayer && gameState === 'playing') {
-      const bob = Math.sin(performance.now() * 0.008) * 3;
-      ctx.fillStyle = '#facc15';
-      ctx.beginPath();
-      ctx.moveTo(f.x, topY - 12 + bob);
-      ctx.lineTo(f.x - 5.5, topY - 21 + bob);
-      ctx.lineTo(f.x + 5.5, topY - 21 + bob);
-      ctx.closePath();
-      ctx.fill();
+    // Skip floating canvas nameplate in lobby (top-left profile badge already shows name; avoids overlapping CONTROLS bar)
+    if (gameState !== 'lobby') {
+      ctx.save();
+      ctx.font = '700 12px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = f.isPlayer ? '#facc15' : '#e2e8f0';
+      ctx.fillText(f.name, f.x, topY);
+      if (f.isPlayer && gameState === 'playing') {
+        const bob = Math.sin(performance.now() * 0.008) * 3;
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.moveTo(f.x, topY - 12 + bob);
+        ctx.lineTo(f.x - 5.5, topY - 21 + bob);
+        ctx.lineTo(f.x + 5.5, topY - 21 + bob);
+        ctx.closePath();
+        ctx.fill();
+      }
+      if (f.speechTimer > 0 && f.speechText) {
+        ctx.font = '800 10px Inter, sans-serif';
+        const tw = ctx.measureText(f.speechText).width + 12;
+        const bx = Math.max(tw / 2 + 8, Math.min(WORLD_W - tw / 2 - 8, f.x));
+        ctx.fillStyle = f.isPlayer ? 'rgba(250,204,21,0.95)' : 'rgba(255,255,255,0.94)';
+        ctx.beginPath();
+        ctx.roundRect(bx - tw / 2, topY - 38, tw, 18, 6);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText(f.speechText, bx, topY - 26);
+      }
+      ctx.restore();
     }
-    if (f.speechTimer > 0 && f.speechText) {
-      ctx.font = '800 10px Inter, sans-serif';
-      const tw = ctx.measureText(f.speechText).width + 12;
-      const bx = Math.max(tw / 2 + 8, Math.min(WORLD_W - tw / 2 - 8, f.x));
-      ctx.fillStyle = f.isPlayer ? 'rgba(250,204,21,0.95)' : 'rgba(255,255,255,0.94)';
-      ctx.beginPath();
-      ctx.roundRect(bx - tw / 2, topY - 38, tw, 18, 6);
-      ctx.fill();
-      ctx.fillStyle = '#0f172a';
-      ctx.fillText(f.speechText, bx, topY - 26);
-    }
-    ctx.restore();
   }
 
   function draw() {
@@ -5405,7 +5423,7 @@
         suit: eq.suit,
         cape: eq.cape,
         x: WORLD_W * 0.5,
-        y: ARENA_Y + 14 + Math.sin(t * 1.6) * 1.2,
+        y: ARENA_Y + Math.sin(t * 1.6) * 1.2,
         vx: 0,
         vy: 0,
         facing: Math.sin(t * 0.35) >= 0 ? 1 : -1,
