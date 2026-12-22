@@ -7,12 +7,22 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>The Real Batman — 11:00 PM Rooftop Brawl</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%23050811'/%3E%3Cellipse cx='96' cy='96' rx='78' ry='50' fill='%23facc15' stroke='%230b1120' stroke-width='4'/%3E%3Cpath d='M96 66l7 10 8-12 5 20c14-12 31-12 45 2-15 6-24 15-28 28-10-10-19-10-26 2-5-7-8-8-11 8-3-16-6-15-11-8-7-12-16-12-26-2-4-13-13-22-28-28 14-14 31-14 45-2l5-20 8 12 7-10z' fill='%23050811'/%3E%3C/svg%3E" />
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#050811">
   <style id="offlineTailwind">
 .fixed{position:fixed}
 .bg-slate-950\/92{background-color:rgba(2,6,23,.92)}
 .px-4{padding-left:1rem;padding-right:1rem}
+.rounded-3xl{border-radius:1.5rem}
+.shadow-2xl{box-shadow:0 25px 50px -12px rgba(0,0,0,.55)}
+.p-6{padding:1.5rem}
+.gap-4{gap:1rem}
+.from-slate-900{--tw-gradient-from:#0f172a}
+.via-slate-950{--tw-gradient-via:#020617}
+.to-slate-900{--tw-gradient-to:#0f172a}
+.bg-gradient-to-br{background-image:linear-gradient(to bottom right,var(--tw-gradient-from,#0f172a),var(--tw-gradient-via,#020617),var(--tw-gradient-to,#0f172a))}
+.shadow-\[0_0_50px_rgba\(250\,204\,21\,0\.28\)\]{box-shadow:0 0 50px rgba(250,204,21,.28)}
     /* Offline Zero-CDN Preflight & Compiled Utility Engine (Module 5) */
     *, ::before, ::after { border-width: 0; border-style: solid; border-color: #334155; }
     h1, h2, h3, p { margin: 0; }
@@ -395,9 +405,14 @@
     }
 
     .hud-chip {
-      background: rgba(10, 16, 32, 0.88);
+      background: rgba(10, 16, 32, 0.92);
       border: 1px solid rgba(148, 163, 184, 0.24);
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+    body.in-match .backdrop-blur-sm,
+    body.in-match .backdrop-blur-md {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
     }
 
     .btn-gold {
@@ -647,8 +662,141 @@
     }
     .hud-action-btn:hover { border-color: #facc15; color: #f8fafc; }
     body.desktop-mode #btnTouchToggle { display: none; }
+    .grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .max-w-none { max-width: none; }
+
+    /* P1-5: Hide desktop keyboard legend on touch / mobile landscape */
+    body:not(.desktop-mode) .desktop-hotkeys-bar { display: none !important; }
+    @media (pointer: coarse), (max-height: 500px) {
+      .desktop-hotkeys-bar { display: none !important; }
+    }
+
+    /* P0-4: Portrait In-Game HUD — 2-row readable layout */
     @media (max-width: 640px) {
-      #hudFighters { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; justify-content: flex-start; }
+      #hudTop .hud-top-row { flex-wrap: wrap; align-items: center; gap: 6px; }
+      #hudFighters { order: 3; width: 100%; max-width: none; flex-wrap: nowrap; overflow-x: auto; justify-content: center; margin-top: 2px; gap: 4px; }
+      #btnExitHud .hud-exit-label { display: none; }
+    }
+
+    /* P0-1 & P0-2: Mobile & Landscape Lobby Bottom Dock */
+    .lobby-mode-mobile { display: none; }
+    @media (max-width: 920px), (max-height: 500px) {
+      .lobby-mode-desktop { display: none !important; }
+      .lobby-mode-mobile { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .lobby-dock-main {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 6px;
+        align-items: stretch;
+      }
+      .lobby-icons-group, .lobby-cta-group { display: contents; }
+      #btnStartGame {
+        grid-column: 1 / -1;
+        order: 1;
+        width: 100%;
+        justify-content: center;
+        padding: 12px 16px;
+        font-size: 1.08rem;
+      }
+      #dockSuits, #dockRivals, #dockMissions, #btnOnlineOpen, #btnStoryOpen {
+        order: 2;
+        min-width: 0;
+        width: 100%;
+        padding: 7px 2px;
+        border-radius: 14px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        text-align: center;
+      }
+      #btnOnlineOpen .lobby-chip-label, #btnStoryOpen .lobby-chip-label {
+        font-family: 'Chakra Petch', 'Bahnschrift', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        line-height: 1.1;
+      }
+      #btnStoryOpen .story-beta-badge {
+        position: absolute;
+        top: 2px;
+        right: 3px;
+        font-size: 7px;
+        line-height: 1;
+        padding: 1px 3px;
+      }
+      #btnStoryOpen { position: relative; }
+      #btnOnlineOpen, #btnStoryOpen {
+        background: linear-gradient(180deg, rgba(15, 23, 42, 0.9) 0%, rgba(7, 11, 24, 0.95) 100%);
+        border: 1px solid rgba(148, 163, 184, 0.28);
+      }
+    }
+
+    /* P0-2: Dedicated compact Mobile Landscape Lobby (<= 500px tall) */
+    @media (max-height: 500px) and (orientation: landscape) {
+      #lobbyOverlay {
+        padding: 6px 10px max(6px, env(safe-area-inset-bottom)) 10px !important;
+      }
+      .lobby-center {
+        margin: -6px auto auto auto !important;
+        padding-bottom: 0 !important;
+        transform: none !important;
+        gap: 2px;
+      }
+      .lobby-ritual-badge, #rotateHint { display: none !important; }
+      .lobby-center h1 { font-size: 1.5rem !important; line-height: 1.05 !important; }
+      .lobby-center .lobby-suit-pill { margin-top: 2px !important; padding: 1px 8px !important; }
+      #arenaPicker { margin-top: 4px !important; padding: 2px !important; }
+      #arenaPicker .arena-pill { padding: 2px 7px !important; font-size: 9px !important; }
+      .lobby-controls-row { margin-top: 3px !important; padding: 2px !important; }
+      .lobby-dock-wrap { gap: 4px !important; }
+      .lobby-dock-main {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 6px !important;
+      }
+      #dockSuits, #dockRivals, #dockMissions, #btnOnlineOpen, #btnStoryOpen {
+        order: 0;
+        flex: 1 1 0%;
+        min-width: 0;
+        height: 40px !important;
+        padding: 0 6px !important;
+        flex-direction: row !important;
+        gap: 4px !important;
+        border-radius: 12px !important;
+      }
+      #btnStoryOpen .story-beta-badge { position: static; font-size: 7px; }
+      #btnStartGame {
+        order: 1;
+        width: auto !important;
+        flex: 1.35 1 0%;
+        padding: 9px 14px !important;
+        font-size: 1rem !important;
+        border-radius: 12px !important;
+      }
+      .lobby-mode-mobile { gap: 6px; }
+      .lobby-mode-mobile .mode-card { padding: 4px 8px !important; }
+    }
+
+    /* P1-6: Portrait Lobby top-anchored stack & compact un-truncated profile card */
+    @media (orientation: portrait) and (max-width: 640px) {
+      .lobby-center {
+        margin-top: 8px !important;
+        margin-bottom: auto !important;
+        padding-bottom: 0 !important;
+        transform: none !important;
+      }
+    }
+    @media (max-width: 440px) {
+      .lobby-top-bar { flex-wrap: wrap; gap: 6px; }
+      .lobby-profile-card { padding: 4px 8px 4px 4px; gap: 6px; max-width: 100%; }
+      #lobbyAvatarImg { width: 34px; height: 34px; }
+      .lobby-right-pills { margin-left: auto; }
+      .lobby-profile-meta { white-space: nowrap; overflow: visible; text-overflow: clip; }
+      #playerNameInput { width: 84px; }
     }
     .z-50 { z-index: 50; }
     .bg-black\/75 { background-color: rgba(0, 0, 0, 0.75); }
@@ -672,7 +820,7 @@
 
   <!-- ACTIVE MATCH HUD -->
   <div id="hudTop" class="hidden absolute top-0 inset-x-0 z-20 p-2 sm:p-3.5 pointer-events-none" style="padding-top: max(0.5rem, env(safe-area-inset-top));">
-    <div class="max-w-5xl mx-auto flex items-start justify-between gap-2">
+    <div class="hud-top-row max-w-5xl mx-auto flex items-start justify-between gap-2">
       <!-- Mode + Timer -->
       <div class="hud-chip rounded-xl px-2.5 py-1.5 flex items-center gap-2.5 pointer-events-auto border-yellow-400/30">
         <div>
@@ -694,7 +842,7 @@
         <button id="btnTouchToggle" type="button" class="hud-action-btn" title="Toggle Touch Controls" aria-label="Toggle Touch Controls"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg></button>
         <button id="btnPause" type="button" class="hud-action-btn" title="Pause" aria-label="Pause"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg></button>
         <button id="btnMuteHud" type="button" class="hud-action-btn" title="Mute / Unmute" aria-label="Mute or Unmute"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
-        <button id="btnExitHud" type="button" class="hud-action-btn" title="Exit to Lobby"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Exit</span></button>
+        <button id="btnExitHud" type="button" class="hud-action-btn" title="Exit to Lobby"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span class="hud-exit-label">Exit</span></button>
       </div>
     </div>
 
@@ -733,7 +881,7 @@
           <button type="button" data-emote="batman" class="hud-chip rounded-full px-2.5 py-0.5 text-[10px] font-black text-yellow-300 border-yellow-400/45 hover:border-yellow-300 active:scale-95 transition">🦇 BATMAN</button>
           <button type="button" data-emote="shock" class="hud-chip rounded-full px-2 py-0.5 text-[10px] font-black text-sky-200 hover:border-sky-400 active:scale-95 transition">😱 Whoa</button>
         </div>
-        <div class="hidden md:flex items-center gap-2 hud-chip rounded-full px-3.5 py-1 text-[10px] text-slate-300">
+        <div class="desktop-hotkeys-bar hidden md:flex items-center gap-2 hud-chip rounded-full px-3.5 py-1 text-[10px] text-slate-300">
         <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-yellow-300 font-display text-[10px]">←/→ or A/D</kbd> Move</span>
         <span class="text-slate-600">·</span>
         <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-yellow-300 font-display text-[10px]">↑/W</kbd> Jump</span>
@@ -802,9 +950,9 @@
   <div id="lobbyOverlay" class="absolute inset-0 z-30 flex flex-col justify-between pointer-events-none" style="padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) max(0.85rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));">
 
     <!-- TOP BAR: Info-Only Strip (Zero Red-Zone Tabs) -->
-    <div class="w-full max-w-5xl mx-auto flex items-start justify-between gap-2 pointer-events-auto">
+    <div class="lobby-top-bar w-full max-w-5xl mx-auto flex items-start justify-between gap-2 pointer-events-auto">
       <!-- Player Profile + Inline Callsign Pill -->
-      <div class="hud-chip rounded-2xl p-1.5 pr-3 flex items-center gap-2.5 border-yellow-400/35">
+      <div class="lobby-profile-card hud-chip rounded-2xl p-1.5 pr-3 flex items-center gap-2.5 border-yellow-400/35">
         <div class="relative shrink-0">
           <img id="lobbyAvatarImg" src="data:image/jpeg;base64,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" alt="Equipped costume" class="w-11 h-11 rounded-xl object-cover border-2 border-yellow-400/90 shadow-md" />
           <span class="absolute -bottom-1 -right-1 rounded-md bg-slate-950 border border-yellow-400/70 px-1 text-[9px] font-black text-yellow-300 tabular-nums">👑<span id="uiCrowns">0</span></span>
@@ -818,14 +966,14 @@
               <button type="button" data-preset-name="Malak" class="name-preset-btn rounded-md px-1.5 py-0.5 text-[10px] font-black border border-slate-700/80 bg-slate-900/85 text-slate-300 hover:border-yellow-400 transition">Malak</button>
             </div>
           </div>
-          <div class="text-[10px] text-slate-400 mt-0.5 truncate">
+          <div class="lobby-profile-meta text-[10px] text-slate-400 mt-0.5 truncate">
             <span id="playerTitleBadge" class="text-sky-300 font-bold">Night Rookie</span> · King: <b id="crownHolderName" class="text-yellow-300">Malak</b>
           </div>
         </div>
       </div>
 
       <!-- Right: Coins, Streak, 11 PM Clock, Mute -->
-      <div class="flex flex-wrap items-center justify-end gap-1.5">
+      <div class="lobby-right-pills flex flex-wrap items-center justify-end gap-1.5">
         <button id="pillClock" type="button" class="hud-chip rounded-xl px-2.5 py-1.5 flex items-center gap-1.5 border-emerald-400/30 hover:border-yellow-400 transition cursor-pointer" title="Daily Quests">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
           <span class="text-[9px] uppercase font-extrabold text-emerald-300 hidden sm:inline">11 PM</span>
@@ -843,14 +991,14 @@
     </div>
 
     <!-- CENTER STAGE: Open Full-Bleed Rooftop Title + Live Equipped Suit Crest -->
-    <div class="w-full max-w-2xl mx-auto flex flex-col items-center text-center pointer-events-none my-auto pb-10 sm:pb-14">
-      <div class="inline-flex items-center gap-1.5 rounded-full bg-slate-950/75 border border-yellow-400/40 px-3 py-0.5 text-[10px] font-black uppercase tracking-widest text-yellow-300 shadow-lg mb-1.5 backdrop-blur-sm pov-accent-text pov-accent-border">
+    <div class="lobby-center w-full max-w-2xl mx-auto flex flex-col items-center text-center pointer-events-none my-auto pb-10 sm:pb-14" style="transform: translateY(-16px);">
+      <div class="lobby-ritual-badge inline-flex items-center gap-1.5 rounded-full bg-slate-950/75 border border-yellow-400/40 px-3 py-0.5 text-[10px] font-black uppercase tracking-widest text-yellow-300 shadow-lg mb-1.5 backdrop-blur-sm pov-accent-text pov-accent-border">
         <span id="heroRitualLabel">11:00 PM Rooftop Ritual</span>
       </div>
       <h1 class="font-display text-3xl sm:text-5xl font-bold uppercase tracking-wider text-white drop-shadow-[0_4px_22px_rgba(0,0,0,0.9)] leading-none">
         THE REAL <span id="heroTitleAccent" class="text-yellow-400">BATMAN</span>
       </h1>
-      <div class="mt-2 inline-flex items-center gap-2 rounded-full bg-slate-950/70 border border-slate-700/80 px-3 py-1 backdrop-blur-sm">
+      <div class="lobby-suit-pill mt-2 inline-flex items-center gap-2 rounded-full bg-slate-950/70 border border-slate-700/80 px-3 py-1 backdrop-blur-sm">
         <span id="stageSuitName" class="font-display text-xs font-bold uppercase text-yellow-300">Night Vigilante</span>
         <span class="text-slate-600">·</span>
         <span id="stageSuitTrait" class="text-[10px] font-semibold text-slate-300">All-round rooftop fighter</span>
@@ -861,7 +1009,7 @@
         <button type="button" data-arena="neon_helipad" class="arena-pill rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide transition border border-transparent text-slate-300 hover:text-white">🚁 Helipad</button>
         <button type="button" data-arena="storm_spire" class="arena-pill rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide transition border border-transparent text-slate-300 hover:text-white">⚡ Storm Spire</button>
       </div>
-      <div class="mt-1.5 inline-flex items-center gap-1 hud-chip rounded-full p-1 border-slate-700/80 pointer-events-auto" role="group" aria-label="Mobile Controls">
+      <div class="lobby-controls-row mt-1.5 inline-flex items-center gap-1 hud-chip rounded-full p-1 border-slate-700/80 pointer-events-auto" role="group" aria-label="Mobile Controls">
         <span class="text-[9px] font-extrabold uppercase text-slate-400 px-1.5">Controls:</span>
         <button type="button" data-touch-mode="dpad" class="touch-mode-btn rounded-full px-2.5 py-0.5 text-[10px] font-black border transition">✚ D-Pad</button>
         <button type="button" data-touch-mode="analog" class="touch-mode-btn rounded-full px-2.5 py-0.5 text-[10px] font-black border transition">🕹 Analog</button>
@@ -872,10 +1020,10 @@
     </div>
 
     <!-- BOTTOM GREEN THUMB-ZONE DOCK -->
-    <div class="w-full max-w-5xl mx-auto flex flex-col gap-2 pointer-events-auto">
-      <div class="flex items-end justify-between gap-2 sm:gap-3">
+    <div class="lobby-dock-wrap w-full max-w-5xl mx-auto flex flex-col gap-2 pointer-events-auto">
+      <div class="lobby-dock-main flex items-end justify-between gap-2 sm:gap-3">
         <!-- Left-Bottom: 3 Icon Dock Buttons opening Slide-Up Sheets -->
-        <div class="flex items-center gap-1.5 sm:gap-2">
+        <div class="lobby-icons-group flex items-center gap-1.5 sm:gap-2">
           <button id="dockSuits" type="button" class="dock-btn rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 flex flex-col items-center justify-center min-w-[62px] sm:min-w-[74px]">
             <span class="text-base sm:text-lg leading-none">🦇</span>
             <span class="font-display text-[10px] sm:text-xs font-bold uppercase text-slate-200 mt-1">Suits</span>
@@ -893,8 +1041,8 @@
         </div>
 
         <!-- Right-Bottom: Mode Selector + Primary Right-Thumb PLAY CTA -->
-        <div class="flex items-end gap-2">
-          <div class="hidden sm:flex items-center gap-1.5 hud-chip rounded-2xl p-1">
+        <div class="lobby-cta-group flex items-end gap-2">
+          <div class="lobby-mode-desktop hidden sm:flex items-center gap-1.5 hud-chip rounded-2xl p-1">
             <button id="modeTournament" type="button" class="mode-card active rounded-xl px-3 py-2 text-left">
               <div class="font-display text-xs font-bold uppercase text-white flex items-center gap-1">⚔️ Tournament</div>
               <div class="text-[9px] text-slate-400 leading-tight">4P → 1v1 Final</div>
@@ -907,12 +1055,12 @@
 
           <button id="btnOnlineOpen" type="button" class="hud-chip rounded-2xl px-3 py-2 text-xs font-black text-sky-200 hover:border-sky-400 transition flex items-center gap-1.5 shrink-0" title="Online 1v1 Room">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
-            <span>Online 1v1</span>
+            <span class="lobby-chip-label">Online</span>
           </button>
 
           <button id="btnStoryOpen" type="button" class="hud-chip rounded-2xl px-3 py-2 text-xs font-black text-yellow-200 hover:border-yellow-400 transition flex items-center gap-1.5 shrink-0" title="Story Mode (Beta)">
-            <span>📖 Story</span>
-            <span class="px-1 py-px rounded bg-yellow-400/20 border border-yellow-400/50 text-[8px] font-black text-yellow-300 uppercase">BETA</span>
+            <span class="lobby-chip-label">📖 Story</span>
+            <span class="story-beta-badge px-1 py-px rounded bg-yellow-400/20 border border-yellow-400/50 text-[8px] font-black text-yellow-300 uppercase">BETA</span>
           </button>
 
           <button id="btnStartGame" type="button" class="btn-gold rounded-2xl px-6 sm:px-9 py-3.5 sm:py-4 text-base sm:text-xl flex items-center gap-2 shrink-0">
@@ -923,7 +1071,7 @@
       </div>
 
       <!-- Mobile Compact Mode Strip (visible only on small screens right below dock) -->
-      <div class="grid grid-cols-2 gap-1.5 sm:hidden">
+      <div class="lobby-mode-mobile grid grid-cols-2 gap-1.5 sm:hidden">
         <button id="modeTournamentMob" type="button" class="mode-card active rounded-xl px-2.5 py-1.5 text-left flex items-center justify-between">
           <div>
             <div class="font-display text-[11px] font-bold uppercase text-white">⚔️ Tournament</div>
@@ -995,6 +1143,10 @@
               <button type="button" data-trim="#e2e8f0" class="trim-swatch w-6 h-6 rounded-full border-2 border-white/40" style="background:#e2e8f0" aria-label="Silver"></button>
             </div>
           </div>
+        </div>
+        <div id="lockerGenderTabs" class="grid grid-cols-2 gap-1.5 mb-2.5 p-1 rounded-xl bg-slate-950/90 border border-slate-700/80">
+          <button type="button" data-locker-tab="male" class="locker-tab-btn rounded-lg py-1.5 text-[11px] font-black uppercase tracking-wider border transition">🦇 BATMAN (5)</button>
+          <button type="button" data-locker-tab="female" class="locker-tab-btn rounded-lg py-1.5 text-[11px] font-black uppercase tracking-wider border transition">✨ BATWOMAN (4)</button>
         </div>
         <div id="costumeGrid" class="grid grid-cols-2 gap-2.5"></div>
       </div>
@@ -1165,9 +1317,12 @@
       <div class="rounded-2xl bg-slate-950/90 border border-slate-700 p-3 flex items-center justify-between gap-2">
         <div>
           <div class="text-[10px] text-slate-400 font-bold uppercase">Room Code</div>
-          <div id="onlineCodeDisplay" class="font-display text-xl font-bold text-yellow-300 tracking-wider">----</div>
+          <div id="onlineCodeDisplay" class="font-display text-xl font-bold text-yellow-300 tracking-wider cursor-pointer select-none" title="Tap to copy room code">----</div>
         </div>
-        <button id="btnOnlineCopy" type="button" class="rounded-xl px-3 py-1.5 text-xs font-bold bg-slate-800 border border-slate-600 text-sky-200 hover:border-sky-400">Copy Invite Link</button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnOnlineCopyCode" type="button" class="rounded-xl px-2.5 py-1.5 text-xs font-bold bg-slate-800 border border-yellow-400/50 text-yellow-200 hover:border-yellow-400 transition">Copy Code</button>
+          <button id="btnOnlineCopy" type="button" class="rounded-xl px-2.5 py-1.5 text-xs font-bold bg-slate-800 border border-slate-600 text-sky-200 hover:border-sky-400 transition">Copy Link</button>
+        </div>
       </div>
       <div id="onlineRoster" class="flex flex-col gap-1.5"></div>
       <div class="grid grid-cols-2 gap-2">
@@ -1218,13 +1373,15 @@
     try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
   }
 
-  // --- 8-Suit Free Roster (5 Batman + 3 Feminine Suits, Zero-CDN inline SVG/JPEG portraits) ---
+  // --- 9-Suit Free Roster (5 Batman + 4 Batwoman/Feminine Suits, Zero-CDN Cel-Shaded SVG/JPEG portraits) ---
   const SVG_PORTRAIT = {
-    dark89: "data:image/svg+xml;utf8,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' fill='%230b0f19'/%3E%3Ccircle cx='48' cy='46' r='22' fill='%23111827'/%3E%3Cpath d='M30 34l-4-22 14 14h16l14-14-4 22z' fill='%23111827'/%3E%3Cpath d='M36 44l10 3-8 4zM60 44l-10 3 8 4z' fill='%23f8fafc'/%3E%3Cellipse cx='48' cy='78' rx='18' ry='9' fill='%23facc15'/%3E%3Cpath d='M36 78c6-5 10-2 12 4 2-6 6-9 12-4-5 1-8 3-12 6-4-3-7-5-12-6z' fill='%230b0f19'/%3E%3C/svg%3E",
-    stealth: "data:image/svg+xml;utf8,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' fill='%230c192c'/%3E%3Ccircle cx='48' cy='46' r='22' fill='%23cbd5e1'/%3E%3Cpath d='M30 34l-3-22 14 14h14l14-14-3 22z' fill='%2394a3b8'/%3E%3Cpath d='M36 44l10 2-8 4zM60 44l-10 2 8 4z' fill='%2338bdf8'/%3E%3Crect x='28' y='70' width='40' height='14' rx='6' fill='%2338bdf8' opacity='.35'/%3E%3C/svg%3E",
-    catwoman: "data:image/svg+xml;utf8,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' fill='%231a0b22'/%3E%3Ccircle cx='48' cy='48' r='21' fill='%231e1326'/%3E%3Cpath d='M30 36l-4-20 14 12zM66 36l4-20-14 12z' fill='%231e1326'/%3E%3Cpath d='M31 33l-2-12 9 8zM65 33l2-12-9 8z' fill='%23ec4899'/%3E%3Cellipse cx='40' cy='38' rx='7' ry='4.5' fill='%23f472b6'/%3E%3Cellipse cx='56' cy='38' rx='7' ry='4.5' fill='%23f472b6'/%3E%3Cpath d='M36 52l9 2-7 3zM60 52l-9 2 7 3z' fill='%23fbcfe8'/%3E%3Cpath d='M38 62q10 5 20 0' stroke='%23f9a8d4' stroke-width='2.5' fill='none'/%3E%3C/svg%3E",
-    batgirl: "data:image/svg+xml;utf8,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' fill='%231b0b38'/%3E%3Cpath d='M22 52c0 18 10 34 26 34s26-16 26-34' fill='%23b91c1c'/%3E%3Ccircle cx='48' cy='46' r='20' fill='%232e1065'/%3E%3Cpath d='M31 34l-3-20 13 13h14l13-13-3 20z' fill='%232e1065'/%3E%3Cpath d='M37 54q11 10 22 0v6q-11 8-22 0z' fill='%23f2c9ac'/%3E%3Cpath d='M37 45l8 2-7 3zM59 45l-8 2 7 3z' fill='%23fef08a'/%3E%3Cpath d='M34 76l14 6 14-6-6 10-8-3-8 3z' fill='%23facc15'/%3E%3C/svg%3E",
-    rose_shadow: "data:image/svg+xml;utf8,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' fill='%23240b24'/%3E%3Cpath d='M60 28c16-6 24 8 18 24-4 10-10 14-14 14' fill='%23fbcfe8'/%3E%3Ccircle cx='46' cy='46' r='20' fill='%23f8fafc'/%3E%3Cpath d='M28 40h36v10H28z' fill='%23111827'/%3E%3Cpath d='M34 44l9 2-7 3zM58 44l-9 2 7 3z' fill='%23f472b6'/%3E%3Cpath d='M24 68q22 8 48 0l-6 14q-18 6-36 0z' fill='%23db2777'/%3E%3C/svg%3E"
+    crimson: "data:image/svg+xml;utf8,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3CradialGradient id='bg' cx='50%25' cy='32%25' r='72%25'%3E%3Cstop offset='0%25' stop-color='%23450a0a'/%3E%3Cstop offset='60%25' stop-color='%2312060a'/%3E%3Cstop offset='100%25' stop-color='%23050811'/%3E%3C/radialGradient%3E%3ClinearGradient id='su' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231e2430'/%3E%3Cstop offset='55%25' stop-color='%23090d16'/%3E%3Cstop offset='100%25' stop-color='%2304060b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' fill='url(%23bg)'/%3E%3Cpath d='M8 118l24-34 14 14h36l14-14 24 34-18 10H26z' fill='%23991b1b' opacity='.85'/%3E%3Cpath d='M22 128l10-38c8-7 20-10 32-10s24 3 32 10l10 38z' fill='url(%23su)' stroke='%23ef4444' stroke-opacity='.5' stroke-width='1.5'/%3E%3Crect x='55' y='72' width='18' height='14' rx='6' fill='%23090d16'/%3E%3Cpath d='M42 46l-4-32 16 18h20l16-18-4 32z' fill='url(%23su)' stroke='%23ef4444' stroke-opacity='.55' stroke-width='1.4'/%3E%3Cpath d='M42 44c0-13 10-20 22-20s22 7 22 20v14c0 12-9 20-22 20s-22-8-22-20z' fill='url(%23su)' stroke='%2394a3b8' stroke-opacity='.4' stroke-width='1.3'/%3E%3Cpath d='M47 48l14 4-11 5zM81 48l-14 4 11 5z' fill='%23ffffff'/%3E%3Cpath d='M64 91l6-5 21 3-9 10-9-2-9 11-9-11-9 2-9-10 21-3z' fill='%23ef4444'/%3E%3C/svg%3E",
+    dark89: "data:image/svg+xml;utf8,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3CradialGradient id='bg' cx='50%25' cy='28%25' r='74%25'%3E%3Cstop offset='0%25' stop-color='%23334155'/%3E%3Cstop offset='55%25' stop-color='%230f172a'/%3E%3Cstop offset='100%25' stop-color='%23050811'/%3E%3C/radialGradient%3E%3ClinearGradient id='cw' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23273244'/%3E%3Cstop offset='50%25' stop-color='%230b0f19'/%3E%3Cstop offset='100%25' stop-color='%2305070d'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' fill='url(%23bg)'/%3E%3Ccircle cx='96' cy='26' r='18' fill='%23facc15' opacity='.18'/%3E%3Cpath d='M12 128l16-42c10-9 23-12 36-12s26 3 36 12l16 42z' fill='url(%23cw)' stroke='%2394a3b8' stroke-opacity='.45' stroke-width='1.5'/%3E%3Cpath d='M43 46l-5-34 17 20h18l17-20-5 34z' fill='url(%23cw)' stroke='%2394a3b8' stroke-opacity='.5' stroke-width='1.4'/%3E%3Cpath d='M42 44c0-13 10-20 22-20s22 7 22 20v14c0 12-9 20-22 20s-22-8-22-20z' fill='url(%23cw)' stroke='%2394a3b8' stroke-opacity='.45' stroke-width='1.3'/%3E%3Cpath d='M49 60h30v6c0 7-7 12-15 12s-15-5-15-12z' fill='%23d9b193'/%3E%3Cpath d='M57 68h14' stroke='%238c5a3c' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M47 48l13 3-10 4zM81 48l-13 3 10 4z' fill='%23fef08a'/%3E%3Cellipse cx='64' cy='102' rx='22' ry='12' fill='%23facc15' stroke='%230b0f19' stroke-width='2'/%3E%3Cpath d='M48 100c6-5 11-2 16 4 5-6 10-9 16-4-6 2-10 5-16 9-6-4-10-7-16-9z' fill='%230b0f19'/%3E%3C/svg%3E",
+    stealth: "data:image/svg+xml;utf8,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3CradialGradient id='bg' cx='50%25' cy='30%25' r='74%25'%3E%3Cstop offset='0%25' stop-color='%230c4a6e'/%3E%3Cstop offset='60%25' stop-color='%230a192f'/%3E%3Cstop offset='100%25' stop-color='%23050811'/%3E%3C/radialGradient%3E%3ClinearGradient id='ar' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f1f5f9'/%3E%3Cstop offset='60%25' stop-color='%2394a3b8'/%3E%3Cstop offset='100%25' stop-color='%23475569'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' fill='url(%23bg)'/%3E%3Cpath d='M12 128l16-40c10-9 23-12 36-12s26 3 36 12l16 40z' fill='%231e293b' stroke='%2338bdf8' stroke-opacity='.55' stroke-width='1.6'/%3E%3Cpath d='M30 128l8-34h52l8 34z' fill='url(%23ar)'/%3E%3Cpath d='M43 46l-4-32 16 19h18l16-19-4 32z' fill='url(%23ar)' stroke='%2338bdf8' stroke-opacity='.6' stroke-width='1.4'/%3E%3Cpath d='M42 44c0-13 10-20 22-20s22 7 22 20v14c0 12-9 20-22 20s-22-8-22-20z' fill='url(%23ar)' stroke='%23e2e8f0' stroke-width='1.2'/%3E%3Cpath d='M47 48l14 3-10 4zM81 48l-14 3 10 4z' fill='%2338bdf8'/%3E%3Cpath d='M64 96l5-4 17 2-7 8-7-1-8 7-8-7-7 1-7-8 17-2z' fill='%230284c7'/%3E%3C/svg%3E",
+    batwoman: "data:image/svg+xml;utf8,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3CradialGradient id='bg' cx='50%25' cy='30%25' r='74%25'%3E%3Cstop offset='0%25' stop-color='%237f1d1d'/%3E%3Cstop offset='58%25' stop-color='%231c0910'/%3E%3Cstop offset='100%25' stop-color='%23050811'/%3E%3C/radialGradient%3E%3ClinearGradient id='hr' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ef4444'/%3E%3Cstop offset='55%25' stop-color='%23991b1b'/%3E%3Cstop offset='100%25' stop-color='%23450a0a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' fill='url(%23bg)'/%3E%3Cpath d='M12 128l18-44 34-8 34 8 18 44z' fill='%230b0d14' stroke='%23ef4444' stroke-opacity='.65' stroke-width='1.8'/%3E%3Cpath d='M26 128l10-38 28-6 28 6 10 38z' fill='%23b91c1c' opacity='.45'/%3E%3Cpath d='M30 48c-8 24-4 48 12 62h44c16-14 20-38 12-62-4-16-16-24-34-24s-30 8-34 24z' fill='url(%23hr)'/%3E%3Cpath d='M36 128l6-34c7-5 15-7 22-7s15 2 22 7l6 34z' fill='%230f111a' stroke='%23ef4444' stroke-opacity='.5' stroke-width='1.3'/%3E%3Crect x='57' y='73' width='14' height='14' rx='5' fill='%23e8bca0'/%3E%3Cpath d='M45 45l-4-30 15 18h16l15-18-4 30z' fill='%230f111a' stroke='%23ef4444' stroke-opacity='.65' stroke-width='1.4'/%3E%3Cpath d='M44 45c0-12 9-19 20-19s20 7 20 19v12c0 12-9 20-20 20s-20-8-20-20z' fill='%230f111a' stroke='%23ef4444' stroke-opacity='.5' stroke-width='1.2'/%3E%3Cpath d='M49 58h30v5c0 8-7 14-15 14s-15-6-15-14z' fill='%23f2c9ac'/%3E%3Cpath d='M49 58h30v4H49zM65 58h14v5c0 8-7 14-15 14l4-10z' fill='%23c48c6d' opacity='.32'/%3E%3Cpath d='M57 68l9-.6 4-1.8' stroke='%23b91c1c' stroke-width='2.1' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M48 48l12 3-9 4zM80 48l-12 3 9 4z' fill='%23ffffff'/%3E%3Cpath d='M64 97l5-4 17 2-7 8-7-1-8 7-8-7-7 1-7-8 17-2z' fill='%23ef4444'/%3E%3C/svg%3E",
+    catwoman: "data:image/svg+xml;utf8,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3CradialGradient id='bg' cx='50%25' cy='30%25' r='74%25'%3E%3Cstop offset='0%25' stop-color='%23500724'/%3E%3Cstop offset='58%25' stop-color='%231a0b22'/%3E%3Cstop offset='100%25' stop-color='%23050811'/%3E%3C/radialGradient%3E%3ClinearGradient id='gl' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fbcfe8'/%3E%3Cstop offset='55%25' stop-color='%23f472b6'/%3E%3Cstop offset='100%25' stop-color='%239d174d'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' fill='url(%23bg)'/%3E%3Cpath d='M34 128l8-34c7-6 15-8 22-8s15 2 22 8l8 34z' fill='%23140c1f' stroke='%23f472b6' stroke-opacity='.55' stroke-width='1.5'/%3E%3Cpath d='M52 88l12 18 12-18M64 106v22' stroke='%23e2e8f0' stroke-opacity='.55' stroke-width='1.6' fill='none'/%3E%3Crect x='57' y='73' width='14' height='14' rx='5' fill='%23e8bca0'/%3E%3Cpath d='M45 45l-5-26 17 15zM83 45l5-26-17 15z' fill='%23140c1f' stroke='%23f472b6' stroke-opacity='.65' stroke-width='1.5'/%3E%3Cpath d='M44 46c0-12 9-19 20-19s20 7 20 19v11c0 12-9 20-20 20s-20-8-20-20z' fill='%23140c1f' stroke='%23f472b6' stroke-opacity='.5' stroke-width='1.3'/%3E%3Cpath d='M49 58h30v5c0 8-7 14-15 14s-15-6-15-14z' fill='%23f2c9ac'/%3E%3Cpath d='M49 58h30v4H49zM65 58h14v5c0 8-7 14-15 14l4-10z' fill='%23b87a6c' opacity='.32'/%3E%3Cpath d='M57 68l8.5-.5 4.5-2' stroke='%23db2777' stroke-width='2.1' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='43' y='35' width='42' height='5' rx='2' fill='%23090410'/%3E%3Cellipse cx='54' cy='37.5' rx='8.5' ry='4.2' fill='url(%23gl)' stroke='%23090410' stroke-width='1.5'/%3E%3Cellipse cx='74' cy='37.5' rx='8.5' ry='4.2' fill='url(%23gl)' stroke='%23090410' stroke-width='1.5'/%3E%3Cpath d='M49 50l11 2.5-8 3.5zM79 50l-11 2.5 8 3.5z' fill='%23fbcfe8'/%3E%3C/svg%3E",
+    batgirl: "data:image/svg+xml;utf8,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3CradialGradient id='bg' cx='50%25' cy='30%25' r='74%25'%3E%3Cstop offset='0%25' stop-color='%234c1d95'/%3E%3Cstop offset='58%25' stop-color='%231b0b38'/%3E%3Cstop offset='100%25' stop-color='%23050811'/%3E%3C/radialGradient%3E%3ClinearGradient id='au' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23c2410c'/%3E%3Cstop offset='60%25' stop-color='%239a3412'/%3E%3Cstop offset='100%25' stop-color='%23431407'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' fill='url(%23bg)'/%3E%3Cpath d='M12 128l18-42 34-8 34 8 18 42z' fill='%231e0b45' stroke='%23facc15' stroke-opacity='.65' stroke-width='1.8'/%3E%3Cpath d='M30 48c-7 22-3 46 12 60h44c15-14 19-38 12-60-4-15-16-22-34-22s-30 7-34 22z' fill='url(%23au)'/%3E%3Cpath d='M36 128l6-34c7-5 15-7 22-7s15 2 22 7l6 34z' fill='%232e1065' stroke='%23facc15' stroke-opacity='.55' stroke-width='1.4'/%3E%3Crect x='57' y='73' width='14' height='14' rx='5' fill='%23e8bca0'/%3E%3Cpath d='M45 45l-4-29 15 18h16l15-18-4 29z' fill='%232e1065' stroke='%23facc15' stroke-opacity='.65' stroke-width='1.4'/%3E%3Cpath d='M44 45c0-12 9-19 20-19s20 7 20 19v12c0 12-9 20-20 20s-20-8-20-20z' fill='%232e1065' stroke='%23facc15' stroke-opacity='.5' stroke-width='1.2'/%3E%3Cpath d='M49 58h30v5c0 8-7 14-15 14s-15-6-15-14z' fill='%23f2c9ac'/%3E%3Cpath d='M49 58h30v4H49zM65 58h14v5c0 8-7 14-15 14l4-10z' fill='%23be866c' opacity='.3'/%3E%3Cpath d='M57 68l9-.5 4-1.7' stroke='%23be123c' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M48 48l12 3-9 4zM80 48l-12 3 9 4z' fill='%23fef08a'/%3E%3Cpath d='M64 97l5-4 17 2-7 8-7-1-8 7-8-7-7 1-7-8 17-2z' fill='%23facc15'/%3E%3C/svg%3E",
+    rose_shadow: "data:image/svg+xml;utf8,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3CradialGradient id='bg' cx='50%25' cy='30%25' r='74%25'%3E%3Cstop offset='0%25' stop-color='%236b123b'/%3E%3Cstop offset='58%25' stop-color='%23240b24'/%3E%3Cstop offset='100%25' stop-color='%23050811'/%3E%3C/radialGradient%3E%3ClinearGradient id='hd' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234c1d52'/%3E%3Cstop offset='60%25' stop-color='%23220c2c'/%3E%3Cstop offset='100%25' stop-color='%230f0716'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' fill='url(%23bg)'/%3E%3Cpath d='M32 128l8-36c7-6 15-8 24-8s17 2 24 8l8 36z' fill='%23e2e8f0' stroke='%23f472b6' stroke-opacity='.65' stroke-width='1.5'/%3E%3Cpath d='M42 128l4-32h36l4 32z' fill='%231a0d24'/%3E%3Cpath d='M28 52c0-22 15-34 36-34s36 12 36 34c0 18-6 34-14 44H42c-8-10-14-26-14-44z' fill='url(%23hd)' stroke='%23f472b6' stroke-opacity='.55' stroke-width='1.5'/%3E%3Cpath d='M44 48c0-11 9-18 20-18s20 7 20 18v11c0 12-9 20-20 20s-20-8-20-20z' fill='%23f2c9ac'/%3E%3Cpath d='M65 55h19v4c0 12-9 20-20 20l4-11z' fill='%23b87a6c' opacity='.28'/%3E%3Cpath d='M44 43l12-4 8 4 8-4 12 4v10l-12 2-8-3-8 3-12-2z' fill='%230f172a'/%3E%3Cpath d='M49 48l10 2-8 3zM79 48l-10 2 8 3z' fill='%23f472b6'/%3E%3Cpath d='M57 68l9-.5 4-1.7' stroke='%23db2777' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M36 82q28 12 56 0l-6 18q-22 8-44 0z' fill='%23db2777' stroke='%23fbcfe8' stroke-opacity='.7' stroke-width='1.3'/%3E%3C/svg%3E"
   };
 
   const COSTUMES = [
@@ -1269,7 +1426,7 @@
       role: 'Heavy',
       cost: 0,
       crownsReq: 0,
-      img: 'data:image/jpeg;base64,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',
+      img: SVG_PORTRAIT.crimson,
       accent: '#ef4444',
       suit: '#27272a',
       cape: '#450a0a',
@@ -1312,6 +1469,23 @@
       parryBonus: 0.06,
       batarangCD: 1.45,
       trait: 'Frost silver armor & ice-blue trim'
+    },
+    {
+      id: 'batwoman',
+      gender: 'female',
+      name: 'Batwoman · Crimson Knight',
+      role: 'Striker',
+      cost: 0,
+      crownsReq: 0,
+      img: SVG_PORTRAIT.batwoman,
+      accent: '#ef4444',
+      suit: '#0f111a',
+      cape: '#0b0d14',
+      speedMult: 1.09,
+      knockMult: 1.08,
+      parryBonus: 0.05,
+      batarangCD: 1.50,
+      trait: 'Crimson bat-cape & sharp counter-strikes'
     },
     {
       id: 'catwoman',
@@ -1399,6 +1573,9 @@
   profile.unlocked = Array.from(new Set([...(Array.isArray(profile.unlocked) ? profile.unlocked : []), ...ALL_SUIT_IDS]));
   if (profile.equipped === 'champion') profile.equipped = 'dark89';
   if (!COSTUMES.some(c => c.id === profile.equipped)) profile.equipped = 'vigilante';
+  if ((profile.name || '').trim().toLowerCase() === 'malak' && profile.equipped === 'vigilante' && !profile.suitPicked) {
+    profile.equipped = 'batwoman';
+  }
   if (!Array.isArray(profile.leaderboard)) profile.leaderboard = [];
   if (!profile.rivalry || typeof profile.rivalry !== 'object') profile.rivalry = {};
   if (!profile.arenaWins || typeof profile.arenaWins !== 'object') profile.arenaWins = { gotham_tower: 0, neon_helipad: 0, storm_spire: 0 };
@@ -1846,7 +2023,7 @@
 
   // --- DOM References ---
   const canvas = document.getElementById('gameCanvas');
-  const ctx = canvas.getContext('2d', { alpha: false });
+  const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true }) || canvas.getContext('2d', { alpha: false });
   const lobbyOverlay = document.getElementById('lobbyOverlay');
   const pauseOverlay = document.getElementById('pauseOverlay');
   const transitionOverlay = document.getElementById('transitionOverlay');
@@ -1868,8 +2045,16 @@
   const analogKnobEl = document.getElementById('analogKnob');
   const analogArcEl = document.getElementById('analogArc');
   let lastTimerSec = -1;
-  let dprCap = (('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || window.matchMedia('(pointer: coarse)').matches) ? 1.5 : 2;
+  let lastCdText = '';
+  let dprCap = (('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || window.matchMedia('(pointer: coarse)').matches) ? 1.25 : 1.5;
   let avgFrameMs = 16.67;
+  const frameTimeRing = new Float32Array(120);
+  let frameTimeIdx = 0;
+  let frameTimeCount = 0;
+  let frameP50Ms = 16.67;
+  let frameP95Ms = 16.67;
+  let frameMaxMs = 16.67;
+  let lastDrawAlpha = 0;
   let dprSlowSec = 0;
   let dprSteppedDown = false;
 
@@ -2130,6 +2315,9 @@
     }
     const rDot = document.getElementById('rivalsDot');
     if (rDot) rDot.classList.toggle('hidden', nemeses === 0);
+    if (typeof panelRivals !== 'undefined' && panelRivals && !panelRivals.classList.contains('hidden') && typeof sheetTitle !== 'undefined' && sheetTitle) {
+      sheetTitle.textContent = `🎯 Tonight's Wanted · ${visibleRivals.length} Pretenders`;
+    }
   }
 
   // --- Input Buffer ---
@@ -2330,8 +2518,27 @@
     renderMissions();
   }
 
+  let activeLockerTab = getEquippedCostume().gender === 'female' ? 'female' : 'male';
+  document.querySelectorAll('#lockerGenderTabs .locker-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeLockerTab = btn.dataset.lockerTab === 'female' ? 'female' : 'male';
+      renderLocker();
+      sfxBeep(false);
+    });
+  });
+
   function renderLocker() {
-    costumeGrid.innerHTML = COSTUMES.map(c => {
+    document.querySelectorAll('#lockerGenderTabs .locker-tab-btn').forEach(btn => {
+      const isAct = btn.dataset.lockerTab === activeLockerTab;
+      btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+      btn.className = 'locker-tab-btn rounded-lg py-1.5 text-[11px] font-black uppercase tracking-wider border transition ' + (
+        isAct
+          ? (activeLockerTab === 'female' ? 'bg-yellow-400/20 border-pink-400/50 text-pink-300' : 'bg-yellow-400/20 border-yellow-400 text-yellow-300')
+          : 'bg-slate-900 border-transparent text-slate-400 hover:text-white'
+      );
+    });
+    const visibleSuits = COSTUMES.filter(c => c.gender === activeLockerTab);
+    costumeGrid.innerHTML = visibleSuits.map(c => {
       const unlocked = profile.unlocked.includes(c.id);
       const equipped = profile.equipped === c.id;
       const canAfford = profile.coins >= c.cost || (c.crownsReq > 0 && profile.crowns >= c.crownsReq);
@@ -2371,11 +2578,13 @@
         if (!c) return;
         if (profile.unlocked.includes(c.id)) {
           profile.equipped = c.id;
+          profile.suitPicked = true;
           sfxParry();
         } else if (profile.coins >= c.cost || (c.crownsReq > 0 && profile.crowns >= c.crownsReq)) {
           if (profile.coins >= c.cost) profile.coins -= c.cost;
           profile.unlocked.push(c.id);
           profile.equipped = c.id;
+          profile.suitPicked = true;
           sfxUnlock();
         } else {
           return;
@@ -2466,6 +2675,8 @@
     [dockSuits, dockRivals, dockMissions].forEach(b => b && b.classList.remove('active'));
     [panelLocker, panelRivals, panelMissions].forEach(p => p && p.classList.add('hidden'));
     if (name === 'suits') {
+      activeLockerTab = getEquippedCostume().gender === 'female' ? 'female' : 'male';
+      renderLocker();
       dockSuits.classList.add('active');
       panelLocker.classList.remove('hidden');
       sheetTitle.textContent = '🦇 Suits Locker';
@@ -2473,7 +2684,9 @@
     } else if (name === 'rivals') {
       dockRivals.classList.add('active');
       panelRivals.classList.remove('hidden');
-      sheetTitle.textContent = "🎯 Tonight's Wanted · 4 Pretenders";
+      const activeLower = (profile.name || '').trim().toLowerCase();
+      const rivalCount = BOT_POOL.filter(b => b.name.toLowerCase() !== activeLower).length;
+      sheetTitle.textContent = `🎯 Tonight's Wanted · ${rivalCount} Pretenders`;
       sheetSubtitle.textContent = 'Every rival remembers your last fight.';
     } else if (name === 'missions') {
       dockMissions.classList.add('active');
@@ -2653,7 +2866,7 @@
   });
 
   function pauseGame() {
-    if (gameState !== 'playing') return;
+    if (gameState !== 'playing' || onlineMode) return;
     gameState = 'paused';
     shakeMag = 0;
     resetInputs();
@@ -2724,6 +2937,14 @@
       accent: isMalak ? '#f472b6' : c.accent,
       x: opts.x,
       y: ARENA_Y,
+      prevX: opts.x,
+      prevY: ARENA_Y,
+      trailChain: Array.from({ length: 4 }, (_, i) => ({
+        x: opts.x - (opts.facing || 1) * (6 + i * 9),
+        y: ARENA_Y - 45 + i * 6,
+        ox: opts.x - (opts.facing || 1) * (6 + i * 9),
+        oy: ARENA_Y - 45 + i * 6
+      })),
       vx: 0,
       knockVx: 0,
       vy: 0,
@@ -3386,7 +3607,7 @@
 
     const playerSuit = getEquippedCostume();
 
-    if (stage === 1) {
+    if (stage === 1 || storyActive) {
       playerStats = { hits: 0, parries: 0, kos: 0 };
       spectators = [];
     }
@@ -3438,6 +3659,7 @@
     hudTop.classList.remove('hidden');
     touchControls.classList.remove('hidden');
     gameState = 'playing';
+    document.body.classList.add('in-match');
     // Reactive opening rival speech bubbles (Part 1: Hades-style memory dialogue)
     const openingBots = fighters.filter(f => !f.isPlayer);
     if (openingBots.length > 0) {
@@ -3462,29 +3684,23 @@
 
   function finishMatch(winner, reason) {
     gameState = 'gameover';
+    document.body.classList.remove('in-match');
     resetInputs();
     sfxCrown();
     hudTop.classList.add('hidden');
     touchControls.classList.add('hidden');
 
-    // Update persistent head-to-head rivalry & check Revenge bonus
+    // Update persistent head-to-head rivalry & check Revenge bonus (offline matches only)
     let revengeBonus = 0;
-    if (!winner.isPlayer) {
-      const r = getRivalry(winner.name);
-      r.l++;
-      r.last = 'bot';
-    } else {
-      const mainRival = roundStage === 2
-        ? BOT_POOL[3].name
-        : (selectedMode === 'boss' ? BOT_POOL[0].name : null);
-      if (mainRival) {
-        const r = getRivalry(mainRival);
-        if (r.last === 'bot') revengeBonus += 15;
-        r.w++;
-        r.last = 'player';
+    if (!onlineMode) {
+      if (!winner.isPlayer) {
+        const r = getRivalry(winner.name);
+        r.l++;
+        r.last = 'bot';
       } else {
-        for (const b of BOT_POOL.slice(0, 3)) {
-          const r = getRivalry(b.name);
+        const matchRivals = fighters.filter(f => !f.isPlayer);
+        for (const rival of matchRivals) {
+          const r = getRivalry(rival.name);
           if (r.last === 'bot') revengeBonus = 15;
           r.w++;
           r.last = 'player';
@@ -3495,6 +3711,8 @@
     // Reward economy
     const wasStory = storyActive;
     const clearedCh = storyCurrentChapter;
+    lastWasStory = wasStory;
+    lastStoryChapter = clearedCh;
     if (wasStory) {
       if (winner.isPlayer) {
         storyLostLast[clearedCh] = false;
@@ -3637,15 +3855,16 @@
           hudTop.classList.add('hidden');
           touchControls.classList.add('hidden');
           sfxCrown();
-          // Record Semi-Final wins against the 3 pretenders
-          for (const b of BOT_POOL.slice(0, 3)) {
+          // Record Semi-Final wins against the actual semi-final rivals
+          const roster = getMatchRoster(profile.name);
+          for (const b of roster.semi) {
             const r = getRivalry(b.name);
             r.w++;
             r.last = 'player';
           }
           saveProfile();
           const eq = getEquippedCostume();
-          const bossMeta = BOT_POOL[3];
+          const bossMeta = roster.boss;
           const br = getRivalry(bossMeta.name);
           const stakeEl = document.getElementById('transStakeBadge');
           document.getElementById('transPlayerImg').src = eq.img;
@@ -3670,6 +3889,11 @@
           finishMatch(winner, 'Knocked you out in the Semi-Final.');
         }
       } else {
+        if (storyActive && storyCurrentChapter === 3 && winner.isPlayer && playerStats.kos < 2) {
+          const fallbackRival = fighters.find(f => !f.isPlayer) || winner;
+          finishMatch(fallbackRival, 'Need 2 Ring-Outs to clear Ch.3 — try again!');
+          return;
+        }
         const line = winner.isPlayer
           ? (playerStats.parries >= 2 ? 'Real Batman — sealed it with Counters!' : 'Real Batman — ruled the rooftop!')
           : 'Took the Crown tonight. Rematch?';
@@ -3935,9 +4159,26 @@
       }
     }
 
-    // Tick input buffer
-    for (const k of Object.keys(inputBuffer)) {
-      if (inputBuffer[k] > 0) inputBuffer[k] = Math.max(0, inputBuffer[k] - dt);
+    // Tick input buffer (zero per-tick Object.keys allocation)
+    if (inputBuffer.jump > 0) inputBuffer.jump = Math.max(0, inputBuffer.jump - dt);
+    if (inputBuffer.punch > 0) inputBuffer.punch = Math.max(0, inputBuffer.punch - dt);
+    if (inputBuffer.parry > 0) inputBuffer.parry = Math.max(0, inputBuffer.parry - dt);
+    if (inputBuffer.batarang > 0) inputBuffer.batarang = Math.max(0, inputBuffer.batarang - dt);
+    if (inputBuffer.surge > 0) inputBuffer.surge = Math.max(0, inputBuffer.surge - dt);
+    if (inputBuffer.dash > 0) inputBuffer.dash = Math.max(0, inputBuffer.dash - dt);
+
+    // Snapshot previous positions for smooth render interpolation
+    for (let i = 0; i < fighters.length; i++) {
+      fighters[i].prevX = fighters[i].x;
+      fighters[i].prevY = fighters[i].y;
+    }
+    for (let i = 0; i < projectiles.length; i++) {
+      projectiles[i].prevX = projectiles[i].x;
+      projectiles[i].prevY = projectiles[i].y;
+    }
+    for (let i = 0; i < crates.length; i++) {
+      crates[i].prevX = crates[i].x;
+      crates[i].prevY = crates[i].y;
     }
 
     if (hitstop > 0) {
@@ -3982,6 +4223,8 @@
       if (bannerTimer <= 0) eventBannerText.classList.add('hidden');
     }
 
+    const isOnlineGuest = onlineMode && onlineRole === 'guest';
+    if (!isOnlineGuest) {
     for (const f of fighters) {
       if (!f.alive) {
         if (f.respawnTimer > 0) {
@@ -3990,6 +4233,14 @@
             f.alive = true;
             f.x = (arenaLeft + arenaRight) / 2 + (Math.random() - 0.5) * 140;
             f.y = ARENA_Y - 170;
+            f.prevX = f.x;
+            f.prevY = f.y;
+            if (f.trailChain) {
+              for (let ti = 0; ti < f.trailChain.length; ti++) {
+                f.trailChain[ti].x = f.trailChain[ti].ox = f.x - f.facing * (6 + ti * 9);
+                f.trailChain[ti].y = f.trailChain[ti].oy = f.y - 45 + ti * 6;
+              }
+            }
             f.vx = 0;
             f.knockVx = 0;
             f.vy = 0;
@@ -4055,14 +4306,17 @@
         if (onlineMode && onlineRole === 'host' && f.id === 'p2' && !onlineGuestDisconnected) {
           const rDir = (remoteKeys.left ? -1 : 0) + (remoteKeys.right ? 1 : 0);
           if (f.stunTimer <= 0) {
+            const mv = (f.isBoss ? 320 : 368) * f.costume.speedMult * (f.surgeTimer > 0 ? 1.14 : 1.0);
             if (rDir !== 0) {
               f.facing = rDir;
-              const spd = 330 * (f.surgeTimer > 0 ? 1.25 : 1);
-              f.vx += (rDir * spd - f.vx) * Math.min(1, dt * 15);
-            } else if (f.grounded) {
-              f.vx *= Math.pow(0.001, dt);
+              const turnBoost = (rDir * f.vx < 0) ? 30 : (f.grounded ? 22 : 16);
+              f.vx += (rDir * mv - f.vx) * Math.min(1, dt * turnBoost);
+            } else {
+              f.vx *= Math.pow(f.grounded ? 0.00005 : 0.04, dt);
               if (Math.abs(f.vx) < 8) f.vx = 0;
             }
+          } else if (rDir !== 0) {
+            f.knockVx += rDir * 210 * dt;
           }
           if (remoteBuffer.surge) { triggerSurge(f); remoteBuffer.surge = false; }
           if (remoteBuffer.dash) { tryBotDash(f, rDir || f.facing); remoteBuffer.dash = false; }
@@ -4070,8 +4324,6 @@
           if (remoteBuffer.punch) { startAttack(f); remoteBuffer.punch = false; }
           if (remoteBuffer.parry) { startParry(f); remoteBuffer.parry = false; }
           if (remoteBuffer.batarang) { throwBatarang(f); remoteBuffer.batarang = false; }
-        } else if (onlineMode && onlineRole === 'guest') {
-          // Guest interpolates smoothly toward Host snapshots instead of running AI
         } else {
           updateAI(f, dt);
         }
@@ -4153,7 +4405,7 @@
       // Celeste/Smash Asymmetric Gravity: crisp apex hang-time + snappy fall + S/Down fast-fall
       let gravMult = 1.0;
       if (Math.abs(f.vy) < 95 && !f.grounded) gravMult = 0.78;
-      else if (f.vy > 0) gravMult = (f.isPlayer && keys.down) ? 1.85 : 1.36;
+      else if (f.vy > 0) gravMult = ((f.isPlayer && keys.down) || (onlineMode && onlineRole === 'host' && f.id === 'p2' && !onlineGuestDisconnected && remoteKeys.down)) ? 1.85 : 1.36;
       f.vy += GRAVITY * gravMult * dt;
       f.x += (f.vx + f.knockVx) * dt;
       f.knockVx *= Math.pow(0.015, dt);
@@ -4238,6 +4490,39 @@
         }
       }
       if (f.y > WORLD_H + 65 || f.x < -90 || f.x > WORLD_W + 90) handleRingOut(f);
+
+      // Update 4-node Verlet spring chain for living hair / capes / whip / scarf
+      if (f.trailChain && f.trailChain.length === 4) {
+        const ch = f.trailChain;
+        const ax = f.x - f.facing * 5 * f.scale;
+        const ay = f.y - 45 * f.scale;
+        ch[0].x = ch[0].ox = ax;
+        ch[0].y = ch[0].oy = ay;
+        const windX = -f.facing * 26 - f.vx * 0.08;
+        const gravY = 120;
+        for (let ni = 1; ni < 4; ni++) {
+          const n = ch[ni];
+          const vx = (n.x - n.ox) * 0.86;
+          const vy = (n.y - n.oy) * 0.86;
+          n.ox = n.x;
+          n.oy = n.y;
+          n.x += vx + windX * dt * dt * 14;
+          n.y += vy + gravY * dt * dt * 14;
+        }
+        const segLen = 9.5 * f.scale;
+        for (let iter = 0; iter < 2; iter++) {
+          for (let ni = 1; ni < 4; ni++) {
+            const p0 = ch[ni - 1];
+            const p1 = ch[ni];
+            const dx = p1.x - p0.x;
+            const dy = p1.y - p0.y;
+            const d = Math.hypot(dx, dy) || 0.001;
+            const diff = (d - segLen) / d;
+            p1.x -= dx * diff;
+            p1.y -= dy * diff;
+          }
+        }
+      }
     }
 
     // 11 PM Bat-Gadget Supply Crates (drop onto rooftop for dynamic mid-match powerups!)
@@ -4287,19 +4572,6 @@
       if (picked || cr.life <= 0) crates.splice(i, 1);
     }
 
-    const p = fighters.find(f => f.isPlayer);
-    if (p) {
-      if (p.batarangCooldown > 0) {
-        cdOverlay.classList.remove('hidden');
-        cdOverlay.textContent = p.batarangCooldown.toFixed(1);
-      } else {
-        cdOverlay.classList.add('hidden');
-      }
-      if (tSurgeBtn) tSurgeBtn.classList.toggle('hidden', p.surge < 100);
-      if (tDashBtn) tDashBtn.classList.toggle('on-cd', p.dashCooldown > 0.05);
-      if (tParryBtn) tParryBtn.classList.toggle('on-cd', p.parryCooldown > 0.05);
-    }
-
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const pr = projectiles[i];
       pr.life -= dt;
@@ -4342,6 +4614,25 @@
         }
       }
       if (hit || pr.life <= 0 || pr.x < -60 || pr.x > WORLD_W + 60) projectiles.splice(i, 1);
+    }
+    } // end if (!isOnlineGuest)
+
+    const p = fighters.find(f => f.isPlayer);
+    if (p) {
+      if (p.batarangCooldown > 0) {
+        const cdStr = p.batarangCooldown.toFixed(1);
+        if (cdStr !== lastCdText) {
+          lastCdText = cdStr;
+          cdOverlay.textContent = cdStr;
+        }
+        cdOverlay.classList.remove('hidden');
+      } else if (lastCdText !== '') {
+        lastCdText = '';
+        cdOverlay.classList.add('hidden');
+      }
+      if (tSurgeBtn) tSurgeBtn.classList.toggle('hidden', p.surge < 100);
+      if (tDashBtn) tDashBtn.classList.toggle('on-cd', p.dashCooldown > 0.05);
+      if (tParryBtn) tParryBtn.classList.toggle('on-cd', p.parryCooldown > 0.05);
     }
 
     for (let i = ringBeams.length - 1; i >= 0; i--) {
@@ -4393,7 +4684,8 @@
             Number((ff.animPhase || 0).toFixed(2)),
             (ff.alive ? 1 : 0) | (ff.grounded ? 2 : 0) | (ff.attackTimer > 0 ? 4 : 0) | (ff.parryTimer > 0 ? 8 : 0) | (ff.dashTimer > 0 ? 16 : 0) | (ff.stunTimer > 0 ? 32 : 0)
           ]),
-          projectiles: projectiles.map(pr => [Math.round(pr.x), Math.round(pr.y), Number((pr.angle || 0).toFixed(2))])
+          projectiles: projectiles.map(pr => [Math.round(pr.x), Math.round(pr.y), Number((pr.angle || 0).toFixed(2))]),
+          crates: crates.map(cr => [Math.round(cr.x), Math.round(cr.y), cr.kind, cr.grounded ? 1 : 0])
         }));
       }
     } else if (onlineMode && onlineRole === 'guest' && onlineWs && onlineWs.readyState === 1 && gameState === 'playing') {
@@ -4430,6 +4722,8 @@
           if (!ff) continue;
           ff.x += (row[1] - ff.x) * 0.35;
           ff.y += (row[2] - ff.y) * 0.35;
+          ff.sx += (1 - ff.sx) * Math.min(1, dt * 16);
+          ff.sy += (1 - ff.sy) * Math.min(1, dt * 16);
           ff.vx = row[3];
           ff.vy = row[4];
           ff.facing = row[5];
@@ -4458,6 +4752,21 @@
             color: '#38bdf8'
           }));
         }
+        if (Array.isArray(guestTargetState.crates)) {
+          crates = guestTargetState.crates.map((cr, idx) => {
+            const old = crates[idx];
+            return {
+              x: cr[0],
+              y: cr[1],
+              prevX: old ? old.x : cr[0],
+              prevY: old ? old.y : cr[1],
+              vy: 0,
+              kind: cr[2] || 'surge',
+              grounded: !!cr[3],
+              life: 10
+            };
+          });
+        }
         if (typeof guestTargetState.matchTime === 'number') matchTime = guestTargetState.matchTime;
       }
     }
@@ -4478,39 +4787,133 @@
   }
 
   let lastHudSig = '';
+  let lastHudRosterKey = '';
   let hudRedrawCount = 0;
+  let hudInnerHtmlCount = 0;
+  let hudCardRefs = [];
+
+  function buildHudNodes() {
+    hudFighters.textContent = '';
+    hudCardRefs = fighters.map(f => {
+      const card = document.createElement('div');
+      const border = f.isPlayer ? 'border-yellow-400/85 shadow-[0_0_12px_rgba(250,204,21,0.22)]' : 'border-slate-700/80';
+      card.className = `hud-chip relative overflow-hidden rounded-lg px-1.5 sm:px-2 py-1 border ${border} flex items-center gap-1.5`;
+
+      const img = document.createElement('img');
+      img.src = f.costume.img;
+      img.alt = '';
+      img.className = 'w-5 h-5 sm:w-6 sm:h-6 rounded-md object-cover border border-slate-600 shrink-0';
+
+      const col = document.createElement('div');
+      col.className = 'leading-none';
+
+      const topRow = document.createElement('div');
+      topRow.className = 'text-[9px] sm:text-[10px] font-extrabold text-white flex items-center gap-0.5 max-w-[66px] truncate';
+      const bossSpan = document.createElement('span');
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = f.name;
+      const stocksSpan = document.createElement('span');
+      stocksSpan.className = 'text-[8px] text-yellow-300 tracking-tighter ml-0.5';
+      topRow.appendChild(bossSpan);
+      topRow.appendChild(nameSpan);
+      topRow.appendChild(stocksSpan);
+
+      const botRow = document.createElement('div');
+      botRow.className = 'flex items-center gap-1 mt-0.5';
+      const dmgSpan = document.createElement('span');
+      dmgSpan.className = 'font-display text-[11px] sm:text-xs font-bold text-emerald-300 tabular-nums';
+      botRow.appendChild(dmgSpan);
+
+      let surgeSpan = null;
+      if (f.isPlayer) {
+        surgeSpan = document.createElement('span');
+        surgeSpan.className = 'text-[8px] font-black text-sky-300/80 tabular-nums';
+        botRow.appendChild(surgeSpan);
+      }
+
+      col.appendChild(topRow);
+      col.appendChild(botRow);
+
+      const barWrap = document.createElement('div');
+      barWrap.className = 'absolute bottom-0 inset-x-0 h-[2px] bg-slate-800';
+      const barFill = document.createElement('div');
+      barFill.className = 'h-full';
+      barFill.style.transformOrigin = 'left center';
+      barFill.style.width = '100%';
+      barFill.style.transform = 'scaleX(0)';
+      barWrap.appendChild(barFill);
+
+      card.appendChild(img);
+      card.appendChild(col);
+      card.appendChild(barWrap);
+      hudFighters.appendChild(card);
+
+      return {
+        id: f.id, card, bossSpan, stocksSpan, dmgSpan, surgeSpan, barFill,
+        lastDead: null, lastBoss: null, lastStocks: null, lastDmg: -1, lastDmgTier: -1, lastSurge: -1, lastSurgeFull: null
+      };
+    });
+  }
+
   function updateHudPills(force = false) {
+    const rosterKey = fighters.map(f => `${f.id}:${f.name}:${f.costume.id}`).join('|') + `|${roundStage}`;
+    if (force || rosterKey !== lastHudRosterKey || hudCardRefs.length !== fighters.length) {
+      lastHudRosterKey = rosterKey;
+      buildHudNodes();
+      lastHudSig = '';
+    }
     const sig = fighters.map(f =>
       `${f.id}|${f.alive?1:0}|${f.stocks}|${Math.round(f.damage)}|${f.isPlayer?Math.round(f.surge):0}|${f.isBoss?1:0}`
     ).join(';') + `|${roundStage}`;
     if (!force && sig === lastHudSig) return;
     lastHudSig = sig;
     hudRedrawCount++;
-    hudFighters.innerHTML = fighters.map(f => {
-      const deadCls = (!f.alive && f.stocks <= 0) ? 'opacity-35 grayscale' : '';
-      const bossTag = f.isBoss ? '👑' : '';
-      const border = f.isPlayer ? 'border-yellow-400/85 shadow-[0_0_12px_rgba(250,204,21,0.22)]' : 'border-slate-700/80';
+
+    const showStocks = selectedMode === 'tournament' && roundStage === 2;
+    for (let i = 0; i < fighters.length; i++) {
+      const f = fighters[i];
+      const ref = hudCardRefs[i];
+      if (!ref) continue;
+      const isDead = !f.alive && f.stocks <= 0;
+      if (isDead !== ref.lastDead) {
+        ref.lastDead = isDead;
+        ref.card.classList.toggle('opacity-35', isDead);
+        ref.card.classList.toggle('grayscale', isDead);
+      }
+      if (f.isBoss !== ref.lastBoss) {
+        ref.lastBoss = f.isBoss;
+        ref.bossSpan.textContent = f.isBoss ? '👑' : '';
+      }
+      const stockTxt = showStocks ? '●'.repeat(Math.max(0, f.stocks)) : '';
+      if (stockTxt !== ref.lastStocks) {
+        ref.lastStocks = stockTxt;
+        ref.stocksSpan.textContent = stockTxt;
+      }
       const dmg = Math.round(f.damage);
-      const dmgColor = dmg >= 100 ? 'text-red-400' : dmg >= 55 ? 'text-amber-300' : 'text-emerald-300';
-      const barColor = dmg >= 100 ? '#ef4444' : dmg >= 55 ? '#fbbf24' : '#34d399';
-      const barPct = Math.min(100, Math.round((dmg / 140) * 100));
-      const stockDots = selectedMode === 'tournament' && roundStage === 2
-        ? `<span class="text-[8px] text-yellow-300 tracking-tighter ml-0.5">${'●'.repeat(Math.max(0, f.stocks))}</span>`
-        : '';
-      return `<div class="hud-chip relative overflow-hidden rounded-lg px-1.5 sm:px-2 py-1 border ${border} ${deadCls} flex items-center gap-1.5">
-        <img src="${f.costume.img}" alt="" class="w-5 h-5 sm:w-6 sm:h-6 rounded-md object-cover border border-slate-600 shrink-0" />
-        <div class="leading-none">
-          <div class="text-[9px] sm:text-[10px] font-extrabold text-white flex items-center gap-0.5 max-w-[66px] truncate">${bossTag}${escapeHtml(f.name)}${stockDots}</div>
-          <div class="flex items-center gap-1 mt-0.5">
-            <span class="font-display text-[11px] sm:text-xs font-bold ${dmgColor} tabular-nums">${dmg}%</span>
-            ${f.isPlayer ? `<span class="text-[8px] font-black ${f.surge >= 100 ? 'text-yellow-300 animate-pulse' : 'text-sky-300/80'} tabular-nums">⚡${Math.round(f.surge)}%</span>` : ''}
-          </div>
-        </div>
-        <div class="absolute bottom-0 inset-x-0 h-[2px] bg-slate-800">
-          <div class="h-full transition-all duration-150" style="width:${barPct}%;background:${barColor}"></div>
-        </div>
-      </div>`;
-    }).join('');
+      if (dmg !== ref.lastDmg) {
+        ref.lastDmg = dmg;
+        ref.dmgSpan.textContent = `${dmg}%`;
+        const tier = dmg >= 100 ? 2 : dmg >= 55 ? 1 : 0;
+        if (tier !== ref.lastDmgTier) {
+          ref.lastDmgTier = tier;
+          ref.dmgSpan.className = `font-display text-[11px] sm:text-xs font-bold tabular-nums ${tier === 2 ? 'text-red-400' : tier === 1 ? 'text-amber-300' : 'text-emerald-300'}`;
+          ref.barFill.style.backgroundColor = tier === 2 ? '#ef4444' : tier === 1 ? '#fbbf24' : '#34d399';
+        }
+        ref.barFill.style.transform = `scaleX(${Math.min(1, dmg / 140).toFixed(3)})`;
+      }
+      if (ref.surgeSpan) {
+        const sg = Math.round(f.surge);
+        if (sg !== ref.lastSurge) {
+          ref.lastSurge = sg;
+          ref.surgeSpan.textContent = `⚡${sg}%`;
+          const full = sg >= 100;
+          if (full !== ref.lastSurgeFull) {
+            ref.lastSurgeFull = full;
+            ref.surgeSpan.className = `text-[8px] font-black tabular-nums ${full ? 'text-yellow-300 animate-pulse' : 'text-sky-300/80'}`;
+          }
+        }
+      }
+    }
   }
 
   // --- Rendering (Module 3: Offscreen 2-Layer Parallax + Arena Lighting + Platforms) ---
@@ -4733,21 +5136,22 @@
     }
   }
 
-  function drawFighter(f) {
+  function drawFighter(f, nowMs = performance.now(), alpha = 1) {
     if (!f.alive) return;
+    const rx = (typeof f.prevX === 'number') ? f.prevX + (f.x - f.prevX) * alpha : f.x;
+    const ry = (typeof f.prevY === 'number') ? f.prevY + (f.y - f.prevY) * alpha : f.y;
     const suit = f.costume || COSTUMES[0];
     const sid = suit.id || 'vigilante';
-    const nowMs = performance.now();
     const isFlash = f.flashWhite > 0;
     const speedRatio = Math.min(1, Math.abs(f.vx) / 320);
     const isMoving = Math.abs(f.vx) > 22;
     const runPhase = isMoving ? (f.animPhase || nowMs * 0.022) : nowMs * 0.005;
     const runBob = (f.grounded && isMoving) ? -Math.abs(Math.sin(runPhase)) * 3.8 * speedRatio : 0;
-    const idleBob = (f.grounded && !isMoving ? Math.sin(nowMs * 0.006 + f.x * 0.03) * 1.6 : 0) + runBob;
+    const idleBob = (f.grounded && !isMoving ? Math.sin(nowMs * 0.006 + rx * 0.03) * 1.6 : 0) + runBob;
 
     ctx.save();
     const vibX = (hitstop > 0 && f.stunTimer > 0) ? (Math.sin(nowMs * 0.14) * 3.5) : 0;
-    ctx.translate(f.x + vibX, f.y);
+    ctx.translate(rx + vibX, ry);
 
     if (f.invulnTimer > 0 && Math.floor(f.invulnTimer * 16) % 2 === 0) ctx.globalAlpha = 0.45;
     ctx.scale(f.facing * f.scale * (f.sx || 1), f.scale * (f.sy || 1));
@@ -4756,11 +5160,18 @@
 
     const activeArena = getActiveArena();
     const isFemale = suit.gender === 'female';
+    const isBatwoman = sid === 'batwoman';
     const isCatwoman = sid === 'catwoman';
     const isBatgirl = sid === 'batgirl';
     const isRoseShadow = sid === 'rose_shadow';
-    const effectiveAccent = f.batTrim || (isCatwoman ? '#ec4899' : (f.isBoss ? '#facc15' : suit.accent));
+    const effectiveAccent = f.batTrim || (isCatwoman ? '#ec4899' : (isBatwoman ? '#ef4444' : (f.isBoss ? '#facc15' : suit.accent)));
     const bodySuitColor = suit.suit;
+    const rimColor = isFlash ? '#ffffff'
+      : (isCatwoman || isRoseShadow) ? 'rgba(244, 114, 182, 0.58)'
+      : (isBatwoman || sid === 'crimson') ? 'rgba(239, 68, 68, 0.62)'
+      : isBatgirl ? 'rgba(250, 204, 21, 0.58)'
+      : (sid === 'cyber' || sid === 'stealth') ? 'rgba(56, 189, 248, 0.55)'
+      : 'rgba(148, 163, 184, 0.52)';
     const earsStyle = f.batEars || (sid === 'cyber' ? 'beyond' : sid === 'crimson' ? 'tactical' : 'classic');
     const emblemStyle = f.batEmblem || 'wing';
     // Ground shadow + P1 mirror-match readability ring + wet-rooftop accent reflection
@@ -4784,473 +5195,699 @@
       }
     }
 
-    // --- 1. CHARACTER-SPECIFIC CAPE / CLOAK (or Catwoman Animated Whip/Tail) ---
-    const capeWave = Math.sin(nowMs * 0.015 + f.x * 0.05) * 6;
-    const airFlare = f.grounded ? 0 : Math.max(-15, Math.min(19, -f.vy * 0.034));
-    const spdDrag = Math.abs(f.vx) * 0.028 + (f.dashTimer > 0 ? 14 : 0);
+    // --- 1. CHARACTER-SPECIFIC CAPE / GLIDER WINGS / WHIP / SCARF (with Verlet Spring Secondary Motion) ---
+    const capeWave = Math.sin(nowMs * 0.015 + rx * 0.05) * 5.5;
+    const airFlare = f.grounded ? 0 : Math.max(-14, Math.min(18, -f.vy * 0.032));
+    const spdDrag = Math.abs(f.vx) * 0.026 + (f.dashTimer > 0 ? 13 : 0);
+    // Verlet spring offset in fighter-local coordinates (drives flowing tail/cape/scarf/whip tips!)
+    let vdx = 0, vdy = 0;
+    if (f.trailChain && f.trailChain.length === 4) {
+      const tip = f.trailChain[3];
+      const base = f.trailChain[0];
+      vdx = Math.max(-22, Math.min(22, ((tip.x - base.x) * f.facing) / (f.scale || 1) + 27)) * 0.55;
+      vdy = Math.max(-18, Math.min(18, ((tip.y - base.y) / (f.scale || 1)) - 18)) * 0.55;
+    }
 
     if (isCatwoman) {
-      // Catwoman Midnight Rose: glowing rose whip/tail trailing behind her
-      ctx.strokeStyle = isFlash ? '#ffffff' : effectiveAccent;
-      ctx.lineWidth = 3.2;
+      // Catwoman: gracefully coiled/curved dark-leather whip driven by Verlet spring motion
+      ctx.strokeStyle = isFlash ? '#ffffff' : '#1b1126';
+      ctx.lineWidth = 2.6;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(-7, -20 + idleBob);
-      ctx.bezierCurveTo(-22 - spdDrag * 0.6, -14 + capeWave * 0.8 + airFlare * 0.4, -30 - spdDrag, -28 + capeWave * 1.1 + airFlare * 0.6, -34 - spdDrag * 1.1, -18 + capeWave * 0.5 + airFlare * 0.8);
+      ctx.moveTo(-6, -24 + idleBob);
+      ctx.bezierCurveTo(-18 - spdDrag * 0.45 + vdx * 0.5, -18 + capeWave * 0.45 + airFlare * 0.35 + vdy * 0.5, -26 - spdDrag * 0.75 + vdx, -31 + capeWave * 0.65 + airFlare * 0.5 + vdy, -19 - spdDrag * 0.65 + vdx, -36 + capeWave * 0.4 + airFlare * 0.6 + vdy);
+      ctx.quadraticCurveTo(-14 - spdDrag * 0.5 + vdx, -38 + capeWave * 0.3 + vdy, -29 - spdDrag * 0.9 + vdx * 1.15, -23 + capeWave * 0.5 + airFlare * 0.5 + vdy * 1.15);
       ctx.stroke();
-      ctx.fillStyle = isFlash ? '#ffffff' : '#fbcfe8';
-      ctx.beginPath();
-      ctx.arc(-34 - spdDrag * 1.1, -18 + capeWave * 0.5 + airFlare * 0.8, 2.5, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.strokeStyle = isFlash ? '#ffffff' : 'rgba(244, 114, 182, 0.65)';
+      ctx.lineWidth = 1.0;
+      ctx.stroke();
     } else if (isRoseShadow) {
-      // Rose Vigilante: animated glowing rose scarf trailing behind neck
-      ctx.strokeStyle = isFlash ? '#ffffff' : '#f472b6';
-      ctx.lineWidth = 5.2;
+      // Rose Vigilante: flowing silk rose-gold scarf driven by Verlet spring motion
+      ctx.strokeStyle = isFlash ? '#ffffff' : '#db2777';
+      ctx.lineWidth = 4.6;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(-4, -43 + idleBob);
-      ctx.bezierCurveTo(-18 - spdDrag * 0.7, -48 + capeWave * 0.7 + airFlare * 0.4, -28 - spdDrag, -36 + capeWave + airFlare * 0.6, -36 - spdDrag * 1.1, -40 + capeWave * 0.6 + airFlare * 0.7);
+      ctx.moveTo(-4, -45 + idleBob);
+      ctx.bezierCurveTo(-17 - spdDrag * 0.65 + vdx * 0.6, -49 + capeWave * 0.5 + airFlare * 0.35 + vdy * 0.6, -27 - spdDrag * 0.9 + vdx, -37 + capeWave * 0.7 + airFlare * 0.5 + vdy, -34 - spdDrag * 1.05 + vdx * 1.2, -41 + capeWave * 0.45 + airFlare * 0.6 + vdy * 1.2);
       ctx.stroke();
       ctx.strokeStyle = isFlash ? '#ffffff' : '#fbcfe8';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-    } else {
-    ctx.fillStyle = isFlash ? '#ffffff' : suit.cape;
-    ctx.beginPath();
-    if (sid === 'cyber') {
-      // Cyber Knight: sleek split tactical tech-cloak with angular cut
-      ctx.moveTo(-6, -45 + idleBob);
-      ctx.lineTo(-28 - spdDrag, -16 + capeWave * 0.6 + airFlare);
-      ctx.lineTo(-22 - spdDrag * 0.7, -5 + airFlare * 0.5);
-      ctx.lineTo(-14, -14 + airFlare * 0.3);
-      ctx.lineTo(-5, -20);
-      ctx.closePath();
-      ctx.fill();
-      // Glowing cyan holographic trim
-      ctx.strokeStyle = isFlash ? '#ffffff' : '#38bdf8';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(-7, -44 + idleBob);
-      ctx.lineTo(-27 - spdDrag, -16 + capeWave * 0.6 + airFlare);
-      ctx.lineTo(-21 - spdDrag * 0.7, -6 + airFlare * 0.5);
+      ctx.lineWidth = 1.4;
       ctx.stroke();
     } else if (sid === 'crimson') {
-      // Crimson Brawler: ragged, battle-torn heavy mantle
-      ctx.moveTo(-7, -46 + idleBob);
-      ctx.quadraticCurveTo(-20 - spdDrag * 0.7, -28 + airFlare * 0.5, -31 - spdDrag, -10 + capeWave + airFlare);
-      ctx.lineTo(-24 - spdDrag * 0.6, -15 + airFlare * 0.4);
-      ctx.lineTo(-20 - spdDrag * 0.4, -4 + capeWave * 0.5 + airFlare * 0.5);
-      ctx.lineTo(-13, -12 + airFlare * 0.3);
-      ctx.lineTo(-5, -20);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = isFlash ? '#ffffff' : '#f87171';
-      ctx.lineWidth = 2.2;
-      ctx.stroke();
-    } else if (isBatgirl || sid === 'dark89') {
-      // Batgirl Violet Knight (violet cape + gold lining) or 1989 Dark Knight scalloped mantle
-      ctx.moveTo(-5, -47 + idleBob);
-      ctx.quadraticCurveTo(-23 - spdDrag * 0.7, -28 + airFlare * 0.5, -33 - spdDrag, -6 + capeWave + airFlare);
-      ctx.lineTo(-20 - spdDrag * 0.4, -3 + airFlare * 0.4);
-      ctx.lineTo(-6, -16);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = isFlash ? '#ffffff' : (isBatgirl ? '#facc15' : '#334155');
-      ctx.lineWidth = isBatgirl ? 3.0 : 1.8;
+      // Batman Beyond: sleek swept-back scalloped bat-glider wing
+      ctx.fillStyle = isFlash ? '#ffffff' : 'rgba(220, 38, 38, 0.88)';
       ctx.beginPath();
-      ctx.moveTo(-8, -47 + idleBob);
-      ctx.quadraticCurveTo(-22 - spdDrag * 0.7, -28 + airFlare * 0.5, -32 - spdDrag, -6 + capeWave + airFlare);
+      ctx.moveTo(-5, -43 + idleBob);
+      ctx.quadraticCurveTo(-18 - spdDrag * 0.5, -45 + airFlare * 0.3, -32 - spdDrag * 0.85, -31 + capeWave * 0.45 + airFlare * 0.75);
+      ctx.quadraticCurveTo(-24 - spdDrag * 0.5, -24 + capeWave * 0.3, -22 - spdDrag * 0.45, -16 + capeWave * 0.25 + airFlare * 0.4);
+      ctx.quadraticCurveTo(-14 - spdDrag * 0.25, -23 + idleBob, -11, -18 + idleBob);
+      ctx.quadraticCurveTo(-8, -23 + idleBob, -6, -24 + idleBob);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = isFlash ? '#ffffff' : '#fca5a5';
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+      ctx.strokeStyle = isFlash ? '#ffffff' : '#090d16';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-5, -42 + idleBob);
+      ctx.quadraticCurveTo(-18 - spdDrag * 0.45, -41 + airFlare * 0.3, -30 - spdDrag * 0.8, -30 + capeWave * 0.4 + airFlare * 0.7);
+      ctx.stroke();
+    } else if (isBatwoman) {
+      // Batwoman: dramatic scalloped matte-black cape with glowing crimson inner lining
+      ctx.fillStyle = isFlash ? '#ffffff' : '#b91c1c';
+      ctx.beginPath();
+      ctx.moveTo(-4, -44 + idleBob);
+      ctx.quadraticCurveTo(-18 - spdDrag * 0.6, -26 + airFlare * 0.45, -26 - spdDrag * 0.85, -7 + capeWave * 0.8 + airFlare * 0.7);
+      ctx.lineTo(-14 - spdDrag * 0.3, -9 + airFlare * 0.3);
+      ctx.lineTo(-4, -20);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = isFlash ? '#ffffff' : '#0b0d14';
+      ctx.beginPath();
+      ctx.moveTo(-6, -45 + idleBob);
+      ctx.quadraticCurveTo(-21 - spdDrag * 0.7, -27 + airFlare * 0.5, -32 - spdDrag, -8 + capeWave + airFlare);
+      ctx.quadraticCurveTo(-24 - spdDrag * 0.5, -14 + airFlare * 0.4, -19 - spdDrag * 0.3, -5 + capeWave * 0.5 + airFlare * 0.4);
+      ctx.quadraticCurveTo(-13, -13 + airFlare * 0.3, -8, -7 + airFlare * 0.2);
+      ctx.lineTo(-5, -22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = rimColor;
+      ctx.lineWidth = 1.4;
       ctx.stroke();
     } else {
-      // Night Vigilante: classic scalloped 3-point Batman bat-wing cape!
-      ctx.moveTo(-6, -45 + idleBob);
-      ctx.quadraticCurveTo(-19 - spdDrag * 0.7, -26 + airFlare * 0.5, -31 - spdDrag, -7 + capeWave + airFlare);
-      ctx.quadraticCurveTo(-24 - spdDrag * 0.5, -13 + airFlare * 0.4, -19 - spdDrag * 0.3, -4 + capeWave * 0.5 + airFlare * 0.4);
-      ctx.quadraticCurveTo(-13, -12 + airFlare * 0.3, -9, -5 + airFlare * 0.2);
-      ctx.lineTo(-4, -18);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = isFlash ? '#ffffff' : (f.isBoss ? '#facc15' : suit.accent);
-      ctx.lineWidth = 2.2;
+      ctx.fillStyle = isFlash ? '#ffffff' : suit.cape;
       ctx.beginPath();
-      ctx.moveTo(-6, -45 + idleBob);
-      ctx.quadraticCurveTo(-18 - spdDrag * 0.7, -26 + airFlare * 0.5, -30 - spdDrag, -7 + capeWave + airFlare);
-      ctx.stroke();
-    }
+      if (sid === 'cyber') {
+        // Cyber Knight: sleek split tactical tech-cloak with angular cut
+        ctx.moveTo(-6, -45 + idleBob);
+        ctx.lineTo(-28 - spdDrag, -16 + capeWave * 0.6 + airFlare);
+        ctx.lineTo(-22 - spdDrag * 0.7, -5 + airFlare * 0.5);
+        ctx.lineTo(-14, -14 + airFlare * 0.3);
+        ctx.lineTo(-5, -22);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = isFlash ? '#ffffff' : '#38bdf8';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      } else if (sid === 'stealth') {
+        // Arctic Stealth: full-width tactical winter cloak with crisp cyan rim-light
+        ctx.moveTo(-6, -45 + idleBob);
+        ctx.quadraticCurveTo(-22 - spdDrag * 0.7, -27 + airFlare * 0.5, -32 - spdDrag, -7 + capeWave + airFlare);
+        ctx.lineTo(-21 - spdDrag * 0.45, -5 + airFlare * 0.4);
+        ctx.lineTo(-12, -13 + airFlare * 0.25);
+        ctx.lineTo(-5, -22);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = rimColor;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      } else if (isBatgirl) {
+        // Batgirl: scalloped midnight-violet cape with gold inner lining
+        ctx.fillStyle = isFlash ? '#ffffff' : '#ca8a04';
+        ctx.beginPath();
+        ctx.moveTo(-4, -44 + idleBob);
+        ctx.quadraticCurveTo(-17 - spdDrag * 0.55, -26 + airFlare * 0.45, -25 - spdDrag * 0.8, -8 + capeWave * 0.75 + airFlare * 0.65);
+        ctx.lineTo(-12, -12 + airFlare * 0.3);
+        ctx.lineTo(-4, -22);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = isFlash ? '#ffffff' : suit.cape;
+        ctx.beginPath();
+        ctx.moveTo(-6, -45 + idleBob);
+        ctx.quadraticCurveTo(-22 - spdDrag * 0.7, -27 + airFlare * 0.5, -31 - spdDrag, -7 + capeWave + airFlare);
+        ctx.quadraticCurveTo(-22 - spdDrag * 0.4, -12 + airFlare * 0.35, -16, -6 + airFlare * 0.3);
+        ctx.lineTo(-5, -21);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = rimColor;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      } else if (sid === 'dark89') {
+        // 1989 Dark Knight: wide classic scalloped matte-obsidian mantle with moonlight rim-light
+        ctx.moveTo(-6, -45 + idleBob);
+        ctx.quadraticCurveTo(-24 - spdDrag * 0.75, -27 + airFlare * 0.5, -34 - spdDrag, -6 + capeWave + airFlare);
+        ctx.quadraticCurveTo(-25 - spdDrag * 0.5, -12 + airFlare * 0.4, -20 - spdDrag * 0.3, -4 + capeWave * 0.5 + airFlare * 0.4);
+        ctx.quadraticCurveTo(-13, -12 + airFlare * 0.3, -8, -5 + airFlare * 0.2);
+        ctx.lineTo(-5, -21);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = rimColor;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      } else {
+        // Night Vigilante: classic scalloped 3-point Batman bat-wing cape
+        ctx.moveTo(-6, -45 + idleBob);
+        ctx.quadraticCurveTo(-19 - spdDrag * 0.7, -26 + airFlare * 0.5, -31 - spdDrag, -7 + capeWave + airFlare);
+        ctx.quadraticCurveTo(-24 - spdDrag * 0.5, -13 + airFlare * 0.4, -19 - spdDrag * 0.3, -4 + capeWave * 0.5 + airFlare * 0.4);
+        ctx.quadraticCurveTo(-13, -12 + airFlare * 0.3, -9, -5 + airFlare * 0.2);
+        ctx.lineTo(-4, -20);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = isFlash ? '#ffffff' : (f.isBoss ? '#facc15' : rimColor);
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
     }
 
-    // --- 2. FLUID ARTICULATED LEGS & ARMORED BOOTS ---
+    // --- 2. PROPORTIONED 23px ARTICULATED LEGS & SYMMETRIC ARMORED BOOTS ---
     const stride = isMoving ? Math.sin(runPhase) * 10.5 * speedRatio : 0;
-    const backLift = isMoving ? Math.max(0, -Math.cos(runPhase)) * 5.2 * speedRatio : 0;
-    const frontLift = isMoving ? Math.max(0, Math.cos(runPhase)) * 5.2 * speedRatio : 0;
-    const airTuck = f.grounded ? 0 : (f.vy < 0 ? -6.5 : -3.5);
-    const bootColor = sid === 'crimson' ? '#0b0f19' : (sid === 'batgirl' ? '#ca8a04' : (sid === 'catwoman' ? '#0f0a14' : (sid === 'dark89' ? '#111827' : '#0f172a')));
-    const shinAccent = sid === 'cyber' || sid === 'stealth' ? '#38bdf8' : (sid === 'crimson' ? '#ef4444' : (sid === 'batgirl' || sid === 'dark89' ? '#facc15' : (sid === 'catwoman' || sid === 'rose_shadow' ? '#ec4899' : '#475569')));
+    const backLift = isMoving ? Math.max(0, -Math.cos(runPhase)) * 5.0 * speedRatio : 0;
+    const frontLift = isMoving ? Math.max(0, Math.cos(runPhase)) * 5.0 * speedRatio : 0;
+    const airTuck = f.grounded ? 0 : (f.vy < 0 ? -6.0 : -3.2);
+    const legW = isFemale ? 6.2 : 7.6;
+    const legH = 23;
+    const bootColor = sid === 'crimson' ? '#090d16'
+      : isBatwoman ? '#0b0d14'
+      : isBatgirl ? '#1e0b45'
+      : isCatwoman ? '#0f0a14'
+      : isRoseShadow ? '#1a0d24'
+      : sid === 'dark89' ? '#0b0f19'
+      : '#0f172a';
+    const backLegColor = isFlash ? '#ffffff' : (isRoseShadow ? '#12081a' : '#090d18');
+    const shinAccent = (sid === 'cyber' || sid === 'stealth') ? '#38bdf8'
+      : (sid === 'crimson' || isBatwoman) ? '#ef4444'
+      : (isBatgirl || sid === 'dark89') ? '#facc15'
+      : (isCatwoman || isRoseShadow) ? '#ec4899'
+      : '#64748b';
 
-    // Back leg with dynamic stride swing
+    // Back leg with symmetric boot cuff & shin accent
     ctx.save();
-    ctx.translate(-5, -17 + idleBob * 0.35);
-    ctx.rotate(f.grounded ? (-stride * 0.042) : -0.28);
-    ctx.fillStyle = isFlash ? '#ffffff' : '#0b1120';
+    ctx.translate(-4.6, -23 + idleBob * 0.35);
+    ctx.rotate(f.grounded ? (-stride * 0.042) : -0.26);
+    const bTop = -backLift * 0.55 + airTuck * 0.35;
+    const bLen = legH - backLift * 0.22;
+    ctx.fillStyle = backLegColor;
     ctx.beginPath();
-    ctx.roundRect(-3.8, -backLift * 0.6 + airTuck * 0.35, 7.6, 17 - backLift * 0.25, 3.2);
-    ctx.fill();
-    ctx.restore();
-
-    // Front leg + armored boot cuff with knee lift
-    ctx.save();
-    ctx.translate(4.5, -17 + idleBob * 0.35);
-    ctx.rotate(f.grounded ? (stride * 0.045) : 0.32);
-    ctx.fillStyle = isFlash ? '#ffffff' : bootColor;
-    ctx.beginPath();
-    ctx.roundRect(-4, -frontLift * 0.65 + airTuck * 0.5, 8.2, 17.5 - frontLift * 0.2, 3.2);
+    ctx.roundRect(-legW * 0.5, bTop, legW, bLen, 2.8);
     ctx.fill();
     ctx.fillStyle = isFlash ? '#ffffff' : shinAccent;
-    ctx.fillRect(-4, 8 - frontLift * 0.55 + airTuck * 0.45, 8.2, 3);
-    ctx.fillStyle = isFlash ? '#ffffff' : bootColor;
-    ctx.fillRect(-2, 14 - frontLift * 0.5 + airTuck * 0.45, 9, 3.6);
+    ctx.globalAlpha = isFlash ? 1 : 0.78;
+    ctx.fillRect(-legW * 0.5, bTop + 11.5, legW, 2.4);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = backLegColor;
+    ctx.beginPath();
+    ctx.roundRect(-legW * 0.35, bTop + bLen - 3.6, legW + 1.6, 3.6, 1.5);
+    ctx.fill();
     ctx.restore();
 
-    // --- 3. BACK ARM (Pumping Run / Combat Stance) ---
+    // Front leg with symmetric boot cuff, shin accent & sleek boot toe
+    ctx.save();
+    ctx.translate(4.6, -23 + idleBob * 0.35);
+    ctx.rotate(f.grounded ? (stride * 0.045) : 0.30);
+    const fTop = -frontLift * 0.6 + airTuck * 0.45;
+    const fLen = legH - frontLift * 0.2;
+    ctx.fillStyle = isFlash ? '#ffffff' : bootColor;
+    ctx.beginPath();
+    ctx.roundRect(-legW * 0.5, fTop, legW, fLen, 2.8);
+    ctx.fill();
+    ctx.fillStyle = isFlash ? '#ffffff' : shinAccent;
+    ctx.fillRect(-legW * 0.5, fTop + 11.5, legW, 2.5);
+    ctx.fillStyle = isFlash ? '#ffffff' : bootColor;
+    ctx.beginPath();
+    ctx.roundRect(-legW * 0.35, fTop + fLen - 3.6, legW + 1.8, 3.6, 1.5);
+    ctx.fill();
+    if (!isFlash) {
+      ctx.strokeStyle = rimColor;
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(legW * 0.5, fTop + 2);
+      ctx.lineTo(legW * 0.5, fTop + fLen - 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // --- 3. BACK ARM (2-Segment Connected Articulation) ---
+    const armW = isFemale ? 4.6 : 6.0;
+    const gloveCol = isFlash ? '#ffffff'
+      : (sid === 'cyber' || sid === 'stealth') ? '#0284c7'
+      : (sid === 'crimson' || isBatwoman) ? '#b91c1c'
+      : isBatgirl ? '#ca8a04'
+      : (isCatwoman || isRoseShadow) ? '#be185d'
+      : '#1e293b';
     if (f.attackTimer <= 0) {
       ctx.save();
-      ctx.translate(-11, -38 + idleBob);
-      ctx.rotate(f.parryTimer > 0 ? -0.75 : (isMoving ? stride * 0.055 : 0.14));
-      ctx.fillStyle = isFlash ? '#ffffff' : suit.suit;
+      ctx.translate(isFemale ? -8.5 : -10.5, -42 + idleBob);
+      ctx.rotate(f.parryTimer > 0 ? -0.78 : (isMoving ? stride * 0.05 : 0.16));
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = isFlash ? '#ffffff' : bodySuitColor;
+      ctx.lineWidth = armW;
       ctx.beginPath();
-      ctx.roundRect(-3.5, 0, 7, 16, 3.2);
-      ctx.fill();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-1.5, 9.5);
+      ctx.stroke();
+      ctx.strokeStyle = gloveCol;
+      ctx.lineWidth = armW - 0.3;
+      ctx.beginPath();
+      ctx.moveTo(-1.5, 9.5);
+      ctx.lineTo(1.5, 16.5);
+      ctx.stroke();
       ctx.restore();
     }
 
-    // --- 4. SCULPTED V-TAPER HEROIC TORSO (Tapered athletic feminine silhouette for female suits) ---
-    const shoulderW = isFemale ? 10.6 : (sid === 'crimson' ? 15.5 : 13);
-    const waistW = isFemale ? 7.2 : (sid === 'crimson' ? 11.5 : 9.5);
-    ctx.fillStyle = isFlash ? '#ffffff' : bodySuitColor;
+    // --- 4. SCULPTED TORSO (Athletic Hourglass Bezier for Female / Heroic V-Taper for Male) ---
+    const shoulderW = isFemale ? 9.8 : (sid === 'crimson' ? 13.6 : 12.6);
+    const waistW = isFemale ? 5.6 : (sid === 'crimson' ? 8.8 : 8.4);
+    ctx.fillStyle = isFlash ? '#ffffff' : (isRoseShadow ? '#e2e8f0' : bodySuitColor);
     ctx.beginPath();
-    ctx.moveTo(-shoulderW, -44 + idleBob);
-    ctx.lineTo(shoulderW, -44 + idleBob);
-    ctx.lineTo(waistW, -16 + idleBob);
-    ctx.lineTo(-waistW, -16 + idleBob);
+    if (isFemale) {
+      ctx.moveTo(-shoulderW, -45 + idleBob);
+      ctx.lineTo(shoulderW, -45 + idleBob);
+      ctx.bezierCurveTo(shoulderW - 0.6, -37 + idleBob, waistW + 0.5, -32 + idleBob, waistW, -27 + idleBob);
+      ctx.quadraticCurveTo(waistW + 2.2, -24 + idleBob, 7.8, -22 + idleBob);
+      ctx.lineTo(-7.8, -22 + idleBob);
+      ctx.quadraticCurveTo(-waistW - 2.2, -24 + idleBob, -waistW, -27 + idleBob);
+      ctx.bezierCurveTo(-waistW - 0.5, -32 + idleBob, -shoulderW + 0.6, -37 + idleBob, -shoulderW, -45 + idleBob);
+    } else {
+      ctx.moveTo(-shoulderW, -45 + idleBob);
+      ctx.lineTo(shoulderW, -45 + idleBob);
+      ctx.lineTo(waistW, -22 + idleBob);
+      ctx.lineTo(-waistW, -22 + idleBob);
+    }
     ctx.closePath();
     ctx.fill();
 
-    // Rim-light along shoulders matched to arena
-    ctx.strokeStyle = activeArena.rim;
-    ctx.lineWidth = 1.6;
+    // Moonlight Rim-Light Outline along shoulders & silhouette
+    ctx.strokeStyle = rimColor;
+    ctx.lineWidth = 1.3;
     ctx.beginPath();
-    ctx.moveTo(-shoulderW + 1, -44 + idleBob);
-    ctx.lineTo(shoulderW - 1, -44 + idleBob);
+    ctx.moveTo(-shoulderW + 0.5, -45 + idleBob);
+    ctx.lineTo(shoulderW - 0.5, -45 + idleBob);
     ctx.stroke();
+
+    // Distinct 3px Neck (separates head cleanly from shoulders!)
+    ctx.fillStyle = isFlash ? '#ffffff' : (isBatgirl || isBatwoman || isRoseShadow || isCatwoman ? '#e8bda0' : (sid === 'stealth' ? '#94a3b8' : '#0b0f19'));
+    ctx.fillRect(isFemale ? -3.0 : -3.8, -48.5 + idleBob, isFemale ? 6.0 : 7.6, 4.2);
 
     if (!isFlash) {
       if (sid === 'cyber') {
         // Cyber Knight: glowing cyan hexagonal Arc-Core + circuit lines
         ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-        ctx.lineWidth = 1.3;
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.moveTo(-10, -40 + idleBob); ctx.lineTo(-4, -32 + idleBob);
-        ctx.moveTo(10, -40 + idleBob); ctx.lineTo(4, -32 + idleBob);
+        ctx.moveTo(-9, -42 + idleBob); ctx.lineTo(-3, -35 + idleBob);
+        ctx.moveTo(9, -42 + idleBob); ctx.lineTo(3, -35 + idleBob);
         ctx.stroke();
         ctx.fillStyle = '#38bdf8';
         ctx.beginPath();
-        ctx.moveTo(2, -37 + idleBob); ctx.lineTo(7, -34 + idleBob); ctx.lineTo(7, -29 + idleBob);
-        ctx.lineTo(2, -26 + idleBob); ctx.lineTo(-3, -29 + idleBob); ctx.lineTo(-3, -34 + idleBob);
+        ctx.moveTo(1.5, -39 + idleBob); ctx.lineTo(6, -36.5 + idleBob); ctx.lineTo(6, -32 + idleBob);
+        ctx.lineTo(1.5, -29.5 + idleBob); ctx.lineTo(-3, -32 + idleBob); ctx.lineTo(-3, -36.5 + idleBob);
         ctx.closePath();
         ctx.fill();
         ctx.fillStyle = '#e0f2fe';
         ctx.beginPath();
-        ctx.arc(2, -31.5 + idleBob, 2.2, 0, Math.PI * 2);
+        ctx.arc(1.5, -34.2 + idleBob, 2.0, 0, Math.PI * 2);
         ctx.fill();
       } else if (sid === 'crimson') {
-        // Batman Beyond: sleek jet-black chest with large glowing red bat emblem
-        ctx.fillStyle = '#090d16';
-        ctx.fillRect(-10, -42 + idleBob, 20, 14);
+        // Batman Beyond: jet-black chest with large crisp glowing crimson bat emblem
+        ctx.fillStyle = '#070a12';
+        ctx.fillRect(-10, -44 + idleBob, 20, 14);
         ctx.fillStyle = '#ef4444';
         ctx.beginPath();
-        ctx.moveTo(2, -37 + idleBob);
-        ctx.lineTo(5, -39 + idleBob); ctx.lineTo(12, -37 + idleBob);
-        ctx.lineTo(9, -31 + idleBob); ctx.lineTo(5, -32 + idleBob);
-        ctx.lineTo(2, -26 + idleBob); ctx.lineTo(-1, -32 + idleBob);
-        ctx.lineTo(-5, -31 + idleBob); ctx.lineTo(-8, -37 + idleBob);
-        ctx.lineTo(-1, -39 + idleBob);
+        ctx.moveTo(1.5, -40 + idleBob);
+        ctx.lineTo(4.5, -42 + idleBob); ctx.lineTo(11.5, -40 + idleBob);
+        ctx.lineTo(8.5, -34 + idleBob); ctx.lineTo(4.5, -35 + idleBob);
+        ctx.lineTo(1.5, -29 + idleBob); ctx.lineTo(-1.5, -35 + idleBob);
+        ctx.lineTo(-5.5, -34 + idleBob); ctx.lineTo(-8.5, -40 + idleBob);
+        ctx.lineTo(-1.5, -42 + idleBob);
         ctx.closePath();
         ctx.fill();
-      } else if (sid === 'catwoman') {
-        // Catwoman Midnight Rose: sleek plum/rose-pink V-neck zipper accent (no bat)
-        ctx.strokeStyle = '#ec4899';
-        ctx.lineWidth = 1.8;
+      } else if (isBatwoman) {
+        // Batwoman: sharp crimson winged bat emblem on matte-black tactical chest
+        ctx.fillStyle = '#ef4444';
         ctx.beginPath();
-        ctx.moveTo(-6, -43 + idleBob); ctx.lineTo(1, -34 + idleBob); ctx.lineTo(7, -43 + idleBob);
-        ctx.moveTo(1, -34 + idleBob); ctx.lineTo(1, -21 + idleBob);
+        ctx.moveTo(1, -39 + idleBob);
+        ctx.lineTo(3.5, -41 + idleBob); ctx.lineTo(8.5, -39.5 + idleBob);
+        ctx.lineTo(6.5, -34.5 + idleBob); ctx.lineTo(3.5, -35.5 + idleBob);
+        ctx.lineTo(1, -31.5 + idleBob); ctx.lineTo(-1.5, -35.5 + idleBob);
+        ctx.lineTo(-4.5, -34.5 + idleBob); ctx.lineTo(-6.5, -39.5 + idleBob);
+        ctx.lineTo(-1.5, -41 + idleBob);
+        ctx.closePath();
+        ctx.fill();
+      } else if (isCatwoman) {
+        // Catwoman: subtle rose-silver collar seam & sleek center zipper (no chunky pink blob!)
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-4.5, -44.5 + idleBob); ctx.lineTo(1, -38.5 + idleBob); ctx.lineTo(5.5, -44.5 + idleBob);
+        ctx.moveTo(1, -38.5 + idleBob); ctx.lineTo(1, -26 + idleBob);
         ctx.stroke();
-        ctx.fillStyle = '#f9a8d4';
+        ctx.fillStyle = '#f472b6';
         ctx.beginPath();
-        ctx.arc(1, -34 + idleBob, 2.0, 0, Math.PI * 2);
+        ctx.arc(1, -38.5 + idleBob, 1.3, 0, Math.PI * 2);
         ctx.fill();
-      } else if (sid === 'rose_shadow') {
-        // Rose Vigilante: pearl-white / midnight-pink chest panel accent (no yellow bat)
-        ctx.fillStyle = '#db2777';
+      } else if (isRoseShadow) {
+        // Rose Vigilante: pearl-silver upper armor with sculpted obsidian corset/waist
+        ctx.fillStyle = '#1a0d24';
         ctx.beginPath();
-        ctx.moveTo(-8, -42 + idleBob); ctx.lineTo(8, -42 + idleBob);
-        ctx.lineTo(5, -31 + idleBob); ctx.lineTo(-5, -31 + idleBob);
+        ctx.moveTo(-6.8, -36 + idleBob); ctx.lineTo(6.8, -36 + idleBob);
+        ctx.lineTo(7.4, -22 + idleBob); ctx.lineTo(-7.4, -22 + idleBob);
         ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = '#fbcfe8';
+        ctx.strokeStyle = '#f472b6';
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.arc(1, -36 + idleBob, 2.6, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(-6.5, -36 + idleBob); ctx.lineTo(1, -33 + idleBob); ctx.lineTo(6.5, -36 + idleBob);
+        ctx.stroke();
       } else if (sid === 'dark89') {
-        // 1989 Dark Knight: classic yellow oval with black bat silhouette inside
+        // 1989 Dark Knight: true filled bright-yellow oval with crisp black bat silhouette inside
         ctx.fillStyle = '#facc15';
         ctx.beginPath();
-        ctx.ellipse(2, -33 + idleBob, 8.2, 4.8, 0, 0, Math.PI * 2);
+        ctx.ellipse(1.5, -36 + idleBob, 7.6, 4.4, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#0b0f19';
         ctx.beginPath();
-        ctx.moveTo(2, -35.5 + idleBob); ctx.lineTo(8, -35 + idleBob); ctx.lineTo(5.5, -31 + idleBob);
-        ctx.lineTo(2, -29.5 + idleBob); ctx.lineTo(-1.5, -31 + idleBob); ctx.lineTo(-4, -35 + idleBob);
+        ctx.moveTo(1.5, -38.8 + idleBob);
+        ctx.lineTo(3, -37.2 + idleBob); ctx.lineTo(7.2, -37.8 + idleBob);
+        ctx.lineTo(5.4, -34.2 + idleBob); ctx.lineTo(3.2, -35 + idleBob);
+        ctx.lineTo(1.5, -32.6 + idleBob); ctx.lineTo(-0.2, -35 + idleBob);
+        ctx.lineTo(-2.4, -34.2 + idleBob); ctx.lineTo(-4.2, -37.8 + idleBob);
+        ctx.lineTo(0, -37.2 + idleBob);
         ctx.closePath();
         ctx.fill();
       } else if (sid === 'stealth') {
-        // Arctic Stealth: ice-blue (#38bdf8) bat emblem
+        // Arctic Stealth: crisp navy chest plate + ice-blue bat emblem
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-8, -42 + idleBob, 16, 11);
         ctx.fillStyle = '#38bdf8';
         ctx.beginPath();
-        ctx.moveTo(2, -35 + idleBob);
-        ctx.lineTo(4, -37 + idleBob); ctx.lineTo(5, -34 + idleBob);
-        ctx.lineTo(10, -36 + idleBob); ctx.lineTo(8, -31 + idleBob);
-        ctx.lineTo(5, -32 + idleBob); ctx.lineTo(2, -29 + idleBob);
-        ctx.lineTo(-1, -32 + idleBob); ctx.lineTo(-4, -31 + idleBob);
-        ctx.lineTo(-6, -36 + idleBob); ctx.lineTo(-1, -34 + idleBob);
-        ctx.lineTo(0, -37 + idleBob);
+        ctx.moveTo(1.5, -38.5 + idleBob);
+        ctx.lineTo(3.5, -40 + idleBob); ctx.lineTo(8.5, -39 + idleBob);
+        ctx.lineTo(6.5, -34.5 + idleBob); ctx.lineTo(3.5, -35.5 + idleBob);
+        ctx.lineTo(1.5, -32.5 + idleBob); ctx.lineTo(-0.5, -35.5 + idleBob);
+        ctx.lineTo(-3.5, -34.5 + idleBob); ctx.lineTo(-5.5, -39 + idleBob);
+        ctx.lineTo(-0.5, -40 + idleBob);
         ctx.closePath();
         ctx.fill();
       } else {
-        // Night Vigilante & Batgirl Violet Knight: crisp gold (#facc15) winged Bat-Emblem
-        ctx.fillStyle = 'rgba(255,255,255,0.06)';
-        ctx.fillRect(-10, -41 + idleBob, 20, 10);
+        // Night Vigilante & Batgirl: crisp gold winged Bat-Emblem
         ctx.fillStyle = '#facc15';
         ctx.beginPath();
-        ctx.moveTo(2, -35 + idleBob);
-        ctx.lineTo(4, -37 + idleBob); ctx.lineTo(5, -34 + idleBob);
-        ctx.lineTo(10, -36 + idleBob); ctx.lineTo(8, -31 + idleBob);
-        ctx.lineTo(5, -32 + idleBob); ctx.lineTo(2, -29 + idleBob);
-        ctx.lineTo(-1, -32 + idleBob); ctx.lineTo(-4, -31 + idleBob);
-        ctx.lineTo(-6, -36 + idleBob); ctx.lineTo(-1, -34 + idleBob);
-        ctx.lineTo(0, -37 + idleBob);
+        ctx.moveTo(1.5, -38.5 + idleBob);
+        ctx.lineTo(3.5, -40.2 + idleBob); ctx.lineTo(8.8, -39 + idleBob);
+        ctx.lineTo(6.8, -34.5 + idleBob); ctx.lineTo(3.8, -35.5 + idleBob);
+        ctx.lineTo(1.5, -32.5 + idleBob); ctx.lineTo(-0.8, -35.5 + idleBob);
+        ctx.lineTo(-3.8, -34.5 + idleBob); ctx.lineTo(-5.8, -39 + idleBob);
+        ctx.lineTo(-0.5, -40.2 + idleBob);
         ctx.closePath();
         ctx.fill();
       }
     }
 
-    // Utility Belt (thin sleek belt on female suits, tactical belt on Batman suits)
+    // Utility Belt (sleek contoured belt for female / tactical belt for male)
     if (isFemale) {
-      ctx.fillStyle = isFlash ? '#ffffff' : (isBatgirl ? '#facc15' : (isRoseShadow ? '#db2777' : '#f9a8d4'));
-      ctx.fillRect(-waistW - 0.5, -19.5 + idleBob, (waistW + 0.5) * 2, 3.0);
+      ctx.fillStyle = isFlash ? '#ffffff' : (isBatgirl ? '#facc15' : (isBatwoman ? '#dc2626' : (isRoseShadow ? '#db2777' : '#ec4899')));
+      ctx.fillRect(-waistW - 0.8, -26.5 + idleBob, (waistW + 0.8) * 2, 2.6);
     } else {
-      ctx.fillStyle = isFlash ? '#ffffff' : (sid === 'cyber' || sid === 'stealth' ? '#0284c7' : sid === 'crimson' ? '#7f1d1d' : '#eab308');
-      ctx.fillRect(-waistW - 1, -21 + idleBob, (waistW + 1) * 2, 5);
+      ctx.fillStyle = isFlash ? '#ffffff' : (sid === 'cyber' || sid === 'stealth' ? '#0284c7' : sid === 'crimson' ? '#991b1b' : '#eab308');
+      ctx.fillRect(-waistW - 0.8, -26.5 + idleBob, (waistW + 0.8) * 2, 4.2);
       ctx.fillStyle = isFlash ? '#ffffff' : (sid === 'cyber' || sid === 'stealth' ? '#7dd3fc' : sid === 'crimson' ? '#fca5a5' : '#fef08a');
-      ctx.fillRect(-3, -22 + idleBob, 6, 7);
+      ctx.fillRect(-2.6, -27.2 + idleBob, 5.2, 5.6);
     }
 
-    // --- 5. FRONT GUARD ARM & GAUNTLET (when not mid-swing) ---
+    // --- 5. 2-SEGMENT ARTICULATED FRONT GUARD ARM (Replaces floating boxing-glove blob!) ---
     if (f.attackTimer <= 0) {
-      const armBob = Math.sin(nowMs * 0.008 + f.x * 0.04) * 2;
-      const gW = sid === 'crimson' ? 9.5 : 7.5;
-      ctx.fillStyle = isFlash ? '#ffffff' : suit.suit;
+      const armBob = Math.sin(nowMs * 0.008 + f.x * 0.04) * 1.4;
+      const shX = isFemale ? 7.2 : 9.2;
+      const shY = -42 + idleBob;
+      const elbX = shX + (isFemale ? 3.8 : 4.5);
+      const elbY = -33.5 + idleBob + armBob;
+      const fstX = elbX + (isFemale ? 4.4 : 5.0);
+      const fstY = -38.5 + idleBob + armBob * 0.8;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      // Upper arm (suit color)
+      ctx.strokeStyle = isFlash ? '#ffffff' : (isRoseShadow ? '#e2e8f0' : bodySuitColor);
+      ctx.lineWidth = armW;
       ctx.beginPath();
-      ctx.roundRect(6, -39 + idleBob + armBob, gW, 13, 3);
-      ctx.fill();
-      // Gauntlet forearm & fist
-      ctx.fillStyle = isFlash ? '#ffffff' : (sid === 'cyber' || sid === 'stealth' ? '#0ea5e9' : (sid === 'crimson' ? '#dc2626' : (sid === 'batgirl' || sid === 'dark89' ? '#ca8a04' : (sid === 'catwoman' || sid === 'rose_shadow' ? '#db2777' : '#1e293b'))));
+      ctx.moveTo(shX, shY);
+      ctx.lineTo(elbX, elbY);
+      ctx.stroke();
+      // Forearm + gauntlet (angled martial-arts guard)
+      ctx.strokeStyle = gloveCol;
+      ctx.lineWidth = armW - 0.3;
       ctx.beginPath();
-      ctx.roundRect(9, -31 + idleBob + armBob, gW + 1.5, 8.5, 3);
+      ctx.moveTo(elbX, elbY);
+      ctx.lineTo(fstX, fstY);
+      ctx.stroke();
+      // Sleek gloved fist cap
+      ctx.fillStyle = gloveCol;
+      ctx.beginPath();
+      ctx.arc(fstX + 0.8, fstY - 0.4, armW * 0.52, 0, Math.PI * 2);
       ctx.fill();
-      if (!isFlash && sid === 'vigilante') {
-        // Classic 2 Batman forearm fins
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillRect(6, -30 + idleBob + armBob, 3, 2);
-        ctx.fillRect(6, -26 + idleBob + armBob, 3, 2);
+      if (!isFlash && (sid === 'vigilante' || sid === 'dark89')) {
+        // Subtle forearm gauntlet fin
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(elbX + 1, elbY - 1);
+        ctx.lineTo(elbX - 1.5, elbY - 3.5);
+        ctx.stroke();
       }
     }
 
-    // --- 6. DISTINCT CHARACTER HEAD, COWL, HAIR/PONYTAIL, HORNS/FINS & EYES ---
-    const headY = -52 + idleBob;
-    // Animated flowing ponytail / hair behind head for female suits
+    // --- 6. PROPORTIONED HEAD (r=9.0 female / 9.8 male), COWL, LAYERED HAIR, EARS & EYES ---
+    const headY = -55 + idleBob;
+    const headR = isFemale ? 9.0 : 9.8;
+
+    // Layered flowing hair behind head for female suits (driven by Verlet spring)
     if (isFemale && !isFlash) {
-      const hairCol = isBatgirl ? '#b91c1c' : (isRoseShadow ? '#fbcfe8' : '#1a1025');
-      ctx.fillStyle = hairCol;
+      const hairBase = isBatwoman ? '#991b1b'
+        : isBatgirl ? '#9a3412'
+        : isRoseShadow ? '#2e1036'
+        : '#181024';
+      const hairHi = isBatwoman ? '#ef4444'
+        : isBatgirl ? '#c2410c'
+        : isRoseShadow ? '#581c63'
+        : '#3b1d4a';
+      ctx.fillStyle = hairBase;
       ctx.beginPath();
-      ctx.moveTo(-7, headY - 4);
-      ctx.quadraticCurveTo(-20 - spdDrag * 0.5, headY - 8 + capeWave * 0.5, -26 - spdDrag * 0.8, headY + 4 + capeWave * 0.7 + airFlare * 0.3);
-      ctx.quadraticCurveTo(-16 - spdDrag * 0.4, headY + 7 + capeWave * 0.4, -6, headY + 3);
+      ctx.moveTo(-5, headY - 5);
+      ctx.quadraticCurveTo(-18 - spdDrag * 0.5 + vdx * 0.6, headY - 7 + capeWave * 0.35 + vdy * 0.6, -24 - spdDrag * 0.75 + vdx, headY + 5 + capeWave * 0.5 + airFlare * 0.25 + vdy);
+      ctx.quadraticCurveTo(-15 - spdDrag * 0.35 + vdx * 0.5, headY + 9 + capeWave * 0.3 + vdy * 0.5, -5, headY + 4);
       ctx.closePath();
       ctx.fill();
-    }
-    ctx.fillStyle = isFlash ? '#ffffff' : (isCatwoman ? '#1e1326' : (isBatgirl ? '#2e1065' : (isRoseShadow ? '#f8fafc' : (sid === 'stealth' ? '#cbd5e1' : (sid === 'crimson' ? '#1c1917' : sid === 'cyber' ? '#0f172a' : '#111827')))));
-    ctx.beginPath();
-    ctx.arc(0, headY, isFemale ? 10.6 : 11.2, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (isBatgirl && !isFlash) {
-      // Batgirl violet bat ears + open lower face
-      ctx.fillStyle = '#2e1065';
+      ctx.strokeStyle = hairHi;
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.moveTo(-8, headY - 6); ctx.lineTo(-10, headY - 20); ctx.lineTo(-2, headY - 9);
-      ctx.moveTo(2, headY - 9); ctx.lineTo(10, headY - 20); ctx.lineTo(8, headY - 6);
+      ctx.moveTo(-7, headY - 2);
+      ctx.quadraticCurveTo(-16 - spdDrag * 0.4 + vdx * 0.5, headY - 3 + capeWave * 0.35 + vdy * 0.5, -21 - spdDrag * 0.6 + vdx * 0.9, headY + 4 + capeWave * 0.45 + vdy * 0.9);
+      ctx.stroke();
+    }
+
+    // Head base fill + moonlight rim outline
+    const headCol = isFlash ? '#ffffff'
+      : isBatwoman ? '#0f111a'
+      : isCatwoman ? '#140c1f'
+      : isBatgirl ? '#2e1065'
+      : isRoseShadow ? '#f2c9ac'
+      : sid === 'stealth' ? '#cbd5e1'
+      : sid === 'crimson' ? '#090d16'
+      : sid === 'cyber' ? '#0f172a'
+      : '#0f172a';
+    ctx.fillStyle = headCol;
+    ctx.beginPath();
+    ctx.arc(0, headY, headR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = rimColor;
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+
+    if (isBatwoman && !isFlash) {
+      // Batwoman: sharp black/crimson-rimmed bat ears + open lower face
+      ctx.fillStyle = '#0f111a';
+      ctx.beginPath();
+      ctx.moveTo(-7, headY - 5); ctx.lineTo(-9.5, headY - 18.5); ctx.lineTo(-2, headY - 8);
+      ctx.moveTo(2, headY - 8); ctx.lineTo(9.5, headY - 18.5); ctx.lineTo(7, headY - 5);
       ctx.fill();
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.72)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
       ctx.fillStyle = '#f2c9ac';
       ctx.beginPath();
-      ctx.moveTo(1, headY + 2); ctx.lineTo(9.5, headY + 2); ctx.quadraticCurveTo(8.5, headY + 10, 1, headY + 10);
+      ctx.moveTo(0.5, headY + 1.8); ctx.lineTo(8.5, headY + 1.8); ctx.quadraticCurveTo(7.5, headY + 8.8, 0.5, headY + 8.8);
+      ctx.closePath();
+      ctx.fill();
+    } else if (isBatgirl && !isFlash) {
+      // Batgirl: violet bat ears with gold rim + open lower face
+      ctx.fillStyle = '#2e1065';
+      ctx.beginPath();
+      ctx.moveTo(-7, headY - 5); ctx.lineTo(-9, headY - 17.5); ctx.lineTo(-2, headY - 8);
+      ctx.moveTo(2, headY - 8); ctx.lineTo(9, headY - 17.5); ctx.lineTo(7, headY - 5);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.65)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.fillStyle = '#f2c9ac';
+      ctx.beginPath();
+      ctx.moveTo(0.5, headY + 1.8); ctx.lineTo(8.5, headY + 1.8); ctx.quadraticCurveTo(7.5, headY + 8.8, 0.5, headY + 8.8);
       ctx.closePath();
       ctx.fill();
     } else if (isRoseShadow && !isFlash) {
-      // Rose Vigilante sleek dark domino half-mask
-      ctx.fillStyle = '#111827';
+      // Rose Vigilante: sculpted dark-plum hood over crown + sleek dark domino mask over skin lower face
+      ctx.fillStyle = '#2e1036';
       ctx.beginPath();
-      ctx.roundRect(-2, headY - 5, 12.5, 5.5, 2.5);
+      ctx.arc(-0.5, headY - 0.5, headR + 0.6, Math.PI * 0.72, Math.PI * 1.92);
+      ctx.lineTo(2, headY - 4);
+      ctx.closePath();
       ctx.fill();
-    }
-
-    if (isCatwoman) {
-      // Pointed triangular cat ears + pink inner triangles
+      ctx.strokeStyle = rimColor;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.roundRect(0, headY - 4.2, 9.2, 4.4, 2.0);
+      ctx.fill();
+    } else if (isCatwoman) {
+      // Catwoman: sharp cat ears with rose rim + low-profile reflective goggles tucked neatly on brow
       ctx.fillStyle = isFlash ? '#ffffff' : '#140c1f';
       ctx.beginPath();
-      ctx.moveTo(-9, headY - 6); ctx.lineTo(-11, headY - 21); ctx.lineTo(-2, headY - 10);
-      ctx.moveTo(2, headY - 10); ctx.lineTo(10, headY - 21); ctx.lineTo(9, headY - 6);
+      ctx.moveTo(-7.5, headY - 5); ctx.lineTo(-9.5, headY - 17.5); ctx.lineTo(-2, headY - 8.5);
+      ctx.moveTo(2, headY - 8.5); ctx.lineTo(8.5, headY - 17.5); ctx.lineTo(7.5, headY - 5);
       ctx.fill();
       if (!isFlash) {
-        ctx.fillStyle = '#f472b6';
+        ctx.strokeStyle = 'rgba(244, 114, 182, 0.7)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+        ctx.fillStyle = '#f2c9ac';
         ctx.beginPath();
-        ctx.moveTo(-7.5, headY - 8.5); ctx.lineTo(-9, headY - 17); ctx.lineTo(-4, headY - 10.5);
-        ctx.moveTo(4, headY - 10.5); ctx.lineTo(8.5, headY - 17); ctx.lineTo(7.5, headY - 8.5);
+        ctx.moveTo(0.5, headY + 2); ctx.lineTo(8.4, headY + 2); ctx.quadraticCurveTo(7.4, headY + 8.8, 0.5, headY + 8.8);
+        ctx.closePath();
         ctx.fill();
-        // Iconic oval reflective rose-pink Catwoman goggles on forehead
+        // Low-profile reflective goggles tucked neatly on brow
         ctx.fillStyle = '#090410';
-        ctx.fillRect(-10, headY - 9, 20, 3.2);
+        ctx.fillRect(-8.5, headY - 7.4, 17.2, 2.4);
         ctx.fillStyle = '#f472b6';
         ctx.beginPath();
-        ctx.ellipse(2, headY - 7.5, 4.4, 3.1, 0, 0, Math.PI * 2);
-        ctx.ellipse(8.2, headY - 7.5, 3.2, 2.7, 0, 0, Math.PI * 2);
+        ctx.ellipse(2.0, headY - 6.3, 3.2, 1.9, 0, 0, Math.PI * 2);
+        ctx.ellipse(6.8, headY - 6.3, 2.4, 1.7, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#fbcfe8';
         ctx.beginPath();
-        ctx.ellipse(1.2, headY - 8.4, 1.8, 1.1, -0.3, 0, Math.PI * 2);
-        ctx.ellipse(7.7, headY - 8.4, 1.3, 0.9, -0.3, 0, Math.PI * 2);
+        ctx.ellipse(1.5, headY - 6.8, 1.2, 0.7, -0.25, 0, Math.PI * 2);
+        ctx.ellipse(6.4, headY - 6.8, 0.9, 0.6, -0.25, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    // Sculpted lower jawline for Vigilante & Crimson Brawler (comic mask realism!)
-    if (!isFlash && (sid === 'vigilante' || sid === 'crimson')) {
-      ctx.fillStyle = sid === 'crimson' ? '#d6a584' : '#e2bfa3';
+    // Sculpted lower jawline for Vigilante & 1989 Dark Knight (NOT Batman Beyond — Beyond has full black cowl!)
+    if (!isFlash && (sid === 'vigilante' || sid === 'dark89')) {
+      ctx.fillStyle = '#e2bfa3';
       ctx.beginPath();
       ctx.moveTo(1, headY + 2);
-      ctx.lineTo(10, headY + 2);
-      ctx.quadraticCurveTo(9, headY + 10.5, 1, headY + 10.5);
+      ctx.lineTo(9.0, headY + 2);
+      ctx.quadraticCurveTo(8.2, headY + 9.2, 1, headY + 9.2);
       ctx.closePath();
       ctx.fill();
     }
 
+    const isBlinking = f.grounded && !isMoving && f.stunTimer <= 0 && f.attackTimer <= 0 && ((nowMs + (rx * 17)) % 3800 < 110);
     if (isFemale) {
-      // Expressive feminine eyes (preserves cat ears/goggles, Batgirl cowl, or Rose domino mask)
-      ctx.fillStyle = f.stunTimer > 0 ? '#ef4444' : (isBatgirl ? '#fef08a' : (isRoseShadow ? '#f472b6' : '#fbcfe8'));
-      ctx.beginPath();
-      ctx.moveTo(2, headY - 2.2); ctx.lineTo(9, headY - 3.4); ctx.lineTo(7.5, headY + 0.4);
-      ctx.closePath();
-      ctx.fill();
+      // Expressive feminine eyes with subtle idle blink
+      if (!isBlinking) {
+        ctx.fillStyle = f.stunTimer > 0 ? '#ef4444' : (isBatwoman ? '#ffffff' : (isBatgirl ? '#fef08a' : (isRoseShadow ? '#f472b6' : '#fbcfe8')));
+        ctx.beginPath();
+        ctx.moveTo(1.8, headY - 2.0); ctx.lineTo(8.0, headY - 3.0); ctx.lineTo(6.8, headY + 0.3);
+        ctx.closePath();
+        ctx.fill();
+      }
     } else if (sid === 'cyber') {
-      // Swept-back angular cyber tech-fins
+      // Swept-back angular cyber tech-fins + cyan LED visor
       ctx.fillStyle = isFlash ? '#ffffff' : '#0f172a';
       ctx.beginPath();
-      ctx.moveTo(-6, headY - 7); ctx.lineTo(-15, headY - 19); ctx.lineTo(-2, headY - 10);
-      ctx.moveTo(1, headY - 9); ctx.lineTo(-5, headY - 19); ctx.lineTo(6, headY - 9);
+      ctx.moveTo(-5.5, headY - 6); ctx.lineTo(-13.5, headY - 17); ctx.lineTo(-1.5, headY - 9);
+      ctx.moveTo(1, headY - 8); ctx.lineTo(-4.5, headY - 17); ctx.lineTo(5.5, headY - 8);
       ctx.fill();
-      // Glowing cyan wrap-around LED visor
+      ctx.strokeStyle = rimColor;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
       ctx.fillStyle = f.stunTimer > 0 ? '#ef4444' : '#38bdf8';
       ctx.beginPath();
-      ctx.moveTo(0, headY - 3.5); ctx.lineTo(11.5, headY - 4.5); ctx.lineTo(10.5, headY + 0.5); ctx.lineTo(1, headY + 0.5);
+      ctx.moveTo(0, headY - 3.0); ctx.lineTo(10.0, headY - 4.0); ctx.lineTo(9.2, headY + 0.4); ctx.lineTo(1, headY + 0.4);
       ctx.closePath();
       ctx.fill();
     } else if (sid === 'crimson') {
-      // Crimson red mask brow + short curved brawler horns
-      ctx.fillStyle = isFlash ? '#ffffff' : '#b91c1c';
+      // Batman Beyond: FULL matte-black cowl + sharp pointed black bat ears + narrow glowing WHITE eyes!
+      ctx.fillStyle = isFlash ? '#ffffff' : '#090d16';
       ctx.beginPath();
-      ctx.arc(0, headY - 2, 11, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.moveTo(-7.5, headY - 5.5); ctx.lineTo(-10.5, headY - 20); ctx.lineTo(-2, headY - 9);
+      ctx.moveTo(2, headY - 9); ctx.lineTo(10.5, headY - 20); ctx.lineTo(7.5, headY - 5.5);
       ctx.fill();
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.fillStyle = f.stunTimer > 0 ? '#ef4444' : '#ffffff';
       ctx.beginPath();
-      ctx.moveTo(-8, headY - 7); ctx.lineTo(-12, headY - 18); ctx.lineTo(-3, headY - 10);
-      ctx.moveTo(3, headY - 10); ctx.lineTo(11, headY - 18); ctx.lineTo(9, headY - 7);
-      ctx.fill();
-      // Fierce amber-red eyes
-      ctx.fillStyle = f.stunTimer > 0 ? '#ffffff' : '#fbbf24';
-      ctx.beginPath();
-      ctx.moveTo(2, headY - 2.5); ctx.lineTo(9.5, headY - 4); ctx.lineTo(8, headY + 0.5);
+      ctx.moveTo(1.8, headY - 2.2); ctx.lineTo(8.8, headY - 3.6); ctx.lineTo(7.2, headY + 0.3);
       ctx.closePath();
       ctx.fill();
     } else if (sid === 'dark89') {
-      // 1989 Dark Knight: classic sharp cowl ears + crisp comic eyes
+      // 1989 Dark Knight: classic sharp matte-black cowl ears with rim-light + crisp comic eyes
       ctx.fillStyle = isFlash ? '#ffffff' : '#0b0f19';
       ctx.beginPath();
-      ctx.moveTo(-9, headY - 6); ctx.lineTo(-11, headY - 22); ctx.lineTo(-3, headY - 10);
-      ctx.moveTo(3, headY - 10); ctx.lineTo(11, headY - 22); ctx.lineTo(9, headY - 6);
+      ctx.moveTo(-7.5, headY - 5.5); ctx.lineTo(-9.8, headY - 20); ctx.lineTo(-2.5, headY - 9);
+      ctx.moveTo(2.5, headY - 9); ctx.lineTo(9.8, headY - 20); ctx.lineTo(7.5, headY - 5.5);
       ctx.fill();
+      ctx.strokeStyle = rimColor;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
       ctx.fillStyle = f.stunTimer > 0 ? '#ef4444' : '#fef08a';
       ctx.beginPath();
-      ctx.moveTo(2, headY - 2); ctx.lineTo(9.5, headY - 3.5); ctx.lineTo(8, headY + 0.8);
+      ctx.moveTo(1.8, headY - 2.0); ctx.lineTo(8.5, headY - 3.3); ctx.lineTo(7.0, headY + 0.5);
       ctx.closePath();
       ctx.fill();
     } else {
-      // Night Vigilante: classic tall sharp Batman cowl ears + narrow white comic eyes
-      ctx.fillStyle = isFlash ? '#ffffff' : '#111827';
+      // Night Vigilante & Arctic Stealth: classic sharp cowl ears with rim-light + narrow fierce eyes
+      ctx.fillStyle = isFlash ? '#ffffff' : (sid === 'stealth' ? '#94a3b8' : '#0f172a');
       ctx.beginPath();
-      ctx.moveTo(-9, headY - 6); ctx.lineTo(-10.5, headY - 22); ctx.lineTo(-3, headY - 10);
-      ctx.moveTo(3, headY - 10); ctx.lineTo(10.5, headY - 22); ctx.lineTo(9, headY - 6);
+      ctx.moveTo(-7.5, headY - 5.5); ctx.lineTo(-9.5, headY - 19.5); ctx.lineTo(-2.5, headY - 9);
+      ctx.moveTo(2.5, headY - 9); ctx.lineTo(9.5, headY - 19.5); ctx.lineTo(7.5, headY - 5.5);
       ctx.fill();
-      // Narrow fierce white comic eyes
-      ctx.fillStyle = f.stunTimer > 0 ? '#ef4444' : '#ffffff';
+      ctx.strokeStyle = rimColor;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.fillStyle = f.stunTimer > 0 ? '#ef4444' : (sid === 'stealth' ? '#38bdf8' : '#ffffff');
       ctx.beginPath();
-      ctx.moveTo(2, headY - 2.5); ctx.lineTo(9, headY - 3.8); ctx.lineTo(7.5, headY + 0.2);
+      ctx.moveTo(1.8, headY - 2.2); ctx.lineTo(8.5, headY - 3.5); ctx.lineTo(7.0, headY + 0.3);
       ctx.closePath();
       ctx.fill();
     }
 
-    // Universal Batman Chest Emblem Overlay (male suits only; keeps Catwoman/Rose clean)
+    // Universal Batman Chest Emblem Overlay (male suits only; keeps female suits clean)
     if (!isFlash && f.isPlayer && !isFemale) {
       if (emblemStyle === 'oval') {
         ctx.fillStyle = '#facc15';
         ctx.beginPath();
-        ctx.ellipse(2, -32 + idleBob, 7.5, 4.2, 0, 0, Math.PI * 2);
+        ctx.ellipse(1.5, -36 + idleBob, 7.2, 4.0, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#0f172a';
         ctx.beginPath();
-        ctx.moveTo(2, -34 + idleBob); ctx.lineTo(7, -34 + idleBob); ctx.lineTo(5, -30 + idleBob);
-        ctx.lineTo(2, -29 + idleBob); ctx.lineTo(-1, -30 + idleBob); ctx.lineTo(-3, -34 + idleBob);
+        ctx.moveTo(1.5, -38 + idleBob); ctx.lineTo(6.2, -37.6 + idleBob); ctx.lineTo(4.5, -34 + idleBob);
+        ctx.lineTo(1.5, -33 + idleBob); ctx.lineTo(-1.5, -34 + idleBob); ctx.lineTo(-3.2, -37.6 + idleBob);
         ctx.closePath();
         ctx.fill();
       } else if (emblemStyle === 'neon') {
         ctx.fillStyle = effectiveAccent;
         ctx.beginPath();
-        ctx.moveTo(2, -35 + idleBob); ctx.lineTo(10, -37 + idleBob); ctx.lineTo(7, -30 + idleBob);
-        ctx.lineTo(2, -28 + idleBob); ctx.lineTo(-3, -30 + idleBob); ctx.lineTo(-6, -37 + idleBob);
+        ctx.moveTo(1.5, -38.5 + idleBob); ctx.lineTo(9, -40 + idleBob); ctx.lineTo(6.5, -34 + idleBob);
+        ctx.lineTo(1.5, -32 + idleBob); ctx.lineTo(-3.5, -34 + idleBob); ctx.lineTo(-6, -40 + idleBob);
         ctx.closePath();
         ctx.fill();
       }
     }
 
-    // Custom Batman Ears Silhouette Accent for Player (mirrors live in Lobby!)
-    if (!isFlash && f.isPlayer && earsStyle === 'arkham') {
+    // Custom Batman Ears Silhouette Accent for Player (male suits only!)
+    if (!isFlash && f.isPlayer && !isFemale && earsStyle === 'arkham') {
       ctx.fillStyle = '#0b1120';
       ctx.beginPath();
-      ctx.moveTo(-9, headY - 7); ctx.lineTo(-13, headY - 26); ctx.lineTo(-3, headY - 10);
-      ctx.moveTo(3, headY - 10); ctx.lineTo(13, headY - 26); ctx.lineTo(9, headY - 7);
+      ctx.moveTo(-7.5, headY - 6); ctx.lineTo(-11.5, headY - 23); ctx.lineTo(-2.5, headY - 9);
+      ctx.moveTo(2.5, headY - 9); ctx.lineTo(11.5, headY - 23); ctx.lineTo(7.5, headY - 6);
       ctx.fill();
-    } else if (!isFlash && f.isPlayer && earsStyle === 'beyond') {
+    } else if (!isFlash && f.isPlayer && !isFemale && earsStyle === 'beyond') {
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
-      ctx.moveTo(-6, headY - 8); ctx.lineTo(-17, headY - 21); ctx.lineTo(-1, headY - 10);
-      ctx.moveTo(2, headY - 10); ctx.lineTo(-7, headY - 21); ctx.lineTo(7, headY - 8);
+      ctx.moveTo(-5.5, headY - 7); ctx.lineTo(-14.5, headY - 19); ctx.lineTo(-1, headY - 9);
+      ctx.moveTo(2, headY - 9); ctx.lineTo(-6, headY - 19); ctx.lineTo(6.5, headY - 7);
       ctx.fill();
     }
 
@@ -5311,21 +5948,40 @@
       ctx.stroke();
     }
 
+    // 3-Phase Active Melee Combat Smear Arc (anime fighting-game crescent slash!)
+    if (f.attackTimer > 0 && !isFlash) {
+      const pArc = Math.max(0, Math.min(1, f.attackTimer / 0.16));
+      ctx.save();
+      ctx.globalAlpha = 0.85 * pArc;
+      ctx.strokeStyle = effectiveAccent;
+      ctx.lineWidth = (f.comboStep === 2 || f.isDashAttack) ? 7.5 : 4.8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(14, -34 + idleBob, (f.comboStep === 2 || f.isDashAttack) ? 34 : 26, -0.95, 0.85);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.arc(16, -34 + idleBob, (f.comboStep === 2 || f.isDashAttack) ? 31 : 23, -0.75, 0.65);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.restore();
 
-    const topY = f.y - 76 * f.scale;
+    const topY = ry - 76 * f.scale;
     if (f.attackWindup > 0) {
       ctx.save();
       ctx.fillStyle = '#facc15';
       ctx.font = '900 22px Inter, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('⚡', f.x, topY - 18);
+      ctx.fillText('⚡', rx, topY - 18);
       ctx.restore();
     }
     if (f.isBoss) {
       ctx.font = '18px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('👑', f.x, topY - 16);
+      ctx.fillText('👑', rx, topY - 16);
     }
     // Skip floating canvas nameplate in lobby (top-left profile badge already shows name; avoids overlapping CONTROLS bar)
     if (gameState !== 'lobby') {
@@ -5333,21 +5989,21 @@
       ctx.font = '700 12px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = f.isPlayer ? '#facc15' : '#e2e8f0';
-      ctx.fillText(f.name, f.x, topY);
+      ctx.fillText(f.name, rx, topY);
       if (f.isPlayer && gameState === 'playing') {
-        const bob = Math.sin(performance.now() * 0.008) * 3;
+        const bob = Math.sin(nowMs * 0.008) * 3;
         ctx.fillStyle = '#facc15';
         ctx.beginPath();
-        ctx.moveTo(f.x, topY - 12 + bob);
-        ctx.lineTo(f.x - 5.5, topY - 21 + bob);
-        ctx.lineTo(f.x + 5.5, topY - 21 + bob);
+        ctx.moveTo(rx, topY - 12 + bob);
+        ctx.lineTo(rx - 5.5, topY - 21 + bob);
+        ctx.lineTo(rx + 5.5, topY - 21 + bob);
         ctx.closePath();
         ctx.fill();
       }
       if (f.speechTimer > 0 && f.speechText) {
         ctx.font = '800 10px Inter, sans-serif';
         const tw = ctx.measureText(f.speechText).width + 12;
-        const bx = Math.max(tw / 2 + 8, Math.min(WORLD_W - tw / 2 - 8, f.x));
+        const bx = Math.max(tw / 2 + 8, Math.min(WORLD_W - tw / 2 - 8, rx));
         ctx.fillStyle = f.isPlayer ? 'rgba(250,204,21,0.95)' : 'rgba(255,255,255,0.94)';
         ctx.beginPath();
         ctx.roundRect(bx - tw / 2, topY - 38, tw, 18, 6);
@@ -5359,7 +6015,11 @@
     }
   }
 
-  function draw() {
+  let cachedLobbySpotKey = '';
+  let cachedLobbySpotGrad = null;
+
+  function draw(alpha = 1) {
+    lastDrawAlpha = alpha;
     const isPortrait = height > width * 1.05;
     let scale = Math.min(width / WORLD_W, height / WORLD_H);
     let camCenterX = WORLD_W / 2;
@@ -5370,7 +6030,8 @@
     const offsetX = width / 2 - camCenterX * scale;
     const touchActiveLandscape = !isPortrait && gameState === 'playing' && height <= 520 && (!document.body.classList.contains('desktop-mode') || document.body.classList.contains('force-touch'));
     const landscapeLift = touchActiveLandscape ? Math.min(54, height * 0.12) : 0;
-    const offsetY = (height - WORLD_H * scale) / 2 - landscapeLift;
+    const portraitLobbyDrop = (isPortrait && gameState === 'lobby') ? Math.min(110, height * 0.14) : (!isPortrait && gameState === 'lobby' && height <= 500 ? 18 : 0);
+    const offsetY = (height - WORLD_H * scale) / 2 - landscapeLift + portraitLobbyDrop;
 
     ctx.fillStyle = '#050811';
     ctx.fillRect(0, 0, width, height);
@@ -5384,16 +6045,16 @@
 
     drawBackground(camCenterX);
     drawArena();
-    // Ring-out vertical light beams
+    // Ring-out vertical light beams (zero per-frame gradient allocation)
     for (const bm of ringBeams) {
       const a = Math.max(0, bm.life / bm.maxLife);
       ctx.save();
-      ctx.globalAlpha = a * 0.65;
-      const g = ctx.createLinearGradient(bm.x, WORLD_H, bm.x, 0);
-      g.addColorStop(0, bm.color);
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(bm.x - 28 * a, 0, 56 * a, WORLD_H);
+      ctx.globalAlpha = a * 0.45;
+      ctx.fillStyle = bm.color;
+      ctx.fillRect(bm.x - 26 * a, 0, 52 * a, WORLD_H);
+      ctx.globalAlpha = a * 0.25;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(bm.x - 10 * a, 0, 20 * a, WORLD_H);
       ctx.restore();
     }
     // Afterimage knockback trails
@@ -5440,37 +6101,41 @@
         speechTimer: 0,
         speechText: ''
       };
-      // Subtle spotlight halo under hero on the rooftop (pink for Catwoman POV)
-      ctx.save();
-      const spot = ctx.createRadialGradient(lobbyHero.x, ARENA_Y, 8, lobbyHero.x, ARENA_Y, 96);
-      spot.addColorStop(0, isCatwomanPov() ? '#f472b655' : (eq.accent + '44'));
-      spot.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = spot;
+      // Cached spotlight halo under hero on the rooftop (zero per-frame radialGradient allocation)
+      const spotKey = isCatwomanPov() ? 'cw' : eq.accent;
+      if (spotKey !== cachedLobbySpotKey || !cachedLobbySpotGrad) {
+        cachedLobbySpotKey = spotKey;
+        cachedLobbySpotGrad = ctx.createRadialGradient(WORLD_W * 0.5, ARENA_Y, 8, WORLD_W * 0.5, ARENA_Y, 96);
+        cachedLobbySpotGrad.addColorStop(0, isCatwomanPov() ? '#f472b655' : (eq.accent + '44'));
+        cachedLobbySpotGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      }
+      ctx.fillStyle = cachedLobbySpotGrad;
       ctx.beginPath();
       ctx.ellipse(lobbyHero.x, ARENA_Y + 4, 96, 22, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.restore();
-      drawFighter(lobbyHero);
+      drawFighter(lobbyHero, performance.now(), 1);
     } else {
-      for (const f of fighters) drawFighter(f);
+      const nowDraw = performance.now();
+      for (const f of fighters) drawFighter(f, nowDraw, alpha);
     }
 
-    // Render 11 PM Bat-Gadget Supply Crates (with parachute when descending!)
+    // Render 11 PM Bat-Gadget Supply Crates (interpolated!)
     for (const cr of crates) {
+      const crX = (typeof cr.prevX === 'number') ? cr.prevX + (cr.x - cr.prevX) * alpha : cr.x;
+      const crY = (typeof cr.prevY === 'number') ? cr.prevY + (cr.y - cr.prevY) * alpha : cr.y;
       ctx.save();
       const pulse = 0.75 + Math.sin(performance.now() * 0.01) * 0.25;
       const col = cr.kind === 'surge' ? '#facc15' : cr.kind === 'triple' ? '#38bdf8' : '#34d399';
       if (!cr.grounded) {
-        // Parachute canopy
         ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
         ctx.lineWidth = 1.3;
         ctx.beginPath();
-        ctx.moveTo(cr.x - 10, cr.y - 26); ctx.lineTo(cr.x - 18, cr.y - 46);
-        ctx.moveTo(cr.x + 10, cr.y - 26); ctx.lineTo(cr.x + 18, cr.y - 46);
+        ctx.moveTo(crX - 10, crY - 26); ctx.lineTo(crX - 18, crY - 46);
+        ctx.moveTo(crX + 10, crY - 26); ctx.lineTo(crX + 18, crY - 46);
         ctx.stroke();
         ctx.fillStyle = col;
         ctx.beginPath();
-        ctx.arc(cr.x, cr.y - 46, 19, Math.PI, 0);
+        ctx.arc(crX, crY - 46, 19, Math.PI, 0);
         ctx.fill();
       }
       ctx.fillStyle = '#0f172a';
@@ -5478,20 +6143,22 @@
       ctx.lineWidth = 2.4;
       ctx.globalAlpha = pulse;
       ctx.beginPath();
-      ctx.roundRect(cr.x - 14, cr.y - 28, 28, 28, 5);
+      ctx.roundRect(crX - 14, crY - 28, 28, 28, 5);
       ctx.fill();
       ctx.stroke();
       ctx.globalAlpha = 1;
       ctx.fillStyle = col;
       ctx.font = 'bold 14px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(cr.kind === 'surge' ? '⚡' : cr.kind === 'triple' ? '🦇' : '🛡', cr.x, cr.y - 9);
+      ctx.fillText(cr.kind === 'surge' ? '⚡' : cr.kind === 'triple' ? '🦇' : '🛡', crX, crY - 9);
       ctx.restore();
     }
 
     for (const pr of projectiles) {
+      const prX = (typeof pr.prevX === 'number') ? pr.prevX + (pr.x - pr.prevX) * alpha : pr.x;
+      const prY = (typeof pr.prevY === 'number') ? pr.prevY + (pr.y - pr.prevY) * alpha : pr.y;
       ctx.save();
-      ctx.translate(pr.x, pr.y);
+      ctx.translate(prX, prY);
       ctx.rotate(pr.angle);
       ctx.fillStyle = pr.color;
       ctx.beginPath();
@@ -5585,36 +6252,53 @@
   let totalFixedTicks = 0;
 
   function loop(now) {
+    const workStart = performance.now();
     if (!lastTime) lastTime = now;
     const rawMs = Math.max(0, now - lastTime);
     const frameDt = Math.min(0.10, rawMs / 1000); // Spiral-of-Death guard
     lastTime = now;
-    avgFrameMs = avgFrameMs * 0.9 + Math.min(100, rawMs) * 0.1;
-    if (!dprSteppedDown && isTouchDevice && gameState === 'playing' && dprCap > 1.25) {
-      if (avgFrameMs > 22) {
+    if (gameState === 'playing') {
+      accumulator += frameDt;
+      while (accumulator >= FIXED_DT) {
+        update(FIXED_DT);
+        accumulator -= FIXED_DT;
+        totalFixedTicks++;
+      }
+    } else {
+      accumulator = 0;
+      update(frameDt);
+    }
+    const alpha = gameState === 'playing' ? Math.max(0, Math.min(1, accumulator / FIXED_DT)) : 1;
+    draw(alpha);
+    const workMs = Math.max(0.05, performance.now() - workStart);
+    avgFrameMs = avgFrameMs * 0.9 + Math.min(100, workMs) * 0.1;
+    frameTimeRing[frameTimeIdx] = workMs;
+    frameTimeIdx = (frameTimeIdx + 1) % 120;
+    if (frameTimeCount < 120) frameTimeCount++;
+    if (frameTimeIdx % 15 === 0 && frameTimeCount >= 10) {
+      const sample = Array.from(frameTimeRing.subarray(0, frameTimeCount)).sort((a, b) => a - b);
+      frameP50Ms = sample[Math.floor(sample.length * 0.50)];
+      frameP95Ms = sample[Math.min(sample.length - 1, Math.floor(sample.length * 0.95))];
+      frameMaxMs = sample[sample.length - 1];
+    }
+    if (!dprSteppedDown && gameState === 'playing' && dprCap > 1.0) {
+      if (frameP95Ms > 18) {
         dprSlowSec += frameDt;
         if (dprSlowSec >= 2) {
           dprSteppedDown = true;
-          dprCap = 1.25;
+          dprCap = 1.0;
           resizeCanvas();
         }
       } else {
         dprSlowSec = Math.max(0, dprSlowSec - frameDt * 0.5);
       }
     }
-    accumulator += frameDt;
-    while (accumulator >= FIXED_DT) {
-      update(FIXED_DT);
-      accumulator -= FIXED_DT;
-      totalFixedTicks++;
-    }
-    draw();
     rafId = requestAnimationFrame(loop);
   }
 
-  // Module 1: Clean internal diagnostics handle (read-only telemetry for QA & future Module 6 netcode)
+  // Module 1: Clean internal diagnostics handle (read-only telemetry for QA & netcode)
   window.__BATMAN_ENGINE__ = {
-    version: 'M6.0-StoryBeta',
+    version: 'M6.5-Complete',
     fixedDt: FIXED_DT,
     getState: () => ({
       gameState,
@@ -5633,6 +6317,11 @@
       botStates: fighters.filter(f => !f.isPlayer && f.alive).map(b => `${b.name}:${b.aiState}`),
       playerTitle: getAchievementsState().title,
       avgFrameMs: Number(avgFrameMs.toFixed(2)),
+      p50Ms: Number(frameP50Ms.toFixed(2)),
+      p95Ms: Number(frameP95Ms.toFixed(2)),
+      maxMs: Number(frameMaxMs.toFixed(2)),
+      lastDrawAlpha: Number(lastDrawAlpha.toFixed(3)),
+      hudInnerHtmlCount,
       dpr,
       shakeMag,
       camKickX,
@@ -5649,6 +6338,7 @@
 
   function goToLobby() {
     gameState = 'lobby';
+    document.body.classList.remove('in-match');
     if (storyClashTimer) { clearTimeout(storyClashTimer); storyClashTimer = null; }
     if (storyPrevArena !== null) {
       profile.arena = storyPrevArena;
@@ -5658,7 +6348,9 @@
     }
     storyActive = false;
     storyBossPhase2 = false;
+    lastWasStory = false;
     if (onlineMode || onlineWs) closeOnlineRoom(true);
+    if (btnPause) btnPause.classList.remove('hidden');
     const om = document.getElementById('onlineModal');
     if (om) om.classList.add('hidden');
     const sm = document.getElementById('storyModal');
@@ -5691,7 +6383,7 @@
     syncLobbyUI();
   }
 
-  btnStartGame.addEventListener('click', () => { storyActive = false; storyBossPhase2 = false; startMatch(1); });
+  btnStartGame.addEventListener('click', () => { storyActive = false; storyBossPhase2 = false; lastWasStory = false; if (btnPause) btnPause.classList.remove('hidden'); startMatch(1); });
   btnStartFinal.addEventListener('click', () => startMatch(2));
   btnPlayAgain.addEventListener('click', () => {
     if (onlineMode && onlineWs && onlineWs.readyState === 1 && onlinePlayers.length === 2 && !onlineGuestDisconnected) {
@@ -5705,6 +6397,11 @@
       return;
     }
     if (onlineMode) closeOnlineRoom(true);
+    if (btnPause) btnPause.classList.remove('hidden');
+    if (lastWasStory) {
+      launchStoryChapter(lastStoryChapter || 1);
+      return;
+    }
     startMatch(1);
   });
   btnExitHud.addEventListener('click', goToLobby);
@@ -5715,6 +6412,9 @@
   let storyCurrentChapter = 1;
   let storyBossPhase2 = false;
   let storyPrevArena = null;
+  let lastWasStory = false;
+  let lastStoryChapter = 1;
+  let onlinePrevArena = null;
   const storyLostLast = {};
   let storyClashTimer = null;
 
@@ -5849,6 +6549,13 @@
     if (onlinePingTimer) { clearInterval(onlinePingTimer); onlinePingTimer = null; }
     const pingEl = document.getElementById('hudPingPill');
     if (pingEl) pingEl.classList.add('hidden');
+    if (btnPause) btnPause.classList.remove('hidden');
+    if (onlinePrevArena !== null) {
+      profile.arena = onlinePrevArena;
+      onlinePrevArena = null;
+      rebuildArenaVisuals();
+      saveProfile();
+    }
     if (onlineWs) {
       try { onlineWs.onclose = null; onlineWs.close(); } catch (_) {}
       onlineWs = null;
@@ -5869,9 +6576,10 @@
     if (!onlineRoster) return;
     onlineRoster.textContent = '';
     for (const pl of onlinePlayers) {
-      const isMalak = String(pl.name || '').trim().toLowerCase() === 'malak';
-      const badge = isMalak ? 'Catwoman' : 'Batman';
-      const badgeCls = isMalak ? 'text-pink-300 border-pink-400/50' : 'text-yellow-300 border-yellow-400/50';
+      const suitObj = COSTUMES.find(c => c.id === pl.suit) || COSTUMES[0];
+      const isFemSuit = suitObj.gender === 'female';
+      const badge = suitObj.name;
+      const badgeCls = isFemSuit ? 'text-pink-300 border-pink-400/50' : 'text-yellow-300 border-yellow-400/50';
       const row = document.createElement('div');
       row.className = 'rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 flex items-center justify-between text-xs';
       const nameSpan = document.createElement('span');
@@ -5898,8 +6606,10 @@
     onlineMode = true;
     onlineGuestDisconnected = onlinePlayers.length < 2;
     guestTargetState = null;
+    if (onlinePrevArena === null) onlinePrevArena = profile.arena;
     profile.arena = arenaId || profile.arena;
     rebuildArenaVisuals();
+    if (btnPause) btnPause.classList.add('hidden');
     selectedMode = 'tournament';
     startMatch(2);
     const p1Meta = onlinePlayers.find(pl => pl.role === 'host') || { name: 'Host', suit: 'vigilante', batStyle: null };
@@ -6041,9 +6751,22 @@
       }
     };
     ws.onclose = () => {
-      if (onlineMode && gameState === 'playing' && onlineRole === 'guest') {
-        showBanner('Host left the rooftop', 2.6, 'red');
-        goToLobby();
+      if (onlineMode && gameState === 'playing') {
+        if (onlineRole === 'guest') {
+          showBanner('Host left the rooftop', 2.6, 'red');
+          goToLobby();
+        } else {
+          onlineGuestDisconnected = true;
+          onlineWs = null;
+          showBanner('Connection lost — Bot took over', 2.6, 'sky');
+        }
+      } else {
+        closeOnlineRoom(true);
+        if (onlineStatus) onlineStatus.textContent = 'Connection closed. Create or join a room again.';
+        if (!endOverlay.classList.contains('hidden')) {
+          const rb = document.getElementById('endRewardBanner');
+          if (rb) rb.textContent = 'Connection closed — tap Rematch for offline play.';
+        }
       }
     };
   }
@@ -6059,11 +6782,36 @@
   if (btnOnlineCreate) btnOnlineCreate.addEventListener('click', () => connectOnlineRoom(makeRoomCode()));
   if (btnOnlineJoin) btnOnlineJoin.addEventListener('click', () => connectOnlineRoom(onlineCodeInput ? onlineCodeInput.value : ''));
   if (btnOnlineLeave) btnOnlineLeave.addEventListener('click', () => closeOnlineRoom(false));
+  const btnOnlineCopyCode = document.getElementById('btnOnlineCopyCode');
+  function copyTextWithFeedback(text, btnEl, statusMsg) {
+    const done = () => {
+      if (onlineStatus && statusMsg) onlineStatus.textContent = statusMsg;
+      if (btnEl) {
+        if (!btnEl.dataset.origLabel) btnEl.dataset.origLabel = btnEl.textContent;
+        btnEl.textContent = 'Copied!';
+        clearTimeout(btnEl._copyT);
+        btnEl._copyT = setTimeout(() => { btnEl.textContent = btnEl.dataset.origLabel; }, 1500);
+      }
+      showMobileToast(statusMsg || 'Copied!', 2000);
+    };
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
   if (btnOnlineCopy) btnOnlineCopy.addEventListener('click', () => {
     if (!onlineRoomCode) return;
     const link = `${window.location.origin}${window.location.pathname}?room=${onlineRoomCode}`;
-    try { navigator.clipboard.writeText(link); } catch (_) {}
-    if (onlineStatus) onlineStatus.textContent = `Copied invite: ${link}`;
+    copyTextWithFeedback(link, btnOnlineCopy, `Copied invite link: ${onlineRoomCode}`);
+  });
+  if (btnOnlineCopyCode) btnOnlineCopyCode.addEventListener('click', () => {
+    if (!onlineRoomCode) return;
+    copyTextWithFeedback(onlineRoomCode, btnOnlineCopyCode, `Copied room code: ${onlineRoomCode}`);
+  });
+  if (onlineCodeDisplay) onlineCodeDisplay.addEventListener('click', () => {
+    if (!onlineRoomCode || onlineCodeDisplay.textContent === '----') return;
+    copyTextWithFeedback(onlineRoomCode, btnOnlineCopyCode, `Copied room code: ${onlineRoomCode}`);
   });
   if (btnOnlineStart) btnOnlineStart.addEventListener('click', () => {
     if (onlineWs && onlineWs.readyState === 1 && onlineRole === 'host') {
@@ -6320,25 +7068,52 @@
     cb();
   }
 
+  let _mobileToastEl = null;
+  function showMobileToast(msg, ms = 3000) {
+    if (!_mobileToastEl) {
+      _mobileToastEl = document.createElement('div');
+      _mobileToastEl.id = 'mobileToast';
+      _mobileToastEl.className = 'hidden fixed z-50 px-4 py-2 rounded-full bg-slate-950/92 border border-yellow-400/60 text-yellow-200 text-xs font-bold shadow-lg pointer-events-none whitespace-nowrap';
+      _mobileToastEl.style.left = '50%';
+      _mobileToastEl.style.transform = 'translateX(-50%)';
+      _mobileToastEl.style.bottom = 'max(28px, calc(env(safe-area-inset-bottom) + 18px))';
+      document.body.appendChild(_mobileToastEl);
+    }
+    _mobileToastEl.textContent = msg;
+    _mobileToastEl.classList.remove('hidden');
+    clearTimeout(showMobileToast._t);
+    showMobileToast._t = setTimeout(() => _mobileToastEl.classList.add('hidden'), ms);
+  }
+
   const btnFullscreen = document.getElementById('btnFullscreen');
   if (btnFullscreen) {
+    const isStandaloneApp = window.navigator.standalone === true ||
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    if (isStandaloneApp) {
+      btnFullscreen.classList.add('hidden');
+    }
     btnFullscreen.addEventListener('click', () => {
-      const openStandalone = () => {
-        try { window.open(window.location.href, '_blank', 'noopener'); } catch (_) {}
+      const inIframe = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
+      const fallbackAction = () => {
+        if (inIframe) {
+          try { window.open(window.location.href, '_blank', 'noopener'); } catch (_) {}
+        } else {
+          showMobileToast('Tip: Tap Share → Add to Home Screen for Fullscreen', 3800);
+        }
       };
       if (document.fullscreenEnabled === false || !document.documentElement.requestFullscreen) {
-        openStandalone();
+        fallbackAction();
         return;
       }
       try {
         if (!document.fullscreenElement) {
           const p = document.documentElement.requestFullscreen();
-          if (p && typeof p.catch === 'function') p.catch(openStandalone);
+          if (p && typeof p.catch === 'function') p.catch(fallbackAction);
         } else {
           document.exitFullscreen?.();
         }
       } catch (_) {
-        openStandalone();
+        fallbackAction();
       }
     });
   }
