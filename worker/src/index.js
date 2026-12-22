@@ -154,6 +154,13 @@ export class BrawlRoom extends DurableObject {
       return;
     }
 
+    if (msg.type === "ping") {
+      try {
+        ws.send(JSON.stringify({ type: "pong", t: Number(msg.t) || 0 }));
+      } catch (_) {}
+      return;
+    }
+
     if (msg.type === "event") {
       this.broadcast({ ...msg, type: "event", from: meta.role }, ws);
     }
