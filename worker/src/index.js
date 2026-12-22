@@ -163,6 +163,13 @@ export class BrawlRoom extends DurableObject {
     const meta = ws.deserializeAttachment();
     if (!meta) return;
     this.broadcast({ type: "peer_left", role: meta.role }, ws);
+    const players = [];
+    for (const s of this.ctx.getWebSockets()) {
+      if (s === ws) continue;
+      const m = s.deserializeAttachment();
+      if (m) players.push({ pid: m.pid, role: m.role, name: m.name || m.role, suit: m.suit || "vigilante", batStyle: m.batStyle || null });
+    }
+    this.broadcast({ type: "room_state", code: meta.code, players }, ws);
   }
 }
 
