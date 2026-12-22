@@ -489,8 +489,8 @@
     }
     .analog-zone {
       position: relative;
-      width: 140px;
-      height: 140px;
+      width: 124px;
+      height: 124px;
       border-radius: 9999px;
       background: radial-gradient(circle, rgba(2, 6, 23, 0.38) 0%, rgba(2, 6, 23, 0.26) 62%, rgba(2, 6, 23, 0.04) 100%);
       border: 1.5px solid rgba(255, 255, 255, 0.16);
@@ -520,8 +520,8 @@
     }
     .analog-knob {
       position: relative;
-      width: 68px;
-      height: 68px;
+      width: 60px;
+      height: 60px;
       border-radius: 9999px;
       background: radial-gradient(circle at 38% 32%, #f8fafc 0%, #e2e8f0 56%, #cbd5e1 85%, #94a3b8 100%);
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.62), inset 0 2px 5px rgba(255, 255, 255, 0.95), inset 0 -5px 10px rgba(15, 23, 42, 0.22);
@@ -620,6 +620,31 @@
     @media (max-width: 640px) and (orientation: portrait) {
       #rotateHint { display: inline-flex; }
     }
+    body.catwoman-pov .pov-accent-text { color: #f472b6 !important; }
+    body.catwoman-pov .pov-accent-border { border-color: rgba(244, 114, 182, 0.55) !important; }
+    body.catwoman-pov #heroTitleAccent { color: #f472b6; }
+    .hud-action-btn {
+      height: 34px;
+      min-width: 34px;
+      padding: 0 9px;
+      border-radius: 10px;
+      background: rgba(10, 16, 32, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #e2e8f0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+    .hud-action-btn:hover { border-color: #facc15; color: #f8fafc; }
+    body.desktop-mode #btnTouchToggle { display: none; }
+    @media (max-width: 640px) {
+      #hudFighters { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; justify-content: flex-start; }
+    }
     .z-50 { z-index: 50; }
     .bg-black\/75 { background-color: rgba(0, 0, 0, 0.75); }
     .bg-slate-950\/90 { background-color: rgba(2, 6, 23, 0.90); }
@@ -655,10 +680,10 @@
 
       <!-- Utility controls -->
       <div class="flex items-center gap-1.5 pointer-events-auto">
-        <button id="btnTouchToggle" type="button" class="glass rounded-xl px-2 py-1.5 text-xs font-bold text-slate-200 hover:border-yellow-400" title="Toggle Touch Controls">📱</button>
-        <button id="btnPause" type="button" class="glass rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-200 hover:border-yellow-400" title="Pause">II</button>
-        <button id="btnMuteHud" type="button" class="glass rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-200 hover:border-yellow-400" title="Mute / Unmute">🔊</button>
-        <button id="btnExitHud" type="button" class="glass rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-200 hover:border-yellow-400">Exit</button>
+        <button id="btnTouchToggle" type="button" class="hud-action-btn" title="Toggle Touch Controls" aria-label="Toggle Touch Controls"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg></button>
+        <button id="btnPause" type="button" class="hud-action-btn" title="Pause" aria-label="Pause"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg></button>
+        <button id="btnMuteHud" type="button" class="hud-action-btn" title="Mute / Unmute" aria-label="Mute or Unmute"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+        <button id="btnExitHud" type="button" class="hud-action-btn" title="Exit to Lobby"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Exit</span></button>
       </div>
     </div>
 
@@ -669,37 +694,19 @@
   </div>
 
   <!-- MOBILE THUMB-ZONE CONTROLS -->
-  <div id="touchControls" class="hidden absolute bottom-2 sm:bottom-4 inset-x-0 z-20 px-2.5 sm:px-6 pointer-events-none" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));">
+  <div id="touchControls" class="hidden absolute inset-x-0 z-20 px-3 sm:px-6 pointer-events-none" style="bottom: max(20px, calc(env(safe-area-inset-bottom) + 14px));">
     <div class="max-w-5xl mx-auto flex items-end justify-between gap-2">
-      <!-- Left thumb: Ergonomic Sliding D-Pad / Analog Stick + Jump & Dash -->
+      <!-- Left thumb: Clean Analog Stick / D-Pad ONLY -->
       <div class="touch-only-pad flex-col items-center gap-1.5 pointer-events-auto">
-        <div class="inline-flex items-center gap-1 hud-chip rounded-full p-0.5 border-slate-700/80">
-          <button type="button" data-touch-mode="dpad" class="touch-mode-btn rounded-full px-2 py-0.5 text-[9px] font-black border transition">✚ D-Pad</button>
-          <button type="button" data-touch-mode="analog" class="touch-mode-btn rounded-full px-2 py-0.5 text-[9px] font-black border transition">🕹 Analog</button>
-        </div>
-        <div class="flex items-center gap-2">
-          <button id="tJump" type="button" class="touch-btn border-yellow-300/60 text-yellow-200" style="width:62px;height:46px;border-radius:16px;" aria-label="Jump">
-            <span class="flex flex-col items-center leading-none gap-0.5">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg>
-              <span class="font-display text-[8px] font-bold tracking-wider opacity-90">JUMP</span>
-            </span>
-          </button>
-          <button id="tDash" type="button" class="touch-btn border-sky-300/60 text-sky-200" style="width:62px;height:46px;border-radius:16px;" aria-label="Dash">
-            <span class="flex flex-col items-center leading-none gap-0.5">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-              <span class="font-display text-[8px] font-bold tracking-wider opacity-90">DASH</span>
-            </span>
-          </button>
-        </div>
         <div id="dpadZone" class="dpad-zone flex items-center gap-1.5">
-          <button id="tLeft" type="button" class="touch-btn" style="width:64px;height:58px;border-radius:18px;" aria-label="Left">
+          <button id="tLeft" type="button" class="touch-btn" style="width:60px;height:58px;border-radius:18px;" aria-label="Left">
             <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
           </button>
-          <button id="tRight" type="button" class="touch-btn" style="width:64px;height:58px;border-radius:18px;" aria-label="Right">
+          <button id="tRight" type="button" class="touch-btn" style="width:60px;height:58px;border-radius:18px;" aria-label="Right">
             <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
           </button>
         </div>
-        <!-- Virtual Floating/Dragging Analog Stick (Option Toggleable with D-Pad!) -->
+        <!-- Virtual Floating/Dragging Analog Stick (Option Toggleable with D-Pad in Lobby/Pause) -->
         <div id="analogZone" class="analog-zone hidden" aria-label="Analog Joystick">
           <svg id="analogArc" class="analog-arc" viewBox="0 0 148 148" fill="none">
             <path d="M 116 32 A 64 64 0 0 1 116 116" stroke="#34d399" stroke-width="6" stroke-linecap="round" />
@@ -708,9 +715,9 @@
         </div>
       </div>
 
-      <!-- Center bottom: Emotes + Desktop Hotkeys -->
+      <!-- Center bottom: Emotes (desktop/tablet) + Desktop Hotkeys -->
       <div class="mx-auto flex flex-col items-center gap-1.5 pointer-events-auto mb-0.5">
-        <div id="emoteStrip" class="flex items-center gap-1">
+        <div id="emoteStrip" class="hidden sm:flex items-center gap-1">
           <button type="button" data-emote="laugh" class="hud-chip rounded-full px-2 py-0.5 text-[10px] font-black text-white hover:border-yellow-400 active:scale-95 transition">😂 Haha</button>
           <button type="button" data-emote="batman" class="hud-chip rounded-full px-2.5 py-0.5 text-[10px] font-black text-yellow-300 border-yellow-400/45 hover:border-yellow-300 active:scale-95 transition">🦇 BATMAN</button>
           <button type="button" data-emote="shock" class="hud-chip rounded-full px-2 py-0.5 text-[10px] font-black text-sky-200 hover:border-sky-400 active:scale-95 transition">😱 Whoa</button>
@@ -732,28 +739,25 @@
         </div>
       </div>
 
-      <!-- Right thumb: Curved natural arcade cluster + Surge Super -->
-      <div class="touch-only-pad relative pointer-events-auto" style="width:170px;height:122px;">
-        <button id="tSurge" type="button" class="hidden touch-btn absolute -top-2 right-0 border-yellow-300 bg-yellow-400/35 text-yellow-200 animate-pulse shadow-[0_0_20px_rgba(250,204,21,0.65)]" style="width:50px;height:50px" aria-label="Bat-Surge">
-          <span class="flex flex-col items-center leading-none">
-            <span class="text-sm">⚡</span>
-            <span class="font-display text-[8px] font-bold tracking-wider">SURGE</span>
-          </span>
+      <!-- Right thumb: Curved 5-button arcade arc (188x168) + contextual Surge -->
+      <div class="touch-only-pad relative pointer-events-auto" style="width:188px;height:168px;">
+        <button id="tSurge" type="button" class="hidden touch-btn absolute border-yellow-300 text-yellow-200 animate-pulse" style="width:48px;height:48px;top:0;right:62px;background:rgba(250,204,21,0.28);border-radius:9999px;" aria-label="Bat-Surge">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z"/></svg>
         </button>
-        <button id="tBatarang" type="button" class="touch-btn absolute top-0 right-14 border-sky-400/75 text-sky-200" style="width:54px;height:54px" aria-label="Batarang">
-          <span class="flex flex-col items-center leading-none gap-0.5">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M2 12c3.5-4.5 7-5 10-1 3-4 6.5-3.5 10 1-3.5-.8-6.2.4-10 3.5-3.8-3.1-6.5-4.3-10-3.5z"/></svg>
-            <span class="font-display text-[8px] font-bold tracking-wider">RANG</span>
-          </span>
+        <button id="tJump" type="button" class="touch-btn absolute border-yellow-300/70 text-yellow-200" style="width:50px;height:50px;top:38px;right:8px;background:rgba(15,23,42,0.78);border-radius:9999px;" aria-label="Jump">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg>
+        </button>
+        <button id="tBatarang" type="button" class="touch-btn absolute border-sky-400/75 text-sky-200" style="width:48px;height:48px;top:40px;left:44px;background:rgba(15,23,42,0.78);border-radius:9999px;" aria-label="Batarang">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M2 12c3.5-4.5 7-5 10-1 3-4 6.5-3.5 10 1-3.5-.8-6.2.4-10 3.5-3.8-3.1-6.5-4.3-10-3.5z"/></svg>
           <span id="cdOverlay" class="hidden absolute inset-0 rounded-full bg-slate-950/88 flex items-center justify-center font-display text-xs font-bold text-sky-300"></span>
         </button>
-        <button id="tParry" type="button" class="touch-btn absolute bottom-1 left-1 border-yellow-400/85 text-yellow-200" style="width:60px;height:60px" aria-label="Parry">
-          <span class="flex flex-col items-center leading-none gap-0.5">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            <span class="font-display text-[8px] font-bold tracking-wider">PARRY</span>
-          </span>
+        <button id="tDash" type="button" class="touch-btn absolute border-sky-300/70 text-sky-200" style="width:48px;height:48px;top:82px;left:6px;background:rgba(15,23,42,0.78);border-radius:9999px;" aria-label="Dash">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
         </button>
-        <button id="tPunch" type="button" class="touch-btn touch-btn-hit absolute bottom-1 right-0 text-white" style="width:74px;height:74px" aria-label="Punch">
+        <button id="tParry" type="button" class="touch-btn absolute border-yellow-400/80 text-yellow-200" style="width:52px;height:52px;bottom:4px;left:50px;background:rgba(15,23,42,0.78);border-radius:9999px;" aria-label="Parry">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </button>
+        <button id="tPunch" type="button" class="touch-btn touch-btn-hit absolute text-white" style="width:68px;height:68px;bottom:4px;right:0;border-radius:9999px;" aria-label="Punch">
           <span class="flex flex-col items-center leading-none gap-0.5">
             <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
             <span class="font-display text-[10px] font-bold tracking-widest">HIT</span>
@@ -822,19 +826,18 @@
         <div class="hud-chip rounded-xl px-2 py-1.5 text-xs font-black text-sky-300 tabular-nums border-sky-400/35">
           🔥 <span id="uiStreak">0</span>
         </div>
-        <button id="btnFullscreen" type="button" class="hud-chip rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-200 hover:border-yellow-400 transition" title="Fullscreen (Best on Chrome Mobile)">⛶</button>
+        <button id="btnFullscreen" type="button" class="hud-chip rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-200 hover:border-yellow-400 transition" title="Fullscreen (Best on Chrome Mobile)" aria-label="Fullscreen"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
         <button id="btnMuteLobby" type="button" class="hud-chip rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-200 hover:border-yellow-400 transition" title="Mute / Unmute">🔊</button>
       </div>
     </div>
 
     <!-- CENTER STAGE: Open Full-Bleed Rooftop Title + Live Equipped Suit Crest -->
     <div class="w-full max-w-2xl mx-auto flex flex-col items-center text-center pointer-events-none my-auto pb-10 sm:pb-14">
-      <div class="inline-flex items-center gap-1.5 rounded-full bg-slate-950/75 border border-yellow-400/40 px-3 py-0.5 text-[10px] font-black uppercase tracking-widest text-yellow-300 shadow-lg mb-1.5 backdrop-blur-sm">
-        <span>🦇</span>
-        <span>11:00 PM Rooftop Ritual</span>
+      <div class="inline-flex items-center gap-1.5 rounded-full bg-slate-950/75 border border-yellow-400/40 px-3 py-0.5 text-[10px] font-black uppercase tracking-widest text-yellow-300 shadow-lg mb-1.5 backdrop-blur-sm pov-accent-text pov-accent-border">
+        <span id="heroRitualLabel">11:00 PM Rooftop Ritual</span>
       </div>
       <h1 class="font-display text-3xl sm:text-5xl font-bold uppercase tracking-wider text-white drop-shadow-[0_4px_22px_rgba(0,0,0,0.9)] leading-none">
-        THE REAL <span class="text-yellow-400">BATMAN</span>
+        THE REAL <span id="heroTitleAccent" class="text-yellow-400">BATMAN</span>
       </h1>
       <div class="mt-2 inline-flex items-center gap-2 rounded-full bg-slate-950/70 border border-slate-700/80 px-3 py-1 backdrop-blur-sm">
         <span id="stageSuitName" class="font-display text-xs font-bold uppercase text-yellow-300">Night Vigilante</span>
@@ -847,7 +850,7 @@
         <button type="button" data-arena="neon_helipad" class="arena-pill rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide transition border border-transparent text-slate-300 hover:text-white">🚁 Helipad</button>
         <button type="button" data-arena="storm_spire" class="arena-pill rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide transition border border-transparent text-slate-300 hover:text-white">⚡ Storm Spire</button>
       </div>
-      <div class="mt-1.5 inline-flex items-center gap-1 hud-chip rounded-full p-1 border-slate-700/80" role="group" aria-label="Mobile Controls">
+      <div class="mt-1.5 inline-flex items-center gap-1 hud-chip rounded-full p-1 border-slate-700/80 pointer-events-auto" role="group" aria-label="Mobile Controls">
         <span class="text-[9px] font-extrabold uppercase text-slate-400 px-1.5">Controls:</span>
         <button type="button" data-touch-mode="dpad" class="touch-mode-btn rounded-full px-2.5 py-0.5 text-[10px] font-black border transition">✚ D-Pad</button>
         <button type="button" data-touch-mode="analog" class="touch-mode-btn rounded-full px-2.5 py-0.5 text-[10px] font-black border transition">🕹 Analog</button>
@@ -897,7 +900,7 @@
           </button>
 
           <button id="btnStartGame" type="button" class="btn-gold rounded-2xl px-6 sm:px-9 py-3.5 sm:py-4 text-base sm:text-xl flex items-center gap-2 shrink-0">
-            <span>⚡</span>
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="#0b1120" stroke="#0b1120" stroke-width="1.5" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z"/></svg>
             <span>FIGHT</span>
           </button>
         </div>
@@ -932,7 +935,7 @@
           <h2 id="sheetTitle" class="font-display text-lg sm:text-xl font-bold uppercase text-yellow-300 leading-none">Suits Locker</h2>
           <p id="sheetSubtitle" class="text-[11px] text-slate-400 mt-0.5">Switch suits live on the rooftop behind you.</p>
         </div>
-        <button id="btnCloseSheet" type="button" class="rounded-xl bg-slate-900 border border-slate-700 px-3 py-1.5 text-xs font-black text-slate-200 hover:border-yellow-400 transition">✕ Close</button>
+        <button id="btnCloseSheet" type="button" class="rounded-xl bg-slate-900 border border-slate-700 px-3 py-1.5 text-xs font-black text-slate-200 hover:border-yellow-400 transition flex items-center gap-1"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>Close</button>
       </div>
 
       <!-- SHEET: SUITS & MODULAR BATMAN BUILDER -->
@@ -1097,7 +1100,7 @@
         </div>
         <div id="storySubtitle" class="text-[11px] text-slate-400">Clear all 5 chapters to unlock Midnight Legend.</div>
       </div>
-      <button id="btnStoryClose" type="button" class="rounded-xl px-2.5 py-1 text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200 hover:border-yellow-400">✕</button>
+      <button id="btnStoryClose" type="button" class="rounded-xl px-2.5 py-1 text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200 hover:border-yellow-400 flex items-center justify-center" aria-label="Close"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
     </div>
     <div id="storyChapterList" class="flex flex-col gap-2 max-h-[60vh] overflow-y-auto pr-1"></div>
   </div>
@@ -2012,12 +2015,32 @@
         : 'name-preset-btn rounded-md px-1.5 py-0.5 text-[10px] font-black border border-slate-700/80 bg-slate-900/85 text-slate-300 hover:border-yellow-400 transition';
     });
   }
+  function isCatwomanPov() {
+    const nm = ((playerNameInput && playerNameInput.value) || profile.name || '').trim().toLowerCase();
+    return nm === 'malak';
+  }
+  let cachedSkyGrad = null;
+  let cachedVigGrad = null;
+  let cachedBodyGrad = null;
+  let farSkylineCanvas = null;
+  let midSkylineCanvas = null;
+  function syncPersonaTheme(rebuild = true) {
+    const cw = isCatwomanPov();
+    document.body.classList.toggle('catwoman-pov', cw);
+    const titleAccent = document.getElementById('heroTitleAccent');
+    const ritualLabel = document.getElementById('heroRitualLabel');
+    if (titleAccent) titleAccent.textContent = cw ? 'CATWOMAN' : 'BATMAN';
+    if (ritualLabel) ritualLabel.textContent = cw ? 'Catwoman · 11:00 PM Ritual' : '11:00 PM Rooftop Ritual';
+    if (rebuild && typeof rebuildArenaVisuals === 'function' && ctx) rebuildArenaVisuals();
+  }
   playerNameInput.value = profile.name;
   syncNamePresetUI();
+  syncPersonaTheme(false);
   playerNameInput.addEventListener('input', () => {
     profile.name = playerNameInput.value.trim().slice(0, 16);
     saveProfile();
     syncNamePresetUI();
+    syncPersonaTheme();
   });
   document.querySelectorAll('#namePresetGroup .name-preset-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -2026,6 +2049,7 @@
       playerNameInput.value = chosen;
       saveProfile();
       syncNamePresetUI();
+      syncPersonaTheme();
     });
   });
   const ARENA_LABELS = { gotham_tower: '🏙 Clocktower', neon_helipad: '🚁 Helipad', storm_spire: '⚡ Storm Spire' };
@@ -2124,7 +2148,9 @@
     if (sName) sName.textContent = eq.name;
     if (sTrait) sTrait.textContent = eq.trait;
     btnMuteLobby.textContent = profile.muted ? '🔇' : '🔊';
-    btnMuteHud.textContent = profile.muted ? '🔇' : '🔊';
+    btnMuteHud.innerHTML = profile.muted
+      ? '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>'
+      : '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
     const hasClaimable = Object.values(profile.missions).some(m => m.progress >= m.goal && !m.claimed);
     missionsDot.classList.toggle('hidden', !hasClaimable);
     renderWantedBoard();
@@ -2329,11 +2355,7 @@
   [modeBossBtn, modeBossMob].forEach(el => el && el.addEventListener('click', () => setMode('boss')));
 
   // --- DPR-capped Resize + Offscreen 2-Layer Parallax Skyline Cache ---
-  let cachedSkyGrad = null;
-  let cachedVigGrad = null;
-  let cachedBodyGrad = null;
-  let farSkylineCanvas = null;
-  let midSkylineCanvas = null;
+  // (cachedSkyGrad, cachedVigGrad, cachedBodyGrad, farSkylineCanvas, midSkylineCanvas hoisted above syncPersonaTheme)
 
   function buildParallaxLayers(arena) {
     const W = WORLD_W + 240;
@@ -2397,10 +2419,11 @@
 
   function rebuildArenaVisuals() {
     const arena = getActiveArena();
+    const cwPov = (typeof isCatwomanPov === 'function') && isCatwomanPov();
     cachedSkyGrad = ctx.createLinearGradient(0, 0, 0, WORLD_H);
-    cachedSkyGrad.addColorStop(0, arena.sky[0]);
-    cachedSkyGrad.addColorStop(0.58, arena.sky[1]);
-    cachedSkyGrad.addColorStop(1, arena.sky[2]);
+    cachedSkyGrad.addColorStop(0, cwPov ? '#090410' : arena.sky[0]);
+    cachedSkyGrad.addColorStop(0.58, cwPov ? '#1a0b22' : arena.sky[1]);
+    cachedSkyGrad.addColorStop(1, cwPov ? '#2d1036' : arena.sky[2]);
     cachedBodyGrad = ctx.createLinearGradient(0, ARENA_Y, 0, WORLD_H);
     cachedBodyGrad.addColorStop(0, arena.roof[0]);
     cachedBodyGrad.addColorStop(1, arena.roof[1]);
@@ -2482,8 +2505,17 @@
   }
 
   function addPopup(x, y, text, color = '#facc15', size = 20) {
-    if (popups.length > 18) popups.shift();
-    popups.push({ x, y, vy: -78, text, color, size, life: 0.72, maxLife: 0.72 });
+    const now = performance.now();
+    // Deduplicate identical text within 120ms near same X/Y
+    if (popups.some(pp => pp.text === text && Math.abs(pp.x - x) < 70 && Math.abs(pp.y - y) < 40 && (now - (pp.t || 0)) < 120)) return;
+    // Stagger Y if overlapping an active popup
+    let py = y;
+    for (let k = 0; k < 3; k++) {
+      if (popups.some(pp => Math.abs(pp.x - x) < 90 && Math.abs(pp.y - py) < 26)) py -= 22;
+      else break;
+    }
+    if (popups.length >= 8) popups.shift();
+    popups.push({ x, y: py, vy: -78, text, color, size, life: 0.72, maxLife: 0.72, t: now });
   }
 
   function spawnBurst(x, y, color, count = 10, speed = 250) {
@@ -2505,12 +2537,13 @@
 
   function createFighter(opts) {
     const c = opts.costume || COSTUMES[0];
+    const isMalak = String(opts.name || '').trim().toLowerCase() === 'malak';
     return {
       id: opts.id,
       name: opts.name,
       isPlayer: !!opts.isPlayer,
       costume: c,
-      accent: c.accent,
+      accent: isMalak ? '#f472b6' : c.accent,
       x: opts.x,
       y: ARENA_Y,
       vx: 0,
@@ -2550,7 +2583,7 @@
       ventCooldown: 0,
       batEars: opts.isPlayer ? ((profile.batStyle && profile.batStyle.ears) || 'classic') : (['classic', 'arkham', 'tactical', 'beyond'][Math.floor(Math.random() * 4)]),
       batEmblem: opts.isPlayer ? ((profile.batStyle && profile.batStyle.emblem) || 'wing') : (['wing', 'oval', 'neon'][Math.floor(Math.random() * 3)]),
-      batTrim: opts.isPlayer ? ((profile.batStyle && profile.batStyle.trim) || '') : '',
+      batTrim: (opts.isPlayer && profile.batStyle && profile.batStyle.trim) ? profile.batStyle.trim : (isMalak ? '#f472b6' : ''),
       aiArchetype: opts.archetype || (opts.name === 'Omar' ? 'skirmisher' : opts.name === 'Youssef' ? 'menace' : opts.name === 'Salma' ? 'wildcard' : 'boss'),
       animPhase: 0,
       wasGrounded: true,
@@ -3140,6 +3173,8 @@
 
     roundStage = stage;
     lastTimerSec = -1;
+    openingGraceTimer = 1.4;
+    initialCrownHolder = null;
     arenaLeft = BASE_ARENA_LEFT;
     arenaRight = BASE_ARENA_RIGHT;
     projectiles = [];
@@ -3231,6 +3266,15 @@
       }
     }
     updateHudPills(true);
+    // P0-2: Immediately reset timer display so old time/0 never flashes during 3-2-1
+    lastTimerSec = Math.ceil(matchTime);
+    hudTimer.textContent = String(lastTimerSec);
+    hudTimer.classList.remove('text-red-400', 'timer-urgent');
+    hudTimer.classList.add('text-yellow-300');
+    if (selectedMode === 'boss') {
+      const startKing = fighters.find(f => f.isBoss);
+      initialCrownHolder = startKing ? startKing.name : null;
+    }
   }
 
   function finishMatch(winner, reason) {
@@ -3366,7 +3410,8 @@
     if (selectedMode === 'boss') {
       if (matchTime <= 0) {
         const king = fighters.find(f => f.isBoss) || fighters[0];
-        finishMatch(king, king.isPlayer ? 'Held the Crown until midnight!' : 'Defended the throne tonight.');
+        const stolen = initialCrownHolder && king.name !== initialCrownHolder;
+        finishMatch(king, king.isPlayer ? 'Held the Crown until midnight!' : (stolen ? 'Stole the throne at the buzzer!' : 'Defended the throne tonight.'));
       }
       return;
     }
@@ -3457,8 +3502,14 @@
     return true;
   }
 
+  let openingGraceTimer = 0;
+  let initialCrownHolder = null;
   function updateAI(f, dt) {
     if (!f.alive || f.stunTimer > 0) return;
+    if (openingGraceTimer > 0) {
+      // Opening 1.4s grace window: ticked ONCE per frame in update(dt)
+      return;
+    }
 
     const arch = f.aiArchetype || 'skirmisher';
     // Boss (and occasionally other rivals) unleashes Bat-Surge when full
@@ -3716,6 +3767,7 @@
     }
 
     matchTime = Math.max(0, matchTime - dt);
+    if (openingGraceTimer > 0) openingGraceTimer = Math.max(0, openingGraceTimer - dt);
     const curSec = Math.ceil(matchTime);
     if (curSec !== lastTimerSec) {
       lastTimerSec = curSec;
@@ -4187,8 +4239,9 @@
     const sigX = WORLD_W * 0.5 + Math.sin(signalAngle) * 145;
     const sigY = 124 + Math.cos(signalAngle * 1.4) * 16;
     ctx.save();
+    const cwPov = isCatwomanPov();
     if (arena.signalType === 'twin') {
-      // Twin cyberpunk searchlights for Neon Helipad
+      // Twin cyberpunk searchlights for Neon Helipad (rose-pink on Catwoman POV)
       const drawSweep = (originX, angleOffset, col) => {
         const tx = originX + Math.sin(signalAngle * 1.15 + angleOffset) * 240;
         ctx.fillStyle = col;
@@ -4200,11 +4253,11 @@
         ctx.closePath();
         ctx.fill();
       };
-      drawSweep(240, 0, 'rgba(56, 189, 248, 0.11)');
-      drawSweep(760, 2.2, 'rgba(232, 121, 249, 0.10)');
+      drawSweep(240, 0, cwPov ? 'rgba(244, 114, 182, 0.16)' : 'rgba(56, 189, 248, 0.11)');
+      drawSweep(760, 2.2, cwPov ? 'rgba(236, 72, 153, 0.13)' : 'rgba(232, 121, 249, 0.10)');
     } else {
-      // Classic sweeping Bat-Signal (golden on Clocktower, electric violet on Storm Spire)
-      ctx.fillStyle = arena.id === 'storm_spire' ? 'rgba(192, 132, 252, 0.14)' : 'rgba(250, 204, 21, 0.16)';
+      // Classic sweeping Bat-Signal / Cat-Signal
+      ctx.fillStyle = cwPov ? 'rgba(244, 114, 182, 0.16)' : (arena.id === 'storm_spire' ? 'rgba(192, 132, 252, 0.14)' : 'rgba(250, 204, 21, 0.16)');
       ctx.beginPath();
       ctx.moveTo(sigX - 58, sigY + 12);
       ctx.lineTo(sigX + 58, sigY + 12);
@@ -4213,24 +4266,31 @@
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = arena.id === 'storm_spire' ? 'rgba(216, 180, 254, 0.78)' : 'rgba(253, 224, 71, 0.85)';
+      ctx.fillStyle = cwPov ? 'rgba(244, 114, 182, 0.85)' : (arena.id === 'storm_spire' ? 'rgba(216, 180, 254, 0.78)' : 'rgba(253, 224, 71, 0.85)');
       ctx.beginPath();
       ctx.ellipse(sigX, sigY, 54, 42, 0, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
-      ctx.moveTo(sigX, sigY - 9);
-      ctx.lineTo(sigX + 5, sigY - 15);
-      ctx.lineTo(sigX + 8, sigY - 6);
-      ctx.quadraticCurveTo(sigX + 26, sigY - 18, sigX + 38, sigY - 2);
-      ctx.quadraticCurveTo(sigX + 22, sigY + 2, sigX + 16, sigY + 14);
-      ctx.quadraticCurveTo(sigX + 8, sigY + 6, sigX, sigY + 18);
-      ctx.quadraticCurveTo(sigX - 8, sigY + 6, sigX - 16, sigY + 14);
-      ctx.quadraticCurveTo(sigX - 22, sigY + 2, sigX - 38, sigY - 2);
-      ctx.quadraticCurveTo(sigX - 26, sigY - 18, sigX - 8, sigY - 6);
-      ctx.lineTo(sigX - 5, sigY - 15);
-      ctx.closePath();
+      if (cwPov) {
+        // Pink Cat-Signal: iconic cat head silhouette with pointed ears
+        ctx.arc(sigX, sigY + 4, 18, 0, Math.PI * 2);
+        ctx.moveTo(sigX - 15, sigY - 5); ctx.lineTo(sigX - 20, sigY - 26); ctx.lineTo(sigX - 3, sigY - 12);
+        ctx.moveTo(sigX + 15, sigY - 5); ctx.lineTo(sigX + 20, sigY - 26); ctx.lineTo(sigX + 3, sigY - 12);
+      } else {
+        ctx.moveTo(sigX, sigY - 9);
+        ctx.lineTo(sigX + 5, sigY - 15);
+        ctx.lineTo(sigX + 8, sigY - 6);
+        ctx.quadraticCurveTo(sigX + 26, sigY - 18, sigX + 38, sigY - 2);
+        ctx.quadraticCurveTo(sigX + 22, sigY + 2, sigX + 16, sigY + 14);
+        ctx.quadraticCurveTo(sigX + 8, sigY + 6, sigX, sigY + 18);
+        ctx.quadraticCurveTo(sigX - 8, sigY + 6, sigX - 16, sigY + 14);
+        ctx.quadraticCurveTo(sigX - 22, sigY + 2, sigX - 38, sigY - 2);
+        ctx.quadraticCurveTo(sigX - 26, sigY - 18, sigX - 8, sigY - 6);
+        ctx.lineTo(sigX - 5, sigY - 15);
+        ctx.closePath();
+      }
       ctx.fill();
     }
     ctx.restore();
@@ -4393,7 +4453,9 @@
     ctx.rotate(lean);
 
     const activeArena = getActiveArena();
-    const effectiveAccent = f.batTrim || (f.isBoss ? '#facc15' : suit.accent);
+    const isCatwoman = String(f.name || '').trim().toLowerCase() === 'malak';
+    const effectiveAccent = f.batTrim || (isCatwoman ? '#f472b6' : (f.isBoss ? '#facc15' : suit.accent));
+    const bodySuitColor = isCatwoman ? '#140c1f' : suit.suit;
     const earsStyle = f.batEars || (sid === 'cyber' ? 'beyond' : sid === 'crimson' ? 'tactical' : 'classic');
     const emblemStyle = f.batEmblem || 'wing';
     // Ground shadow + P1 mirror-match readability ring + wet-rooftop accent reflection
@@ -4417,11 +4479,25 @@
       }
     }
 
-    // --- 1. CHARACTER-SPECIFIC CAPE / CLOAK ---
+    // --- 1. CHARACTER-SPECIFIC CAPE / CLOAK (or Catwoman Animated Whip/Tail) ---
     const capeWave = Math.sin(nowMs * 0.015 + f.x * 0.05) * 6;
     const airFlare = f.grounded ? 0 : Math.max(-15, Math.min(19, -f.vy * 0.034));
     const spdDrag = Math.abs(f.vx) * 0.028 + (f.dashTimer > 0 ? 14 : 0);
 
+    if (isCatwoman) {
+      // Iconic curved whip/tail trailing behind Catwoman
+      ctx.strokeStyle = isFlash ? '#ffffff' : effectiveAccent;
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-7, -20 + idleBob);
+      ctx.bezierCurveTo(-22 - spdDrag * 0.6, -14 + capeWave * 0.8 + airFlare * 0.4, -30 - spdDrag, -28 + capeWave * 1.1 + airFlare * 0.6, -34 - spdDrag * 1.1, -18 + capeWave * 0.5 + airFlare * 0.8);
+      ctx.stroke();
+      ctx.fillStyle = isFlash ? '#ffffff' : '#fbcfe8';
+      ctx.beginPath();
+      ctx.arc(-34 - spdDrag * 1.1, -18 + capeWave * 0.5 + airFlare * 0.8, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
     ctx.fillStyle = isFlash ? '#ffffff' : suit.cape;
     ctx.beginPath();
     if (sid === 'cyber') {
@@ -4486,6 +4562,7 @@
       ctx.quadraticCurveTo(-18 - spdDrag * 0.7, -26 + airFlare * 0.5, -30 - spdDrag, -7 + capeWave + airFlare);
       ctx.stroke();
     }
+    }
 
     // --- 2. FLUID ARTICULATED LEGS & ARMORED BOOTS ---
     const stride = isMoving ? Math.sin(runPhase) * 10.5 * speedRatio : 0;
@@ -4534,7 +4611,7 @@
     // --- 4. SCULPTED V-TAPER HEROIC TORSO & CHARACTER ARMOR ---
     const shoulderW = sid === 'crimson' ? 15.5 : sid === 'champion' ? 14 : 13;
     const waistW = sid === 'crimson' ? 11.5 : 9.5;
-    ctx.fillStyle = isFlash ? '#ffffff' : suit.suit;
+    ctx.fillStyle = isFlash ? '#ffffff' : bodySuitColor;
     ctx.beginPath();
     ctx.moveTo(-shoulderW, -44 + idleBob);
     ctx.lineTo(shoulderW, -44 + idleBob);
@@ -4658,10 +4735,39 @@
 
     // --- 6. DISTINCT CHARACTER HEAD, COWL, HORNS/FINS & EYES ---
     const headY = -52 + idleBob;
-    ctx.fillStyle = isFlash ? '#ffffff' : (sid === 'crimson' ? '#1c1917' : sid === 'cyber' ? '#0f172a' : '#111827');
+    ctx.fillStyle = isFlash ? '#ffffff' : (isCatwoman ? '#140c1f' : (sid === 'crimson' ? '#1c1917' : sid === 'cyber' ? '#0f172a' : '#111827'));
     ctx.beginPath();
     ctx.arc(0, headY, 11.2, 0, Math.PI * 2);
     ctx.fill();
+
+    if (isCatwoman) {
+      // Pointed triangular cat ears + pink inner triangles
+      ctx.fillStyle = isFlash ? '#ffffff' : '#140c1f';
+      ctx.beginPath();
+      ctx.moveTo(-9, headY - 6); ctx.lineTo(-11, headY - 21); ctx.lineTo(-2, headY - 10);
+      ctx.moveTo(2, headY - 10); ctx.lineTo(10, headY - 21); ctx.lineTo(9, headY - 6);
+      ctx.fill();
+      if (!isFlash) {
+        ctx.fillStyle = '#f472b6';
+        ctx.beginPath();
+        ctx.moveTo(-7.5, headY - 8.5); ctx.lineTo(-9, headY - 17); ctx.lineTo(-4, headY - 10.5);
+        ctx.moveTo(4, headY - 10.5); ctx.lineTo(8.5, headY - 17); ctx.lineTo(7.5, headY - 8.5);
+        ctx.fill();
+        // Iconic oval reflective rose-pink Catwoman goggles on forehead
+        ctx.fillStyle = '#090410';
+        ctx.fillRect(-10, headY - 9, 20, 3.2);
+        ctx.fillStyle = '#f472b6';
+        ctx.beginPath();
+        ctx.ellipse(2, headY - 7.5, 4.4, 3.1, 0, 0, Math.PI * 2);
+        ctx.ellipse(8.2, headY - 7.5, 3.2, 2.7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fbcfe8';
+        ctx.beginPath();
+        ctx.ellipse(1.2, headY - 8.4, 1.8, 1.1, -0.3, 0, Math.PI * 2);
+        ctx.ellipse(7.7, headY - 8.4, 1.3, 0.9, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
 
     // Sculpted lower jawline for Vigilante & Crimson Brawler (comic mask realism!)
     if (!isFlash && (sid === 'vigilante' || sid === 'crimson')) {
@@ -4959,10 +5065,10 @@
         speechTimer: 0,
         speechText: ''
       };
-      // Subtle spotlight halo under hero on the rooftop
+      // Subtle spotlight halo under hero on the rooftop (pink for Catwoman POV)
       ctx.save();
       const spot = ctx.createRadialGradient(lobbyHero.x, ARENA_Y, 8, lobbyHero.x, ARENA_Y, 96);
-      spot.addColorStop(0, eq.accent + '44');
+      spot.addColorStop(0, isCatwomanPov() ? '#f472b655' : (eq.accent + '44'));
       spot.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = spot;
       ctx.beginPath();
