@@ -2018,18 +2018,23 @@
     const nm = ((playerNameInput && playerNameInput.value) || profile.name || '').trim().toLowerCase();
     return nm === 'malak';
   }
-  function syncPersonaTheme() {
+  let cachedSkyGrad = null;
+  let cachedVigGrad = null;
+  let cachedBodyGrad = null;
+  let farSkylineCanvas = null;
+  let midSkylineCanvas = null;
+  function syncPersonaTheme(rebuild = true) {
     const bw = isBatwomanPov();
     document.body.classList.toggle('batwoman-pov', bw);
     const titleAccent = document.getElementById('heroTitleAccent');
     const ritualLabel = document.getElementById('heroRitualLabel');
     if (titleAccent) titleAccent.textContent = bw ? 'BATWOMAN' : 'BATMAN';
     if (ritualLabel) ritualLabel.textContent = bw ? 'Batwoman · 11:00 PM Ritual' : '11:00 PM Rooftop Ritual';
-    if (typeof rebuildArenaVisuals === 'function' && ctx) rebuildArenaVisuals();
+    if (rebuild && typeof rebuildArenaVisuals === 'function' && ctx) rebuildArenaVisuals();
   }
   playerNameInput.value = profile.name;
   syncNamePresetUI();
-  syncPersonaTheme();
+  syncPersonaTheme(false);
   playerNameInput.addEventListener('input', () => {
     profile.name = playerNameInput.value.trim().slice(0, 16);
     saveProfile();
@@ -2347,11 +2352,7 @@
   [modeBossBtn, modeBossMob].forEach(el => el && el.addEventListener('click', () => setMode('boss')));
 
   // --- DPR-capped Resize + Offscreen 2-Layer Parallax Skyline Cache ---
-  let cachedSkyGrad = null;
-  let cachedVigGrad = null;
-  let cachedBodyGrad = null;
-  let farSkylineCanvas = null;
-  let midSkylineCanvas = null;
+  // (cachedSkyGrad, cachedVigGrad, cachedBodyGrad, farSkylineCanvas, midSkylineCanvas hoisted above syncPersonaTheme)
 
   function buildParallaxLayers(arena) {
     const W = WORLD_W + 240;
