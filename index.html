@@ -504,6 +504,13 @@
       align-items: center;
       justify-content: center;
     }
+    .analog-zone::before {
+      content: '';
+      position: absolute;
+      inset: -24px;
+      border-radius: 9999px;
+    }
+    .touch-btn.on-cd { opacity: 0.48; filter: saturate(0.45); }
     .analog-zone.hidden, .dpad-zone.hidden { display: none !important; }
     .analog-arc {
       position: absolute;
@@ -707,13 +714,15 @@
         <div class="hidden md:flex items-center gap-2 hud-chip rounded-full px-3.5 py-1 text-[10px] text-slate-300">
         <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-yellow-300 font-display text-[10px]">A/D</kbd> Move</span>
         <span class="text-slate-600">·</span>
-        <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-yellow-300 font-display text-[10px]">W/↑</kbd> Jump</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-yellow-300 font-display text-[10px]">W/↑/Space</kbd> Jump</span>
         <span class="text-slate-600">·</span>
-        <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-yellow-300 font-display text-[10px]">Space</kbd> Hit</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-yellow-300 font-display text-[10px]">Shift/V</kbd> Dash</span>
         <span class="text-slate-600">·</span>
-        <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-yellow-300 font-display text-[10px]">Shift/K</kbd> Parry</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-yellow-300 font-display text-[10px]">J/Z/Enter</kbd> Hit</span>
         <span class="text-slate-600">·</span>
-        <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-yellow-300 font-display text-[10px]">E</kbd> Batarang</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-yellow-300 font-display text-[10px]">K/X</kbd> Parry</span>
+        <span class="text-slate-600">·</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-yellow-300 font-display text-[10px]">E/L/C</kbd> Batarang</span>
         <span class="text-slate-600">·</span>
         <span><kbd class="px-1.5 py-0.5 rounded bg-yellow-400/20 border border-yellow-400/60 text-yellow-300 font-display text-[10px]">Q</kbd> Surge</span>
         </div>
@@ -2376,6 +2385,8 @@
     analogAxisX = 0;
     const knob = document.getElementById('analogKnob');
     if (knob) knob.style.transform = 'translate(0px, 0px)';
+    const arc = document.getElementById('analogArc');
+    if (arc) arc.style.opacity = '0';
     Object.keys(inputBuffer).forEach(k => inputBuffer[k] = 0);
     document.querySelectorAll('.touch-btn.pressed').forEach(el => el.classList.remove('pressed'));
   }
@@ -2519,11 +2530,11 @@
     }
     if ((code === 'ArrowLeft' || code === 'KeyA') && !e.repeat) { keys.left = true; noteDirTap(-1); }
     if ((code === 'ArrowRight' || code === 'KeyD') && !e.repeat) { keys.right = true; noteDirTap(1); }
-    if ((code === 'ArrowUp' || code === 'KeyW') && !e.repeat) queueInput('jump');
+    if ((code === 'ArrowUp' || code === 'KeyW' || code === 'Space') && !e.repeat) queueInput('jump');
     if (code === 'ArrowDown' || code === 'KeyS') keys.down = true;
-    if (code === 'KeyV' && !e.repeat) queueInput('dash');
-    if ((code === 'KeyJ' || code === 'KeyZ' || code === 'Space') && !e.repeat) queueInput('punch');
-    if ((code === 'KeyK' || code === 'KeyX' || code === 'ShiftLeft' || code === 'ShiftRight') && !e.repeat) queueInput('parry');
+    if ((code === 'KeyV' || code === 'ShiftLeft' || code === 'ShiftRight') && !e.repeat) queueInput('dash');
+    if ((code === 'KeyJ' || code === 'KeyZ' || code === 'Enter') && !e.repeat) queueInput('punch');
+    if ((code === 'KeyK' || code === 'KeyX') && !e.repeat) queueInput('parry');
     if ((code === 'KeyE' || code === 'KeyL' || code === 'KeyC') && !e.repeat) queueInput('batarang');
     if (code === 'KeyQ' && !e.repeat) queueInput('surge');
   });
@@ -2546,7 +2557,7 @@
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
     if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
     if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = false;
-    if (e.code === 'ArrowUp' || e.code === 'KeyW') releaseJumpCut();
+    if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') releaseJumpCut();
   });
 
   function bindTapButton(id, action) {
@@ -2979,7 +2990,8 @@
   function handleRingOut(victim) {
     sfxKO();
     sfxCrowdRoar();
-    haptic([35, 25, 45]);
+    haptic([18, 28, 36]);
+    hitstop = Math.max(hitstop, 0.10);
     shakeMag = 14;
     const bx = Math.max(30, Math.min(WORLD_W - 30, victim.x));
     ringBeams.push({ x: bx, color: victim.accent, life: 0.55, maxLife: 0.55 });
@@ -3891,9 +3903,9 @@
       const tSurgeBtn = document.getElementById('tSurge');
       if (tSurgeBtn) tSurgeBtn.classList.toggle('hidden', p.surge < 100);
       const tDashBtn = document.getElementById('tDash');
-      if (tDashBtn) tDashBtn.style.opacity = p.dashCooldown > 0 ? '0.45' : '1';
+      if (tDashBtn) tDashBtn.classList.toggle('on-cd', p.dashCooldown > 0.05);
       const tParryBtn = document.getElementById('tParry');
-      if (tParryBtn) tParryBtn.style.opacity = p.parryCooldown > 0 ? '0.48' : '1';
+      if (tParryBtn) tParryBtn.classList.toggle('on-cd', p.parryCooldown > 0.05);
     }
 
     for (let i = projectiles.length - 1; i >= 0; i--) {
@@ -4977,7 +4989,7 @@
 
   // Module 1: Clean internal diagnostics handle (read-only telemetry for QA & future Module 6 netcode)
   window.__BATMAN_ENGINE__ = {
-    version: 'M5.5-FluidMotionRealNames',
+    version: 'M5.8-ProFeelPCMobile',
     fixedDt: FIXED_DT,
     getState: () => ({
       gameState,
