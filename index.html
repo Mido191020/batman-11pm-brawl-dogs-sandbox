@@ -620,6 +620,16 @@
     @media (max-width: 640px) and (orientation: portrait) {
       #rotateHint { display: inline-flex; }
     }
+    .z-50 { z-index: 50; }
+    .bg-black\/75 { background-color: rgba(0, 0, 0, 0.75); }
+    .bg-slate-950\/90 { background-color: rgba(2, 6, 23, 0.90); }
+    .bg-red-600\/90 { background-color: rgba(220, 38, 38, 0.90); }
+    .max-h-\[60vh\] { max-height: 60vh; }
+    .shadow-\[0_0_50px_rgba\(250\,204\,21\,0\.28\)\] { box-shadow: 0 0 50px rgba(250, 204, 21, 0.28); }
+    .opacity-50 { opacity: 0.5; }
+    .cursor-pointer { cursor: pointer; }
+    .select-none { user-select: none; -webkit-user-select: none; }
+    .pr-1 { padding-right: 0.25rem; }
   </style>
 </head>
 <body>
@@ -3315,6 +3325,12 @@
     document.getElementById('endBadge').textContent = wasStory
       ? (clearedCh === 5 && winner.isPlayer ? '👑 Midnight Legend · Story Cleared!' : `Story Chapter ${clearedCh}`)
       : (selectedMode === 'boss' ? '1 vs All · Crown Steal' : '11 PM Rooftop Final');
+    if (wasStory && storyPrevArena !== null) {
+      profile.arena = storyPrevArena;
+      storyPrevArena = null;
+      rebuildArenaVisuals();
+      saveProfile();
+    }
     storyActive = false;
     storyBossPhase2 = false;
     document.getElementById('endWinnerName').textContent = winner.name;
@@ -3375,7 +3391,7 @@
         winner = sorted[0] || fighters[0];
       }
 
-      if (roundStage === 1) {
+      if (roundStage === 1 && !storyActive) {
         if (winner.isPlayer) {
           gameState = 'transition';
           resetInputs();
@@ -5149,6 +5165,13 @@
 
   function goToLobby() {
     gameState = 'lobby';
+    if (storyClashTimer) { clearTimeout(storyClashTimer); storyClashTimer = null; }
+    if (storyPrevArena !== null) {
+      profile.arena = storyPrevArena;
+      storyPrevArena = null;
+      rebuildArenaVisuals();
+      saveProfile();
+    }
     storyActive = false;
     storyBossPhase2 = false;
     const sm = document.getElementById('storyModal');
@@ -5191,6 +5214,7 @@
   let storyActive = false;
   let storyCurrentChapter = 1;
   let storyBossPhase2 = false;
+  let storyPrevArena = null;
   const storyLostLast = {};
   let storyClashTimer = null;
 
@@ -5232,6 +5256,7 @@
     storyActive = true;
     storyCurrentChapter = ch;
     storyBossPhase2 = false;
+    if (storyPrevArena === null) storyPrevArena = profile.arena;
     profile.arena = cfg.arena;
     rebuildArenaVisuals();
     const pName = (playerNameInput.value || '').trim().slice(0, 16) || profile.name || 'Vigilante';
