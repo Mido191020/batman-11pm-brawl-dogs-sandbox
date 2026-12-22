@@ -489,8 +489,8 @@
     }
     .analog-zone {
       position: relative;
-      width: 140px;
-      height: 140px;
+      width: 124px;
+      height: 124px;
       border-radius: 9999px;
       background: radial-gradient(circle, rgba(2, 6, 23, 0.38) 0%, rgba(2, 6, 23, 0.26) 62%, rgba(2, 6, 23, 0.04) 100%);
       border: 1.5px solid rgba(255, 255, 255, 0.16);
@@ -520,8 +520,8 @@
     }
     .analog-knob {
       position: relative;
-      width: 68px;
-      height: 68px;
+      width: 60px;
+      height: 60px;
       border-radius: 9999px;
       background: radial-gradient(circle at 38% 32%, #f8fafc 0%, #e2e8f0 56%, #cbd5e1 85%, #94a3b8 100%);
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.62), inset 0 2px 5px rgba(255, 255, 255, 0.95), inset 0 -5px 10px rgba(15, 23, 42, 0.22);
@@ -642,6 +642,9 @@
     }
     .hud-action-btn:hover { border-color: #facc15; color: #f8fafc; }
     body.desktop-mode #btnTouchToggle { display: none; }
+    @media (max-width: 640px) {
+      #hudFighters { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; justify-content: flex-start; }
+    }
     .z-50 { z-index: 50; }
     .bg-black\/75 { background-color: rgba(0, 0, 0, 0.75); }
     .bg-slate-950\/90 { background-color: rgba(2, 6, 23, 0.90); }
@@ -691,37 +694,19 @@
   </div>
 
   <!-- MOBILE THUMB-ZONE CONTROLS -->
-  <div id="touchControls" class="hidden absolute bottom-2 sm:bottom-4 inset-x-0 z-20 px-2.5 sm:px-6 pointer-events-none" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));">
+  <div id="touchControls" class="hidden absolute inset-x-0 z-20 px-3 sm:px-6 pointer-events-none" style="bottom: max(20px, calc(env(safe-area-inset-bottom) + 14px));">
     <div class="max-w-5xl mx-auto flex items-end justify-between gap-2">
-      <!-- Left thumb: Ergonomic Sliding D-Pad / Analog Stick + Jump & Dash -->
+      <!-- Left thumb: Clean Analog Stick / D-Pad ONLY -->
       <div class="touch-only-pad flex-col items-center gap-1.5 pointer-events-auto">
-        <div class="inline-flex items-center gap-1 hud-chip rounded-full p-0.5 border-slate-700/80">
-          <button type="button" data-touch-mode="dpad" class="touch-mode-btn rounded-full px-2 py-0.5 text-[9px] font-black border transition">✚ D-Pad</button>
-          <button type="button" data-touch-mode="analog" class="touch-mode-btn rounded-full px-2 py-0.5 text-[9px] font-black border transition">🕹 Analog</button>
-        </div>
-        <div class="flex items-center gap-2">
-          <button id="tJump" type="button" class="touch-btn border-yellow-300/60 text-yellow-200" style="width:62px;height:46px;border-radius:16px;" aria-label="Jump">
-            <span class="flex flex-col items-center leading-none gap-0.5">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg>
-              <span class="font-display text-[8px] font-bold tracking-wider opacity-90">JUMP</span>
-            </span>
-          </button>
-          <button id="tDash" type="button" class="touch-btn border-sky-300/60 text-sky-200" style="width:62px;height:46px;border-radius:16px;" aria-label="Dash">
-            <span class="flex flex-col items-center leading-none gap-0.5">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-              <span class="font-display text-[8px] font-bold tracking-wider opacity-90">DASH</span>
-            </span>
-          </button>
-        </div>
         <div id="dpadZone" class="dpad-zone flex items-center gap-1.5">
-          <button id="tLeft" type="button" class="touch-btn" style="width:64px;height:58px;border-radius:18px;" aria-label="Left">
+          <button id="tLeft" type="button" class="touch-btn" style="width:60px;height:58px;border-radius:18px;" aria-label="Left">
             <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
           </button>
-          <button id="tRight" type="button" class="touch-btn" style="width:64px;height:58px;border-radius:18px;" aria-label="Right">
+          <button id="tRight" type="button" class="touch-btn" style="width:60px;height:58px;border-radius:18px;" aria-label="Right">
             <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
           </button>
         </div>
-        <!-- Virtual Floating/Dragging Analog Stick (Option Toggleable with D-Pad!) -->
+        <!-- Virtual Floating/Dragging Analog Stick (Option Toggleable with D-Pad in Lobby/Pause) -->
         <div id="analogZone" class="analog-zone hidden" aria-label="Analog Joystick">
           <svg id="analogArc" class="analog-arc" viewBox="0 0 148 148" fill="none">
             <path d="M 116 32 A 64 64 0 0 1 116 116" stroke="#34d399" stroke-width="6" stroke-linecap="round" />
@@ -730,9 +715,9 @@
         </div>
       </div>
 
-      <!-- Center bottom: Emotes + Desktop Hotkeys -->
+      <!-- Center bottom: Emotes (desktop/tablet) + Desktop Hotkeys -->
       <div class="mx-auto flex flex-col items-center gap-1.5 pointer-events-auto mb-0.5">
-        <div id="emoteStrip" class="flex items-center gap-1">
+        <div id="emoteStrip" class="hidden sm:flex items-center gap-1">
           <button type="button" data-emote="laugh" class="hud-chip rounded-full px-2 py-0.5 text-[10px] font-black text-white hover:border-yellow-400 active:scale-95 transition">😂 Haha</button>
           <button type="button" data-emote="batman" class="hud-chip rounded-full px-2.5 py-0.5 text-[10px] font-black text-yellow-300 border-yellow-400/45 hover:border-yellow-300 active:scale-95 transition">🦇 BATMAN</button>
           <button type="button" data-emote="shock" class="hud-chip rounded-full px-2 py-0.5 text-[10px] font-black text-sky-200 hover:border-sky-400 active:scale-95 transition">😱 Whoa</button>
@@ -754,28 +739,25 @@
         </div>
       </div>
 
-      <!-- Right thumb: Curved natural arcade cluster + Surge Super -->
-      <div class="touch-only-pad relative pointer-events-auto" style="width:170px;height:122px;">
-        <button id="tSurge" type="button" class="hidden touch-btn absolute -top-2 right-0 border-yellow-300 bg-yellow-400/35 text-yellow-200 animate-pulse shadow-[0_0_20px_rgba(250,204,21,0.65)]" style="width:50px;height:50px" aria-label="Bat-Surge">
-          <span class="flex flex-col items-center leading-none">
-            <span class="text-sm">⚡</span>
-            <span class="font-display text-[8px] font-bold tracking-wider">SURGE</span>
-          </span>
+      <!-- Right thumb: Curved 5-button arcade arc (188x168) + contextual Surge -->
+      <div class="touch-only-pad relative pointer-events-auto" style="width:188px;height:168px;">
+        <button id="tSurge" type="button" class="hidden touch-btn absolute border-yellow-300 text-yellow-200 animate-pulse" style="width:48px;height:48px;top:0;right:62px;background:rgba(250,204,21,0.28);border-radius:9999px;" aria-label="Bat-Surge">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z"/></svg>
         </button>
-        <button id="tBatarang" type="button" class="touch-btn absolute top-0 right-14 border-sky-400/75 text-sky-200" style="width:54px;height:54px" aria-label="Batarang">
-          <span class="flex flex-col items-center leading-none gap-0.5">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M2 12c3.5-4.5 7-5 10-1 3-4 6.5-3.5 10 1-3.5-.8-6.2.4-10 3.5-3.8-3.1-6.5-4.3-10-3.5z"/></svg>
-            <span class="font-display text-[8px] font-bold tracking-wider">RANG</span>
-          </span>
+        <button id="tJump" type="button" class="touch-btn absolute border-yellow-300/70 text-yellow-200" style="width:50px;height:50px;top:38px;right:8px;background:rgba(15,23,42,0.78);border-radius:9999px;" aria-label="Jump">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg>
+        </button>
+        <button id="tBatarang" type="button" class="touch-btn absolute border-sky-400/75 text-sky-200" style="width:48px;height:48px;top:40px;left:44px;background:rgba(15,23,42,0.78);border-radius:9999px;" aria-label="Batarang">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M2 12c3.5-4.5 7-5 10-1 3-4 6.5-3.5 10 1-3.5-.8-6.2.4-10 3.5-3.8-3.1-6.5-4.3-10-3.5z"/></svg>
           <span id="cdOverlay" class="hidden absolute inset-0 rounded-full bg-slate-950/88 flex items-center justify-center font-display text-xs font-bold text-sky-300"></span>
         </button>
-        <button id="tParry" type="button" class="touch-btn absolute bottom-1 left-1 border-yellow-400/85 text-yellow-200" style="width:60px;height:60px" aria-label="Parry">
-          <span class="flex flex-col items-center leading-none gap-0.5">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            <span class="font-display text-[8px] font-bold tracking-wider">PARRY</span>
-          </span>
+        <button id="tDash" type="button" class="touch-btn absolute border-sky-300/70 text-sky-200" style="width:48px;height:48px;top:82px;left:6px;background:rgba(15,23,42,0.78);border-radius:9999px;" aria-label="Dash">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
         </button>
-        <button id="tPunch" type="button" class="touch-btn touch-btn-hit absolute bottom-1 right-0 text-white" style="width:74px;height:74px" aria-label="Punch">
+        <button id="tParry" type="button" class="touch-btn absolute border-yellow-400/80 text-yellow-200" style="width:52px;height:52px;bottom:4px;left:50px;background:rgba(15,23,42,0.78);border-radius:9999px;" aria-label="Parry">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </button>
+        <button id="tPunch" type="button" class="touch-btn touch-btn-hit absolute text-white" style="width:68px;height:68px;bottom:4px;right:0;border-radius:9999px;" aria-label="Punch">
           <span class="flex flex-col items-center leading-none gap-0.5">
             <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
             <span class="font-display text-[10px] font-bold tracking-widest">HIT</span>
