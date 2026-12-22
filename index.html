@@ -13,6 +13,15 @@
 .fixed{position:fixed}
 .bg-slate-950\/92{background-color:rgba(2,6,23,.92)}
 .px-4{padding-left:1rem;padding-right:1rem}
+.rounded-3xl{border-radius:1.5rem}
+.shadow-2xl{box-shadow:0 25px 50px -12px rgba(0,0,0,.55)}
+.p-6{padding:1.5rem}
+.gap-4{gap:1rem}
+.from-slate-900{--tw-gradient-from:#0f172a}
+.via-slate-950{--tw-gradient-via:#020617}
+.to-slate-900{--tw-gradient-to:#0f172a}
+.bg-gradient-to-br{background-image:linear-gradient(to bottom right,var(--tw-gradient-from,#0f172a),var(--tw-gradient-via,#020617),var(--tw-gradient-to,#0f172a))}
+.shadow-\[0_0_50px_rgba\(250\,204\,21\,0\.28\)\]{box-shadow:0 0 50px rgba(250,204,21,.28)}
     /* Offline Zero-CDN Preflight & Compiled Utility Engine (Module 5) */
     *, ::before, ::after { border-width: 0; border-style: solid; border-color: #334155; }
     h1, h2, h3, p { margin: 0; }
@@ -843,7 +852,7 @@
     </div>
 
     <!-- CENTER STAGE: Open Full-Bleed Rooftop Title + Live Equipped Suit Crest -->
-    <div class="w-full max-w-2xl mx-auto flex flex-col items-center text-center pointer-events-none my-auto pb-10 sm:pb-14">
+    <div class="w-full max-w-2xl mx-auto flex flex-col items-center text-center pointer-events-none my-auto pb-10 sm:pb-14" style="transform: translateY(-16px);">
       <div class="inline-flex items-center gap-1.5 rounded-full bg-slate-950/75 border border-yellow-400/40 px-3 py-0.5 text-[10px] font-black uppercase tracking-widest text-yellow-300 shadow-lg mb-1.5 backdrop-blur-sm pov-accent-text pov-accent-border">
         <span id="heroRitualLabel">11:00 PM Rooftop Ritual</span>
       </div>
@@ -1399,6 +1408,9 @@
   profile.unlocked = Array.from(new Set([...(Array.isArray(profile.unlocked) ? profile.unlocked : []), ...ALL_SUIT_IDS]));
   if (profile.equipped === 'champion') profile.equipped = 'dark89';
   if (!COSTUMES.some(c => c.id === profile.equipped)) profile.equipped = 'vigilante';
+  if ((profile.name || '').trim().toLowerCase() === 'malak' && profile.equipped === 'vigilante' && !profile.suitPicked) {
+    profile.equipped = 'catwoman';
+  }
   if (!Array.isArray(profile.leaderboard)) profile.leaderboard = [];
   if (!profile.rivalry || typeof profile.rivalry !== 'object') profile.rivalry = {};
   if (!profile.arenaWins || typeof profile.arenaWins !== 'object') profile.arenaWins = { gotham_tower: 0, neon_helipad: 0, storm_spire: 0 };
@@ -2130,6 +2142,9 @@
     }
     const rDot = document.getElementById('rivalsDot');
     if (rDot) rDot.classList.toggle('hidden', nemeses === 0);
+    if (typeof panelRivals !== 'undefined' && panelRivals && !panelRivals.classList.contains('hidden') && typeof sheetTitle !== 'undefined' && sheetTitle) {
+      sheetTitle.textContent = `🎯 Tonight's Wanted · ${visibleRivals.length} Pretenders`;
+    }
   }
 
   // --- Input Buffer ---
@@ -2371,11 +2386,13 @@
         if (!c) return;
         if (profile.unlocked.includes(c.id)) {
           profile.equipped = c.id;
+          profile.suitPicked = true;
           sfxParry();
         } else if (profile.coins >= c.cost || (c.crownsReq > 0 && profile.crowns >= c.crownsReq)) {
           if (profile.coins >= c.cost) profile.coins -= c.cost;
           profile.unlocked.push(c.id);
           profile.equipped = c.id;
+          profile.suitPicked = true;
           sfxUnlock();
         } else {
           return;
@@ -2473,7 +2490,9 @@
     } else if (name === 'rivals') {
       dockRivals.classList.add('active');
       panelRivals.classList.remove('hidden');
-      sheetTitle.textContent = "🎯 Tonight's Wanted · 4 Pretenders";
+      const activeLower = (profile.name || '').trim().toLowerCase();
+      const rivalCount = BOT_POOL.filter(b => b.name.toLowerCase() !== activeLower).length;
+      sheetTitle.textContent = `🎯 Tonight's Wanted · ${rivalCount} Pretenders`;
       sheetSubtitle.textContent = 'Every rival remembers your last fight.';
     } else if (name === 'missions') {
       dockMissions.classList.add('active');
@@ -2653,7 +2672,7 @@
   });
 
   function pauseGame() {
-    if (gameState !== 'playing') return;
+    if (gameState !== 'playing' || onlineMode) return;
     gameState = 'paused';
     shakeMag = 0;
     resetInputs();
@@ -3467,24 +3486,17 @@
     hudTop.classList.add('hidden');
     touchControls.classList.add('hidden');
 
-    // Update persistent head-to-head rivalry & check Revenge bonus
+    // Update persistent head-to-head rivalry & check Revenge bonus (offline matches only)
     let revengeBonus = 0;
-    if (!winner.isPlayer) {
-      const r = getRivalry(winner.name);
-      r.l++;
-      r.last = 'bot';
-    } else {
-      const mainRival = roundStage === 2
-        ? BOT_POOL[3].name
-        : (selectedMode === 'boss' ? BOT_POOL[0].name : null);
-      if (mainRival) {
-        const r = getRivalry(mainRival);
-        if (r.last === 'bot') revengeBonus += 15;
-        r.w++;
-        r.last = 'player';
+    if (!onlineMode) {
+      if (!winner.isPlayer) {
+        const r = getRivalry(winner.name);
+        r.l++;
+        r.last = 'bot';
       } else {
-        for (const b of BOT_POOL.slice(0, 3)) {
-          const r = getRivalry(b.name);
+        const matchRivals = fighters.filter(f => !f.isPlayer);
+        for (const rival of matchRivals) {
+          const r = getRivalry(rival.name);
           if (r.last === 'bot') revengeBonus = 15;
           r.w++;
           r.last = 'player';
@@ -3495,6 +3507,8 @@
     // Reward economy
     const wasStory = storyActive;
     const clearedCh = storyCurrentChapter;
+    lastWasStory = wasStory;
+    lastStoryChapter = clearedCh;
     if (wasStory) {
       if (winner.isPlayer) {
         storyLostLast[clearedCh] = false;
@@ -3637,15 +3651,16 @@
           hudTop.classList.add('hidden');
           touchControls.classList.add('hidden');
           sfxCrown();
-          // Record Semi-Final wins against the 3 pretenders
-          for (const b of BOT_POOL.slice(0, 3)) {
+          // Record Semi-Final wins against the actual semi-final rivals
+          const roster = getMatchRoster(profile.name);
+          for (const b of roster.semi) {
             const r = getRivalry(b.name);
             r.w++;
             r.last = 'player';
           }
           saveProfile();
           const eq = getEquippedCostume();
-          const bossMeta = BOT_POOL[3];
+          const bossMeta = roster.boss;
           const br = getRivalry(bossMeta.name);
           const stakeEl = document.getElementById('transStakeBadge');
           document.getElementById('transPlayerImg').src = eq.img;
@@ -3670,6 +3685,11 @@
           finishMatch(winner, 'Knocked you out in the Semi-Final.');
         }
       } else {
+        if (storyActive && storyCurrentChapter === 3 && winner.isPlayer && playerStats.kos < 2) {
+          const fallbackRival = fighters.find(f => !f.isPlayer) || winner;
+          finishMatch(fallbackRival, 'Need 2 Ring-Outs to clear Ch.3 — try again!');
+          return;
+        }
         const line = winner.isPlayer
           ? (playerStats.parries >= 2 ? 'Real Batman — sealed it with Counters!' : 'Real Batman — ruled the rooftop!')
           : 'Took the Crown tonight. Rematch?';
@@ -3982,6 +4002,8 @@
       if (bannerTimer <= 0) eventBannerText.classList.add('hidden');
     }
 
+    const isOnlineGuest = onlineMode && onlineRole === 'guest';
+    if (!isOnlineGuest) {
     for (const f of fighters) {
       if (!f.alive) {
         if (f.respawnTimer > 0) {
@@ -4055,14 +4077,17 @@
         if (onlineMode && onlineRole === 'host' && f.id === 'p2' && !onlineGuestDisconnected) {
           const rDir = (remoteKeys.left ? -1 : 0) + (remoteKeys.right ? 1 : 0);
           if (f.stunTimer <= 0) {
+            const mv = (f.isBoss ? 320 : 368) * f.costume.speedMult * (f.surgeTimer > 0 ? 1.14 : 1.0);
             if (rDir !== 0) {
               f.facing = rDir;
-              const spd = 330 * (f.surgeTimer > 0 ? 1.25 : 1);
-              f.vx += (rDir * spd - f.vx) * Math.min(1, dt * 15);
-            } else if (f.grounded) {
-              f.vx *= Math.pow(0.001, dt);
+              const turnBoost = (rDir * f.vx < 0) ? 30 : (f.grounded ? 22 : 16);
+              f.vx += (rDir * mv - f.vx) * Math.min(1, dt * turnBoost);
+            } else {
+              f.vx *= Math.pow(f.grounded ? 0.00005 : 0.04, dt);
               if (Math.abs(f.vx) < 8) f.vx = 0;
             }
+          } else if (rDir !== 0) {
+            f.knockVx += rDir * 210 * dt;
           }
           if (remoteBuffer.surge) { triggerSurge(f); remoteBuffer.surge = false; }
           if (remoteBuffer.dash) { tryBotDash(f, rDir || f.facing); remoteBuffer.dash = false; }
@@ -4070,8 +4095,6 @@
           if (remoteBuffer.punch) { startAttack(f); remoteBuffer.punch = false; }
           if (remoteBuffer.parry) { startParry(f); remoteBuffer.parry = false; }
           if (remoteBuffer.batarang) { throwBatarang(f); remoteBuffer.batarang = false; }
-        } else if (onlineMode && onlineRole === 'guest') {
-          // Guest interpolates smoothly toward Host snapshots instead of running AI
         } else {
           updateAI(f, dt);
         }
@@ -4153,7 +4176,7 @@
       // Celeste/Smash Asymmetric Gravity: crisp apex hang-time + snappy fall + S/Down fast-fall
       let gravMult = 1.0;
       if (Math.abs(f.vy) < 95 && !f.grounded) gravMult = 0.78;
-      else if (f.vy > 0) gravMult = (f.isPlayer && keys.down) ? 1.85 : 1.36;
+      else if (f.vy > 0) gravMult = ((f.isPlayer && keys.down) || (onlineMode && onlineRole === 'host' && f.id === 'p2' && !onlineGuestDisconnected && remoteKeys.down)) ? 1.85 : 1.36;
       f.vy += GRAVITY * gravMult * dt;
       f.x += (f.vx + f.knockVx) * dt;
       f.knockVx *= Math.pow(0.015, dt);
@@ -4287,19 +4310,6 @@
       if (picked || cr.life <= 0) crates.splice(i, 1);
     }
 
-    const p = fighters.find(f => f.isPlayer);
-    if (p) {
-      if (p.batarangCooldown > 0) {
-        cdOverlay.classList.remove('hidden');
-        cdOverlay.textContent = p.batarangCooldown.toFixed(1);
-      } else {
-        cdOverlay.classList.add('hidden');
-      }
-      if (tSurgeBtn) tSurgeBtn.classList.toggle('hidden', p.surge < 100);
-      if (tDashBtn) tDashBtn.classList.toggle('on-cd', p.dashCooldown > 0.05);
-      if (tParryBtn) tParryBtn.classList.toggle('on-cd', p.parryCooldown > 0.05);
-    }
-
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const pr = projectiles[i];
       pr.life -= dt;
@@ -4342,6 +4352,20 @@
         }
       }
       if (hit || pr.life <= 0 || pr.x < -60 || pr.x > WORLD_W + 60) projectiles.splice(i, 1);
+    }
+    } // end if (!isOnlineGuest)
+
+    const p = fighters.find(f => f.isPlayer);
+    if (p) {
+      if (p.batarangCooldown > 0) {
+        cdOverlay.classList.remove('hidden');
+        cdOverlay.textContent = p.batarangCooldown.toFixed(1);
+      } else {
+        cdOverlay.classList.add('hidden');
+      }
+      if (tSurgeBtn) tSurgeBtn.classList.toggle('hidden', p.surge < 100);
+      if (tDashBtn) tDashBtn.classList.toggle('on-cd', p.dashCooldown > 0.05);
+      if (tParryBtn) tParryBtn.classList.toggle('on-cd', p.parryCooldown > 0.05);
     }
 
     for (let i = ringBeams.length - 1; i >= 0; i--) {
@@ -4430,6 +4454,8 @@
           if (!ff) continue;
           ff.x += (row[1] - ff.x) * 0.35;
           ff.y += (row[2] - ff.y) * 0.35;
+          ff.sx += (1 - ff.sx) * Math.min(1, dt * 16);
+          ff.sy += (1 - ff.sy) * Math.min(1, dt * 16);
           ff.vx = row[3];
           ff.vy = row[4];
           ff.facing = row[5];
@@ -5240,13 +5266,13 @@
     }
 
     // Custom Batman Ears Silhouette Accent for Player (mirrors live in Lobby!)
-    if (!isFlash && f.isPlayer && earsStyle === 'arkham') {
+    if (!isFlash && f.isPlayer && !isFemale && earsStyle === 'arkham') {
       ctx.fillStyle = '#0b1120';
       ctx.beginPath();
       ctx.moveTo(-9, headY - 7); ctx.lineTo(-13, headY - 26); ctx.lineTo(-3, headY - 10);
       ctx.moveTo(3, headY - 10); ctx.lineTo(13, headY - 26); ctx.lineTo(9, headY - 7);
       ctx.fill();
-    } else if (!isFlash && f.isPlayer && earsStyle === 'beyond') {
+    } else if (!isFlash && f.isPlayer && !isFemale && earsStyle === 'beyond') {
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
       ctx.moveTo(-6, headY - 8); ctx.lineTo(-17, headY - 21); ctx.lineTo(-1, headY - 10);
@@ -5614,7 +5640,7 @@
 
   // Module 1: Clean internal diagnostics handle (read-only telemetry for QA & future Module 6 netcode)
   window.__BATMAN_ENGINE__ = {
-    version: 'M6.0-StoryBeta',
+    version: 'M6.5-AuditHardened',
     fixedDt: FIXED_DT,
     getState: () => ({
       gameState,
@@ -5658,7 +5684,9 @@
     }
     storyActive = false;
     storyBossPhase2 = false;
+    lastWasStory = false;
     if (onlineMode || onlineWs) closeOnlineRoom(true);
+    if (btnPause) btnPause.classList.remove('hidden');
     const om = document.getElementById('onlineModal');
     if (om) om.classList.add('hidden');
     const sm = document.getElementById('storyModal');
@@ -5691,7 +5719,7 @@
     syncLobbyUI();
   }
 
-  btnStartGame.addEventListener('click', () => { storyActive = false; storyBossPhase2 = false; startMatch(1); });
+  btnStartGame.addEventListener('click', () => { storyActive = false; storyBossPhase2 = false; lastWasStory = false; if (btnPause) btnPause.classList.remove('hidden'); startMatch(1); });
   btnStartFinal.addEventListener('click', () => startMatch(2));
   btnPlayAgain.addEventListener('click', () => {
     if (onlineMode && onlineWs && onlineWs.readyState === 1 && onlinePlayers.length === 2 && !onlineGuestDisconnected) {
@@ -5705,6 +5733,11 @@
       return;
     }
     if (onlineMode) closeOnlineRoom(true);
+    if (btnPause) btnPause.classList.remove('hidden');
+    if (lastWasStory) {
+      launchStoryChapter(lastStoryChapter || 1);
+      return;
+    }
     startMatch(1);
   });
   btnExitHud.addEventListener('click', goToLobby);
@@ -5715,6 +5748,9 @@
   let storyCurrentChapter = 1;
   let storyBossPhase2 = false;
   let storyPrevArena = null;
+  let lastWasStory = false;
+  let lastStoryChapter = 1;
+  let onlinePrevArena = null;
   const storyLostLast = {};
   let storyClashTimer = null;
 
@@ -5849,6 +5885,13 @@
     if (onlinePingTimer) { clearInterval(onlinePingTimer); onlinePingTimer = null; }
     const pingEl = document.getElementById('hudPingPill');
     if (pingEl) pingEl.classList.add('hidden');
+    if (btnPause) btnPause.classList.remove('hidden');
+    if (onlinePrevArena !== null) {
+      profile.arena = onlinePrevArena;
+      onlinePrevArena = null;
+      rebuildArenaVisuals();
+      saveProfile();
+    }
     if (onlineWs) {
       try { onlineWs.onclose = null; onlineWs.close(); } catch (_) {}
       onlineWs = null;
@@ -5869,9 +5912,10 @@
     if (!onlineRoster) return;
     onlineRoster.textContent = '';
     for (const pl of onlinePlayers) {
-      const isMalak = String(pl.name || '').trim().toLowerCase() === 'malak';
-      const badge = isMalak ? 'Catwoman' : 'Batman';
-      const badgeCls = isMalak ? 'text-pink-300 border-pink-400/50' : 'text-yellow-300 border-yellow-400/50';
+      const suitObj = COSTUMES.find(c => c.id === pl.suit) || COSTUMES[0];
+      const isFemSuit = suitObj.gender === 'female';
+      const badge = suitObj.name;
+      const badgeCls = isFemSuit ? 'text-pink-300 border-pink-400/50' : 'text-yellow-300 border-yellow-400/50';
       const row = document.createElement('div');
       row.className = 'rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 flex items-center justify-between text-xs';
       const nameSpan = document.createElement('span');
@@ -5898,8 +5942,10 @@
     onlineMode = true;
     onlineGuestDisconnected = onlinePlayers.length < 2;
     guestTargetState = null;
+    if (onlinePrevArena === null) onlinePrevArena = profile.arena;
     profile.arena = arenaId || profile.arena;
     rebuildArenaVisuals();
+    if (btnPause) btnPause.classList.add('hidden');
     selectedMode = 'tournament';
     startMatch(2);
     const p1Meta = onlinePlayers.find(pl => pl.role === 'host') || { name: 'Host', suit: 'vigilante', batStyle: null };
@@ -6041,9 +6087,22 @@
       }
     };
     ws.onclose = () => {
-      if (onlineMode && gameState === 'playing' && onlineRole === 'guest') {
-        showBanner('Host left the rooftop', 2.6, 'red');
-        goToLobby();
+      if (onlineMode && gameState === 'playing') {
+        if (onlineRole === 'guest') {
+          showBanner('Host left the rooftop', 2.6, 'red');
+          goToLobby();
+        } else {
+          onlineGuestDisconnected = true;
+          onlineWs = null;
+          showBanner('Connection lost — Bot took over', 2.6, 'sky');
+        }
+      } else {
+        closeOnlineRoom(true);
+        if (onlineStatus) onlineStatus.textContent = 'Connection closed. Create or join a room again.';
+        if (!endOverlay.classList.contains('hidden')) {
+          const rb = document.getElementById('endRewardBanner');
+          if (rb) rb.textContent = 'Connection closed — tap Rematch for offline play.';
+        }
       }
     };
   }

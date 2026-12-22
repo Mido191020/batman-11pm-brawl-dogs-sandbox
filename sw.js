@@ -27,8 +27,12 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         }
         return resp;
-      }).catch(() => cached);
-      return cached || networkFetch;
+      }).catch(() => cached || new Response('Offline', { status: 503, statusText: 'Offline' }));
+      if (cached) {
+        event.waitUntil(networkFetch);
+        return cached;
+      }
+      return networkFetch;
     })
   );
 });

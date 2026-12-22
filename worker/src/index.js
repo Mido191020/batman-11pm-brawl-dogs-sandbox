@@ -111,11 +111,17 @@ export class BrawlRoom extends DurableObject {
     if (!meta || !msg || !msg.type) return;
 
     if (msg.type === "join") {
+      const rawStyle = msg.batStyle && typeof msg.batStyle === "object" ? msg.batStyle : null;
+      const safeBatStyle = rawStyle ? {
+        ears: String(rawStyle.ears || "classic").slice(0, 16),
+        emblem: String(rawStyle.emblem || "wing").slice(0, 16),
+        trim: String(rawStyle.trim || "").slice(0, 16)
+      } : null;
       const updated = {
         ...meta,
         name: String(msg.name || meta.name || meta.role).trim().slice(0, 16) || meta.role,
         suit: String(msg.suit || "vigilante").slice(0, 24),
-        batStyle: msg.batStyle && typeof msg.batStyle === "object" ? msg.batStyle : null
+        batStyle: safeBatStyle
       };
       ws.serializeAttachment(updated);
       this.broadcastRoomState(meta.code);
