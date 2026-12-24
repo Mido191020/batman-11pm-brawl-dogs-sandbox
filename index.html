@@ -6823,11 +6823,18 @@
     ctx.scale(f.facing * f.scale * (f.sx || 1) * confirmXS, f.scale * (f.sy || 1) * confirmYS);
     const isCatwoman = sid === 'catwoman';
     const effectiveAccent = f.batTrim || (isCatwoman ? '#ec4899' : (sid === 'batwoman' ? '#ef4444' : (f.isBoss ? '#facc15' : suit.accent)));
-    // Ground shadow + P1 mirror-match readability ring + wet-rooftop accent reflection
-    ctx.fillStyle = 'rgba(0,0,0,0.48)';
+    // Grounded contact shadow (Mark of the Ninja / Calvino Noir) — crisp, altitude-scaled, zero blur
+    const groundY = (typeof ARENA_Y === 'number') ? ARENA_Y : ry;
+    const altitude = Math.max(0, groundY - ry);
+    const shadowScale = Math.max(0.32, 1 - altitude / 260);
+    const shadowPrevAlpha = ctx.globalAlpha;
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
+    ctx.globalAlpha = shadowPrevAlpha * shadowScale;
     ctx.beginPath();
-    ctx.ellipse(0, 0, f.grounded ? 22 : 14, 5, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, (f.grounded ? 22 : 14) * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.globalAlpha = shadowPrevAlpha;
+    // P1 mirror-match readability ring + wet-rooftop accent reflection
     if (f.grounded) {
       ctx.fillStyle = effectiveAccent;
       const fighterAlpha = ctx.globalAlpha;
