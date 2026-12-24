@@ -6166,6 +6166,19 @@
       ctx.closePath();
       ctx.fill();
 
+      // Layered additive atmospheric halo (zero shadowBlur, zero allocations)
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.09)';
+      ctx.beginPath();
+      ctx.ellipse(sigX, sigY, 96, 76, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.14)';
+      ctx.beginPath();
+      ctx.ellipse(sigX, sigY, 68, 54, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
       ctx.fillStyle = cwPov ? 'rgba(244, 114, 182, 0.85)' : (arena.id === 'storm_spire' ? 'rgba(216, 180, 254, 0.78)' : 'rgba(253, 224, 71, 0.85)');
       ctx.beginPath();
       ctx.ellipse(sigX, sigY, 54, 42, 0, 0, Math.PI * 2);
