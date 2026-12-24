@@ -2212,7 +2212,7 @@
       }
       const p = localBgm.play();
       if (p && typeof p.catch === 'function') {
-        p.catch(() => { localBgmFailed = true; try { localBgm.pause(); } catch (e) {} });
+        p.catch(err => { if (!err || err.name !== 'NotAllowedError') { localBgmFailed = true; } try { if (!localBgm.paused) localBgm.pause(); } catch (e) {} });
       }
       return true;
     } catch (e) {
