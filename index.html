@@ -2731,6 +2731,7 @@
   let particleCount = 0;
   let particleOverwriteIdx = 0;
   let popups = [];
+  const popupPool = []; // [DOGQ-7] free-list pool for popup objects (GC churn fix)
   let spectators = [];
   let playerStats = { hits: 0, parries: 0, kos: 0 };
   let lastWinnerName = '';
@@ -4003,9 +4004,9 @@
     }
     if (popups.length >= 24) {
       const old = popups.shift();
-      popupPool.push(old);
+      if (typeof popupPool !== 'undefined') popupPool.push(old);
     }
-    const p = popupPool.pop() || {};
+    const p = (typeof popupPool !== 'undefined' && popupPool.pop()) || {};
     p.x = x; p.y = py; p.vy = -78; p.text = text; p.color = color; p.size = size;
     p.life = 0.72; p.maxLife = 0.72; p.t = now;
     popups.push(p);
@@ -5747,7 +5748,7 @@
       pp.life -= dt;
       pp.y += pp.vy * dt;
       pp.vy *= 0.94;
-      if (pp.life <= 0) { popups[i] = popups[popups.length - 1]; popups.pop(); }
+      if (pp.life <= 0) { if (typeof popupPool !== 'undefined' && popupPool.length < 32) popupPool.push(pp); popups[i] = popups[popups.length - 1]; popups.pop(); }
     }
   }
 
