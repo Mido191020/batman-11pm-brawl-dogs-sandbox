@@ -28,6 +28,12 @@
     h1, h2, h3, p { margin: 0; }
     button, input { font-family: inherit; font-size: 100%; color: inherit; margin: 0; padding: 0; background-color: transparent; }
     button { cursor: pointer; -webkit-appearance: button; appearance: button; }
+    .arena-pill, .diff-pill, .bat-opt-btn, .name-preset-btn, .touch-mode-btn { cursor: pointer; }
+    button:focus-visible, .arena-pill:focus-visible, .diff-pill:focus-visible, .bat-opt-btn:focus-visible, .name-preset-btn:focus-visible, .touch-mode-btn:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline: 2px solid rgba(250,204,21,0.75); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      .animate-pulse, .animate-bounce, .animate-ping, .animate-spin { animation: none !important; }
+      *, ::before, ::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+    }
     img, canvas { display: block; max-width: 100%; }
     @keyframes tw-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
     .-bottom-1{bottom:-0.25rem}
@@ -2212,7 +2218,7 @@
       }
       const p = localBgm.play();
       if (p && typeof p.catch === 'function') {
-        p.catch(() => { localBgmFailed = true; try { localBgm.pause(); } catch (e) {} });
+        p.catch(err => { if (!err || err.name !== 'NotAllowedError') { localBgmFailed = true; } try { if (!localBgm.paused) localBgm.pause(); } catch (e) {} });
       }
       return true;
     } catch (e) {
@@ -2228,7 +2234,16 @@
   }
 
   function startAmbienceIfNeeded() {
-    if (!audioCtx || !masterOut || !noiseBuf || profile.muted) return;
+    if (!audioCtx || !masterOut || !noiseBuf) return;
+    const syncRainGain = () => {
+      if (!rainGain) return;
+      const target = profile.muted ? 0.0001 : 0.018;
+      rainGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.05);
+    };
+    if (profile.muted) {
+      syncRainGain();
+      return;
+    }
     if (!rainNode) {
       const src = audioCtx.createBufferSource();
       src.buffer = noiseBuf;
@@ -2237,12 +2252,13 @@
       lp.type = 'lowpass';
       lp.frequency.value = 420;
       const g = audioCtx.createGain();
-      g.gain.value = (profile.muted || profile.musicEnabled === false) ? 0.0001 : 0.018;
+      g.gain.value = 0.018;
       src.connect(lp).connect(g).connect(masterOut);
       src.start();
       rainNode = src;
       rainGain = g;
     }
+    syncRainGain();
     if (!localBgmTried && !localBgmFailed && profile.musicEnabled !== false && !profile.muted) {
       tryStartLocalBgm();
     } else if (localBgm && profile.musicEnabled !== false && !profile.muted && gameState === 'playing' && !document.hidden) {
