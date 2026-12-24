@@ -8228,7 +8228,7 @@
         totalFixedTicks++;
         ticksThisFrame++;
       }
-      if (ticksThisFrame === 3 && accumulator >= FIXED_DT) accumulator = 0;
+      if (ticksThisFrame === 3 && accumulator >= FIXED_DT) accumulator %= FIXED_DT;
     } else {
       accumulator = 0;
       update(frameDt);
