@@ -28,7 +28,7 @@ flowchart LR
 ## 1. File Footprint
 | File | Lines | Role |
 |---|---:|---|
-| `index.html` | 8992 | Single-file zero-CDN client (CSS `1-360`, HTML `361-1451`, JS `1452-8989`) |
+| `index.html` | 8993 | Single-file zero-CDN client (CSS `1-360`, HTML `361-1451`, JS `1452-8990`) |
 | `worker/src/index.js` | 330 | Cloudflare Durable Object relay (`BrawlRoom`, 2-4P, zero timers) |
 | `sw.js` | 58 | Service Worker (3500ms timeout, invite query stripped from cache keys) |
 
@@ -37,37 +37,37 @@ flowchart LR
 |---|---:|
 | `capePortrait()` | L1508 |
 | `scheduleNoirBeat()` | L2060 |
-| `updateRitualClock()` | L3261 |
-| `paintLandmarks()` | L3311 |
-| `buildParallaxLayers()` | L3556 |
-| `resizeCanvas()` | L3635 |
-| `resetInputs()` | L3670 |
-| `releaseJumpCut()` | L3963 |
-| `applyMovementDrag()` | L4209 |
-| `tryJump()` | L4219 |
-| `finishMatch()` | L4665 |
-| `checkMatchEnd()` | L4816 |
-| `updateAI()` | L4937 |
-| `syncOnlineGuest()` | L5098 |
-| `sendOnlineHostSnapshot()` | L5378 |
-| `update()` | L5465 |
-| `updateHudPills()` | L6052 |
-| `getNameplateSprite()` | L6388 |
-| `drawMidnightRose()` | L6443 |
-| `drawFighter()` | L6523 |
-| `getSuitLayers()` | L6762 |
-| `paintTorso()` | L6814 |
-| `paintHead()` | L6970 |
-| `drawCapeFighter()` | L7133 |
-| `draw()` | L7504 |
-| `loop()` | L7782 |
-| `adaptResolution()` | L7841 |
-| `renderStoryModal()` | L8071 |
-| `closeOnlineRoom()` | L8226 |
-| `renderOnlineRoster()` | L8255 |
-| `resetOnlineRound()` | L8288 |
-| `startOnlineMatch()` | L8321 |
-| `connectOnlineRoom()` | L8406 |
+| `updateRitualClock()` | L3262 |
+| `paintLandmarks()` | L3312 |
+| `buildParallaxLayers()` | L3557 |
+| `resizeCanvas()` | L3636 |
+| `resetInputs()` | L3671 |
+| `releaseJumpCut()` | L3964 |
+| `applyMovementDrag()` | L4210 |
+| `tryJump()` | L4220 |
+| `finishMatch()` | L4666 |
+| `checkMatchEnd()` | L4817 |
+| `updateAI()` | L4938 |
+| `syncOnlineGuest()` | L5099 |
+| `sendOnlineHostSnapshot()` | L5379 |
+| `update()` | L5466 |
+| `updateHudPills()` | L6053 |
+| `getNameplateSprite()` | L6389 |
+| `drawMidnightRose()` | L6444 |
+| `drawFighter()` | L6524 |
+| `getSuitLayers()` | L6763 |
+| `paintTorso()` | L6815 |
+| `paintHead()` | L6971 |
+| `drawCapeFighter()` | L7134 |
+| `draw()` | L7505 |
+| `loop()` | L7783 |
+| `adaptResolution()` | L7842 |
+| `renderStoryModal()` | L8072 |
+| `closeOnlineRoom()` | L8227 |
+| `renderOnlineRoster()` | L8256 |
+| `resetOnlineRound()` | L8289 |
+| `startOnlineMatch()` | L8322 |
+| `connectOnlineRoom()` | L8407 |
 
 ## 3. Worker Entry Points (`worker/src/index.js`)
 | Function / Method | Line |

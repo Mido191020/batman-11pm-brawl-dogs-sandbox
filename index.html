@@ -3080,6 +3080,7 @@
           sfxParry();
         } else if (profile.coins >= c.cost || (c.crownsReq > 0 && profile.crowns >= c.crownsReq)) {
           if (profile.coins >= c.cost) profile.coins -= c.cost;
+          else if (c.crownsReq > 0) profile.crowns -= c.crownsReq;
           profile.unlocked.push(c.id);
           profile.equipped = c.id;
           profile.suitPicked = true;
