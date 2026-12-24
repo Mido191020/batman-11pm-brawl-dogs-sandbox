@@ -28,46 +28,46 @@ flowchart LR
 ## 1. File Footprint
 | File | Lines | Role |
 |---|---:|---|
-| `index.html` | 9030 | Single-file zero-CDN client (CSS `1-360`, HTML `361-1451`, JS `1452-9027`) |
+| `index.html` | 9193 | Single-file zero-CDN client (CSS `1-360`, HTML `361-1448`, JS `1449-9190`) |
 | `worker/src/index.js` | 330 | Cloudflare Durable Object relay (`BrawlRoom`, 2-4P, zero timers) |
 | `sw.js` | 58 | Service Worker (3500ms timeout, invite query stripped from cache keys) |
 
 ## 2. Key Client Entry Points (`index.html`)
 | Function | Line |
 |---|---:|
-| `capePortrait()` | L1508 |
-| `scheduleNoirBeat()` | L2060 |
-| `updateRitualClock()` | L3262 |
-| `paintLandmarks()` | L3312 |
-| `buildParallaxLayers()` | L3557 |
-| `resizeCanvas()` | L3636 |
-| `resetInputs()` | L3671 |
-| `releaseJumpCut()` | L3964 |
-| `applyMovementDrag()` | L4210 |
-| `tryJump()` | L4220 |
-| `finishMatch()` | L4666 |
-| `checkMatchEnd()` | L4817 |
-| `updateAI()` | L4938 |
-| `syncOnlineGuest()` | L5099 |
-| `sendOnlineHostSnapshot()` | L5386 |
-| `update()` | L5473 |
-| `updateHudPills()` | L6077 |
-| `getNameplateSprite()` | L6426 |
-| `drawMidnightRose()` | L6481 |
-| `drawFighter()` | L6561 |
-| `getSuitLayers()` | L6800 |
-| `paintTorso()` | L6852 |
-| `paintHead()` | L7008 |
-| `drawCapeFighter()` | L7171 |
-| `draw()` | L7542 |
-| `loop()` | L7820 |
-| `adaptResolution()` | L7879 |
-| `renderStoryModal()` | L8109 |
-| `closeOnlineRoom()` | L8264 |
-| `renderOnlineRoster()` | L8293 |
-| `resetOnlineRound()` | L8326 |
-| `startOnlineMatch()` | L8359 |
-| `connectOnlineRoom()` | L8444 |
+| `capePortrait()` | L1505 |
+| `scheduleNoirBeat()` | L2057 |
+| `updateRitualClock()` | L3272 |
+| `paintLandmarks()` | L3322 |
+| `buildParallaxLayers()` | L3720 |
+| `resizeCanvas()` | L3799 |
+| `resetInputs()` | L3834 |
+| `releaseJumpCut()` | L4127 |
+| `applyMovementDrag()` | L4373 |
+| `tryJump()` | L4383 |
+| `finishMatch()` | L4829 |
+| `checkMatchEnd()` | L4980 |
+| `updateAI()` | L5101 |
+| `syncOnlineGuest()` | L5262 |
+| `sendOnlineHostSnapshot()` | L5549 |
+| `update()` | L5636 |
+| `updateHudPills()` | L6240 |
+| `getNameplateSprite()` | L6589 |
+| `drawMidnightRose()` | L6644 |
+| `drawFighter()` | L6724 |
+| `getSuitLayers()` | L6963 |
+| `paintTorso()` | L7015 |
+| `paintHead()` | L7171 |
+| `drawCapeFighter()` | L7334 |
+| `draw()` | L7705 |
+| `loop()` | L7983 |
+| `adaptResolution()` | L8042 |
+| `renderStoryModal()` | L8272 |
+| `closeOnlineRoom()` | L8427 |
+| `renderOnlineRoster()` | L8456 |
+| `resetOnlineRound()` | L8489 |
+| `startOnlineMatch()` | L8522 |
+| `connectOnlineRoom()` | L8607 |
 
 ## 3. Worker Entry Points (`worker/src/index.js`)
 | Function / Method | Line |
@@ -89,5 +89,5 @@ flowchart LR
 - **Hard invariants:** Zero-CDN `index.html`, zero `ctx.shadowBlur`, flat rooftops (`platforms: []`, `vents: []`), 9 free suits, canonical `batStyle` (`ears`/`emblem`/`trim`), canonical `"rematch_req"`, `sw.js` `response.type !== 'opaque' && response.type !== 'error'`.
 
 ## 5. Verification Suites (`tests/*.cjs`)
-- `cache.cjs`, `client_4p_state.cjs`, `copy.cjs`, `dst_room.cjs`, `effects.cjs`, `fuzz_real_code.cjs`, `gameplay.cjs`, `mutation_real_gate.cjs`, `perf_static_budget.cjs`, `phase0.cjs`, `phase1.cjs`, `phase2.cjs`, `phase3.cjs`, `phase4.cjs`, `phase5.cjs`, `phase6.cjs`, `phase7.cjs`, `playtest_bots.cjs`, `relay.cjs`, `review_fixes.cjs`, `sudden_death.cjs`, `watchdog.cjs`
+- `cache.cjs`, `client_4p_state.cjs`, `copy.cjs`, `dog_v2_guardrails.cjs`, `dst_room.cjs`, `effects.cjs`, `fuzz_real_code.cjs`, `gameplay.cjs`, `mutation_real_gate.cjs`, `perf_static_budget.cjs`, `phase0.cjs`, `phase1.cjs`, `phase2.cjs`, `phase3.cjs`, `phase4.cjs`, `phase5.cjs`, `phase6.cjs`, `phase7.cjs`, `playtest_bots.cjs`, `relay.cjs`, `review_fixes.cjs`, `sudden_death.cjs`, `watchdog.cjs`
 - Master runner: `node scripts/verify_all.cjs` (CI: `.github/workflows/full-auto-verify.yml`, Node 24).
