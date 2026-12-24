@@ -2327,13 +2327,15 @@
   // 3-Layer Fighting Punch Foley + Character Suit Signature Timbres!
   const sfxHit = (heavy, combo = 1, suitId = 'vigilante') => {
     const stepMult = 1 + Math.min(4, Math.max(0, combo - 1)) * 0.055;
-    // Layer 1: Tactile impact slap/crack
-    playNoise(heavy ? 0.068 : 0.038, heavy ? 0.35 : 0.23, 'bandpass', jitter(heavy ? 1650 : 2300) * stepMult, 720, 1.3);
-    // Layer 2: Chest-thumping sub-bass dive
-    playTone('sine', jitter(heavy ? 150 : 190) * stepMult, heavy ? 34 : 46, heavy ? 0.18 : 0.105, heavy ? 0.43 : 0.29);
-    // Layer 3: Gritty mid-body crunch on heavy finishers
+    // Layer 1: Tight sub-bass body thump 115Hz -> 38Hz
+    playTone('sine', jitter(115) * stepMult, 38, heavy ? 0.14 : 0.09, heavy ? 0.46 : 0.32);
+    // Layer 2: Crisp leather/impact crunch bandpass burst (~45ms, 900-1800Hz)
+    playNoise(0.045, heavy ? 0.36 : 0.24, 'bandpass', jitter(heavy ? 1100 : 1500) * stepMult, heavy ? 900 : 1300, 1.6);
+    // Layer 3: Gritty mid-body crunch + resonant steel clang on heavy strikes
     if (heavy) {
       playTone('sawtooth', jitter(210), 52, 0.14, 0.2, 620);
+      playTone('triangle', jitter(1240) * stepMult, jitter(1180), 0.12, 0.1);
+      playTone('sine', jitter(2100) * stepMult, jitter(2050), 0.08, 0.07);
     }
     // Layer 4: Character-Specific Signature Audio Layer
     if (suitId === 'cyber') {
@@ -2348,9 +2350,14 @@
     }
   };
 
-  // Inharmonic Metallic Gauntlet Parry Clang (1 : 1.41 : 2.76 ratio)
+  // Inharmonic Metallic Gauntlet Parry Clang (1 : 1.41 : 2.76 ratio) + sub thump + crunch
   const sfxParry = () => {
     const base = jitter(880, 0.04);
+    // Sub-bass body thump 115Hz -> 40Hz
+    playTone('sine', jitter(115), 40, 0.11, 0.34);
+    // Bandpass leather/impact crunch burst (~45ms)
+    playNoise(0.045, 0.28, 'bandpass', jitter(1500), 900, 1.6);
+    // Resonant steel clang harmonics
     playNoise(0.04, 0.24, 'highpass', 3200, 1800, 0.9);
     playTone('triangle', base, base * 1.06, 0.19, 0.24);
     playTone('sine', base * 1.414, base * 1.44, 0.24, 0.18);
@@ -2363,10 +2370,16 @@
     playTone(suitId === 'cyber' ? 'square' : 'sine', jitter(suitId === 'cyber' ? 1050 : 820), 290, 0.14, 0.09, suitId === 'cyber' ? 1900 : 0);
   };
 
-  // Heavy Rooftop Ring-Out Boom + Distant Thunder
+  // Heavy Rooftop Ring-Out Boom + Distant Thunder + Impact Foley
   const sfxKO = () => {
+    // Sub thump 115Hz -> 38Hz for chest impact
+    playTone('sine', 115, 38, 0.28, 0.46);
+    // Main low boom
     playTone('sine', 128, 26, 0.46, 0.44);
     playTone('sawtooth', 92, 24, 0.38, 0.18, 280);
+    // Bandpass leather crunch burst (~45ms, 900-1800Hz)
+    playNoise(0.045, 0.34, 'bandpass', 1600, 900, 1.6);
+    // Distant thunder tail
     playNoise(0.38, 0.28, 'lowpass', 950, 140, 0.8);
   };
 
