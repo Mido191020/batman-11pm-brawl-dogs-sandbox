@@ -923,7 +923,7 @@
       <!-- Mode + Timer -->
       <div class="hud-chip rounded-xl px-2.5 py-1.5 flex items-center gap-2.5 pointer-events-auto border-yellow-400/30">
         <div>
-          <div id="hudModeLabel" class="font-display text-[9px] sm:text-[10px] uppercase tracking-wider text-yellow-400 font-bold leading-tight">Tournament</div>
+          <div id="hudModeLabel" class="font-display text-[9px] sm:text-[10px] text-yellow-400 font-bold leading-tight">Tournament</div>
           <div class="flex items-center gap-1.5">
             <div id="hudRoundLabel" class="text-[11px] sm:text-xs font-black text-white leading-tight">Semi-Final</div>
             <span id="hudPingPill" class="hidden rounded-full bg-slate-900 border border-slate-700 px-1.5 py-px text-[9px] font-bold text-emerald-300 tabular-nums">--ms</span>
@@ -976,9 +976,9 @@
       <!-- Center bottom: Emotes (desktop/tablet) + Desktop Hotkeys -->
       <div class="mx-auto flex flex-col items-center gap-1.5 pointer-events-auto mb-0.5">
         <div id="emoteStrip" class="hidden sm:flex items-center gap-1">
-          <button type="button" data-emote="laugh" class="hud-chip rounded-full px-2 py-0.5 text-[10px] font-black text-white hover:border-yellow-400 active:scale-95 transition">😂 Haha</button>
-          <button type="button" data-emote="batman" class="hud-chip rounded-full px-2.5 py-0.5 text-[10px] font-black text-yellow-300 border-yellow-400/45 hover:border-yellow-300 active:scale-95 transition">🦇 BATMAN</button>
-          <button type="button" data-emote="shock" class="hud-chip rounded-full px-2 py-0.5 text-[10px] font-black text-sky-200 hover:border-sky-400 active:scale-95 transition">😱 Whoa</button>
+          <button type="button" data-emote="laugh" class="hud-chip rounded-full px-2 py-0.5 text-[10px] font-black text-white hover:border-yellow-400 active:scale-95 transition">Haha</button>
+          <button type="button" data-emote="batman" class="hud-chip rounded-full px-2.5 py-0.5 text-[10px] font-black text-yellow-300 border-yellow-400/45 hover:border-yellow-300 active:scale-95 transition">Batman</button>
+          <button type="button" data-emote="shock" class="hud-chip rounded-full px-2 py-0.5 text-[10px] font-black text-sky-200 hover:border-sky-400 active:scale-95 transition">Whoa</button>
         </div>
         <div class="desktop-hotkeys-bar hidden md:flex items-center gap-2 hud-chip rounded-full px-3.5 py-1 text-[10px] text-slate-300">
         <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-yellow-300 font-display text-[10px]">←/→ or A/D</kbd> Move</span>
@@ -1018,7 +1018,7 @@
         <button id="tPunch" type="button" class="touch-btn touch-btn-hit absolute text-white" style="width:68px;height:68px;bottom:4px;right:0;border-radius:9999px;" aria-label="Punch">
           <span class="flex flex-col items-center leading-none gap-0.5">
             <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-            <span class="font-display text-[10px] font-bold tracking-widest">HIT</span>
+            <span class="font-display text-[10px] font-bold">Hit</span>
           </span>
         </button>
       </div>
@@ -1032,10 +1032,10 @@
       <p class="text-xs text-slate-400 mb-4">Loop paused to save phone battery.</p>
       <!-- Mobile Movement Control Selector (D-Pad vs Analog Stick) -->
       <div class="mb-3 rounded-xl bg-slate-900/90 border border-slate-700/80 p-2 text-left">
-        <div class="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1.5 text-center">📱 Touch Movement Control</div>
+        <div class="text-[10px] font-black text-slate-400 mb-1.5 text-center">Touch movement control</div>
         <div class="grid grid-cols-2 gap-1.5">
-          <button type="button" data-touch-mode="dpad" class="touch-mode-btn rounded-lg py-1.5 text-[11px] font-black border transition">✚ D-Pad</button>
-          <button type="button" data-touch-mode="analog" class="touch-mode-btn rounded-lg py-1.5 text-[11px] font-black border transition">🕹 Analog</button>
+          <button type="button" data-touch-mode="dpad" class="touch-mode-btn rounded-lg py-1.5 text-[11px] font-black border transition">D-Pad</button>
+          <button type="button" data-touch-mode="analog" class="touch-mode-btn rounded-lg py-1.5 text-[11px] font-black border transition">Analog</button>
         </div>
       </div>
       <div class="flex flex-col gap-2">
@@ -1075,52 +1075,52 @@
       <div class="lobby-right-pills flex flex-wrap items-center justify-end gap-1.5">
         <button id="pillClock" type="button" class="hud-chip rounded-xl px-2.5 py-1.5 flex items-center gap-1.5 border-emerald-400/30 hover:border-yellow-400 transition cursor-pointer" title="Daily Quests">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span class="text-[9px] uppercase font-extrabold text-emerald-300 hidden sm:inline">11 PM</span>
+          <span class="text-[9px] font-extrabold text-emerald-300 hidden sm:inline tabular-nums">11 PM</span>
           <span id="ritualCountdown" class="font-display text-xs sm:text-sm font-bold text-white tabular-nums">--:--:--</span>
         </button>
         <button id="pillCoins" type="button" class="hud-chip rounded-xl px-2.5 py-1.5 text-xs font-black text-yellow-300 tabular-nums border-yellow-400/35 hover:border-yellow-400 transition cursor-pointer" title="Open Suits Locker">
-          🪙 <span id="uiCoins">0</span>
+          <span id="uiCoins" class="tabular-nums">0</span>
         </button>
         <button id="pillStreak" type="button" class="hud-chip rounded-xl px-2 py-1.5 text-xs font-black text-sky-300 tabular-nums border-sky-400/35 hover:border-yellow-400 transition cursor-pointer" title="Open Daily Quests">
-          🔥 <span id="uiStreak">0</span>
+          <span id="uiStreak" class="tabular-nums">0</span>
         </button>
         <button id="btnFullscreen" type="button" class="hud-chip rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-200 hover:border-yellow-400 transition" title="Fullscreen (Best on Chrome Mobile)" aria-label="Fullscreen"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
         <button id="btnMusicLobby" type="button" class="hud-chip rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-200 hover:border-yellow-400 transition" title="Music On / Off" aria-label="Music On / Off">♪</button>
-        <button id="btnMuteLobby" type="button" class="hud-chip rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-200 hover:border-yellow-400 transition" title="Mute / Unmute">🔊</button>
+        <button id="btnMuteLobby" type="button" class="hud-chip rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-200 hover:border-yellow-400 transition" title="Mute / Unmute" aria-label="Mute or Unmute"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
       </div>
     </div>
 
     <!-- CENTER STAGE: Open Full-Bleed Rooftop Title + Live Equipped Suit Crest -->
     <div class="lobby-center w-full max-w-2xl mx-auto flex flex-col items-center text-center pointer-events-none my-auto pb-10 sm:pb-14" style="transform: translateY(-16px);">
-      <div class="lobby-ritual-badge inline-flex items-center gap-1.5 rounded-full bg-slate-950/75 border border-yellow-400/40 px-3 py-0.5 text-[10px] font-black uppercase tracking-widest text-yellow-300 shadow-lg mb-1.5 backdrop-blur-sm pov-accent-text pov-accent-border">
+      <div class="lobby-ritual-badge inline-flex items-center gap-1.5 rounded-full bg-slate-950/75 border border-yellow-400/40 px-3 py-0.5 text-[10px] font-black text-yellow-300 shadow-lg mb-1.5 backdrop-blur-sm pov-accent-text pov-accent-border">
         <svg id="batmanLogo" aria-hidden="true" width="32" height="19" viewBox="6 39 180 114"><ellipse cx='96' cy='96' rx='87' ry='54' fill='#ffcf28'/><path d='M18 104C22 74 44 60 66 61C58 72 64 84 85 83L89 64L93 74H99L103 64L107 83C128 84 134 72 126 61C148 60 170 74 174 104C160 97 146 101 142 114C131 105 117 107 110 118C103 119 99 125 96 134C93 125 89 119 82 118C75 107 61 105 50 114C46 101 32 97 18 104Z' fill='#090c15'/></svg>
         <span id="heroRitualLabel">11:00 PM Rooftop Ritual</span>
       </div>
-      <h1 class="font-display text-3xl sm:text-5xl font-bold uppercase tracking-wider text-white drop-shadow-[0_4px_22px_rgba(0,0,0,0.9)] leading-none">
-        THE REAL <span id="heroTitleAccent" class="text-yellow-400">BATMAN</span>
+      <h1 class="font-display text-3xl sm:text-5xl font-bold text-white drop-shadow-[0_4px_22px_rgba(0,0,0,0.9)] leading-none">
+        The Real <span id="heroTitleAccent" class="text-yellow-400">Batman</span>
       </h1>
       <div class="lobby-suit-pill mt-2 inline-flex items-center gap-2 rounded-full bg-slate-950/70 border border-slate-700/80 px-3 py-1 backdrop-blur-sm">
-        <span id="stageSuitName" class="font-display text-xs font-bold uppercase text-yellow-300">Night Vigilante</span>
+        <span id="stageSuitName" class="font-display text-xs font-bold text-yellow-300">Night Vigilante</span>
         <span class="text-slate-600">·</span>
         <span id="stageSuitTrait" class="text-[10px] font-semibold text-slate-300">All-round rooftop fighter</span>
       </div>
       <!-- Module 3: Live 3-Arena Rooftop Picker (instant live background preview) -->
       <div id="arenaPicker" class="mt-2.5 inline-flex items-center gap-1 rounded-full bg-slate-950/80 border border-slate-700/80 p-1 backdrop-blur-md pointer-events-auto shadow-lg">
-        <button type="button" data-arena="gotham_tower" class="arena-pill rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide transition border border-transparent text-slate-300 hover:text-white">🏙 Clocktower</button>
-        <button type="button" data-arena="neon_helipad" class="arena-pill rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide transition border border-transparent text-slate-300 hover:text-white">🚁 Helipad</button>
-        <button type="button" data-arena="storm_spire" class="arena-pill rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide transition border border-transparent text-slate-300 hover:text-white">⚡ Storm Spire</button>
+        <button type="button" data-arena="gotham_tower" class="arena-pill rounded-full px-2.5 py-1 text-[10px] font-extrabold transition border border-transparent text-slate-300 hover:text-white">Clocktower</button>
+        <button type="button" data-arena="neon_helipad" class="arena-pill rounded-full px-2.5 py-1 text-[10px] font-extrabold transition border border-transparent text-slate-300 hover:text-white">Helipad</button>
+        <button type="button" data-arena="storm_spire" class="arena-pill rounded-full px-2.5 py-1 text-[10px] font-extrabold transition border border-transparent text-slate-300 hover:text-white">Storm Spire</button>
       </div>
       <!-- Difficulty Picker (S13: allowlisted easy / normal / hard) -->
       <div id="difficultyPicker" class="mt-1.5 inline-flex items-center gap-1 rounded-full bg-slate-950/80 border border-slate-700/80 p-1 backdrop-blur-md pointer-events-auto shadow-lg" role="group" aria-label="Difficulty">
-        <span class="text-[9px] font-extrabold uppercase text-slate-400 px-1.5">Level:</span>
-        <button type="button" data-diff="easy" class="diff-pill rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide transition border border-transparent text-slate-300 hover:text-white">Rookie</button>
-        <button type="button" data-diff="normal" class="diff-pill rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide transition border border-transparent text-slate-300 hover:text-white">Knight</button>
-        <button type="button" data-diff="hard" class="diff-pill rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide transition border border-transparent text-slate-300 hover:text-white">Legend +50%</button>
+        <span class="text-[9px] font-extrabold text-slate-400 px-1.5">Level:</span>
+        <button type="button" data-diff="easy" class="diff-pill rounded-full px-2.5 py-0.5 text-[10px] font-extrabold transition border border-transparent text-slate-300 hover:text-white">Rookie</button>
+        <button type="button" data-diff="normal" class="diff-pill rounded-full px-2.5 py-0.5 text-[10px] font-extrabold transition border border-transparent text-slate-300 hover:text-white">Knight</button>
+        <button type="button" data-diff="hard" class="diff-pill rounded-full px-2.5 py-0.5 text-[10px] font-extrabold transition border border-transparent text-slate-300 hover:text-white">Legend +50%</button>
       </div>
       <div class="lobby-controls-row mt-1.5 inline-flex items-center gap-1 hud-chip rounded-full p-1 border-slate-700/80 pointer-events-auto" role="group" aria-label="Mobile Controls">
-        <span class="text-[9px] font-extrabold uppercase text-slate-400 px-1.5">Controls:</span>
-        <button type="button" data-touch-mode="dpad" class="touch-mode-btn rounded-full px-2.5 py-0.5 text-[10px] font-black border transition">✚ D-Pad</button>
-        <button type="button" data-touch-mode="analog" class="touch-mode-btn rounded-full px-2.5 py-0.5 text-[10px] font-black border transition">🕹 Analog</button>
+        <span class="text-[9px] font-extrabold text-slate-400 px-1.5">Controls:</span>
+        <button type="button" data-touch-mode="dpad" class="touch-mode-btn rounded-full px-2.5 py-0.5 text-[10px] font-black border transition">D-Pad</button>
+        <button type="button" data-touch-mode="analog" class="touch-mode-btn rounded-full px-2.5 py-0.5 text-[10px] font-black border transition">Analog</button>
       </div>
       <div class="mt-1.5">
         <span id="rotateHint" class="items-center gap-1 rounded-full bg-sky-500/20 border border-sky-400/45 px-2.5 py-0.5 text-[10px] font-bold text-sky-200 backdrop-blur-sm">↻ Rotate phone for wider rooftop view</span>
@@ -1133,18 +1133,15 @@
         <!-- Left-Bottom: 3 Icon Dock Buttons opening Slide-Up Sheets -->
         <div class="lobby-icons-group flex items-center gap-1.5 sm:gap-2">
           <button id="dockSuits" type="button" class="dock-btn rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 flex flex-col items-center justify-center min-w-[62px] sm:min-w-[74px]">
-            <span class="text-base sm:text-lg leading-none">🦇</span>
-            <span class="font-display text-[10px] sm:text-xs font-bold uppercase text-slate-200 mt-1">Suits</span>
+            <span class="font-display text-[10px] sm:text-xs font-bold text-slate-200">Suits</span>
           </button>
           <button id="dockRivals" type="button" class="dock-btn relative rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 flex flex-col items-center justify-center min-w-[62px] sm:min-w-[74px]">
             <span id="rivalsDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500 animate-pulse shadow-[0_0_8px_#ef4444]"></span>
-            <span class="text-base sm:text-lg leading-none">🎯</span>
-            <span class="font-display text-[10px] sm:text-xs font-bold uppercase text-slate-200 mt-1">Rivals</span>
+            <span class="font-display text-[10px] sm:text-xs font-bold text-slate-200">Rivals</span>
           </button>
           <button id="dockMissions" type="button" class="dock-btn relative rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 flex flex-col items-center justify-center min-w-[62px] sm:min-w-[74px]">
             <span id="missionsDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399]"></span>
-            <span class="text-base sm:text-lg leading-none">🏆</span>
-            <span class="font-display text-[10px] sm:text-xs font-bold uppercase text-slate-200 mt-1">Quests</span>
+            <span class="font-display text-[10px] sm:text-xs font-bold text-slate-200">Quests</span>
           </button>
         </div>
 
@@ -1152,11 +1149,11 @@
         <div class="lobby-cta-group flex items-end gap-2">
           <div class="lobby-mode-desktop hidden sm:flex items-center gap-1.5 hud-chip rounded-2xl p-1">
             <button id="modeTournament" type="button" class="mode-card active rounded-xl px-3 py-2 text-left">
-              <div class="font-display text-xs font-bold uppercase text-white flex items-center gap-1">⚔️ Tournament</div>
+              <div class="font-display text-xs font-bold text-white flex items-center gap-1">Tournament</div>
               <div class="text-[9px] text-slate-400 leading-tight">4P → 1v1 Final</div>
             </button>
             <button id="modeBoss" type="button" class="mode-card rounded-xl px-3 py-2 text-left">
-              <div class="font-display text-xs font-bold uppercase text-white flex items-center gap-1">👑 1 vs All</div>
+              <div class="font-display text-xs font-bold text-white flex items-center gap-1">1 vs All</div>
               <div class="text-[9px] text-slate-400 leading-tight">Steal the Crown</div>
             </button>
           </div>
@@ -1167,12 +1164,12 @@
           </button>
 
           <button id="btnStoryOpen" type="button" class="hud-chip rounded-2xl px-3 py-2 text-xs font-black text-yellow-200 hover:border-yellow-400 transition flex items-center gap-1.5 shrink-0" title="Story Mode">
-            <span class="lobby-chip-label">📖 Story</span>
+            <span class="lobby-chip-label">Story</span>
           </button>
 
           <button id="btnStartGame" type="button" class="btn-gold rounded-2xl px-6 sm:px-9 py-3.5 sm:py-4 text-base sm:text-xl flex items-center gap-2 shrink-0">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="#0b1120" stroke="#0b1120" stroke-width="1.5" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z"/></svg>
-            <span>FIGHT</span>
+            <span>Fight</span>
           </button>
         </div>
       </div>
@@ -1181,14 +1178,14 @@
       <div class="lobby-mode-mobile grid grid-cols-2 gap-1.5 sm:hidden">
         <button id="modeTournamentMob" type="button" class="mode-card active rounded-xl px-2.5 py-1.5 text-left flex items-center justify-between">
           <div>
-            <div class="font-display text-[11px] font-bold uppercase text-white">⚔️ Tournament</div>
+            <div class="font-display text-[11px] font-bold text-white">Tournament</div>
             <div class="text-[9px] text-slate-400">4P → 1v1 Final</div>
           </div>
           <span class="mode-check text-[8px] font-black px-1.5 py-px rounded bg-yellow-400 text-slate-950">ON</span>
         </button>
         <button id="modeBossMob" type="button" class="mode-card rounded-xl px-2.5 py-1.5 text-left flex items-center justify-between">
           <div>
-            <div class="font-display text-[11px] font-bold uppercase text-white">👑 1 vs All</div>
+            <div class="font-display text-[11px] font-bold text-white">1 vs All</div>
             <div class="text-[9px] text-slate-400">Steal Crown</div>
           </div>
           <span class="mode-check text-[8px] font-black px-1.5 py-px rounded bg-yellow-400 text-slate-950">ON</span>
@@ -1203,7 +1200,7 @@
       <div class="w-10 h-1 rounded-full bg-slate-600/80 mx-auto mb-3 sm:hidden"></div>
       <div class="flex items-center justify-between gap-2 mb-3">
         <div>
-          <h2 id="sheetTitle" class="font-display text-lg sm:text-xl font-bold uppercase text-yellow-300 leading-none">Suits Locker</h2>
+          <h2 id="sheetTitle" class="font-display text-lg sm:text-xl font-bold text-yellow-300 leading-none">Suits Locker</h2>
           <p id="sheetSubtitle" class="text-[11px] text-slate-400 mt-0.5">Switch suits live on the rooftop behind you.</p>
         </div>
         <button id="btnCloseSheet" type="button" class="rounded-xl bg-slate-900 border border-slate-700 px-3 py-1.5 text-xs font-black text-slate-200 hover:border-yellow-400 transition flex items-center gap-1"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>Close</button>
@@ -1213,10 +1210,10 @@
       <div id="panelLocker" class="hidden overflow-y-auto pr-0.5">
         <div class="rounded-xl bg-slate-950/80 border border-yellow-400/35 p-2.5 mb-2.5">
           <div class="flex items-center justify-between mb-2">
-            <span class="font-display text-[11px] font-bold uppercase tracking-wider text-yellow-300">🦇 Customize Your Batman</span>
+            <span class="font-display text-[11px] font-bold text-yellow-300">Customize your Batman</span>
             <div class="inline-flex items-center gap-1">
-              <button type="button" data-touch-mode="dpad" class="touch-mode-btn rounded-md px-2 py-0.5 text-[9px] font-black border transition">✚ D-Pad</button>
-              <button type="button" data-touch-mode="analog" class="touch-mode-btn rounded-md px-2 py-0.5 text-[9px] font-black border transition">🕹 Analog</button>
+              <button type="button" data-touch-mode="dpad" class="touch-mode-btn rounded-md px-2 py-0.5 text-[9px] font-black border transition">D-Pad</button>
+              <button type="button" data-touch-mode="analog" class="touch-mode-btn rounded-md px-2 py-0.5 text-[9px] font-black border transition">Analog</button>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px]">
@@ -1252,8 +1249,8 @@
           </div>
         </div>
         <div id="lockerGenderTabs" class="grid grid-cols-2 gap-1.5 mb-2.5 p-1 rounded-xl bg-slate-950/90 border border-slate-700/80">
-          <button type="button" data-locker-tab="male" class="locker-tab-btn rounded-lg py-1.5 text-[11px] font-black uppercase tracking-wider border transition">🦇 BATMAN (5)</button>
-          <button type="button" data-locker-tab="female" class="locker-tab-btn rounded-lg py-1.5 text-[11px] font-black uppercase tracking-wider border transition">✨ BATWOMAN (4)</button>
+          <button type="button" data-locker-tab="male" class="locker-tab-btn rounded-lg py-1.5 text-[11px] font-black border transition">Batman (5)</button>
+          <button type="button" data-locker-tab="female" class="locker-tab-btn rounded-lg py-1.5 text-[11px] font-black border transition">Batwoman (4)</button>
         </div>
         <div id="costumeGrid" class="grid grid-cols-2 gap-2.5"></div>
         <!-- Additive Cosmetic Flair Coin Sink (all 9 free suits remain unlocked) -->
