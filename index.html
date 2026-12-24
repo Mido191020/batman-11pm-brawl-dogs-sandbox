@@ -8411,6 +8411,10 @@
     storyBossPhase2 = false;
     lastWasStory = false;
     if (onlineMode || onlineWs) closeOnlineRoom(true);
+    if (typeof onlineWs !== 'undefined') onlineWs = null;
+    if (typeof onlinePlayers !== 'undefined' && onlinePlayers) onlinePlayers.length = 0;
+    if (typeof onlineGuestDisconnected !== 'undefined') onlineGuestDisconnected = false;
+    if (typeof onlineMode !== 'undefined') onlineMode = false;
     if (btnPause) btnPause.classList.add('hidden');
     const om = document.getElementById('onlineModal');
     if (om) om.classList.add('hidden');
@@ -8459,6 +8463,7 @@
       return;
     }
     if (onlineMode) closeOnlineRoom(true);
+    if (typeof onlineWs !== 'undefined') onlineWs = null;
     if (btnPause) btnPause.classList.remove('hidden');
     if (lastWasStory) {
       launchStoryChapter(lastStoryChapter || 1);
