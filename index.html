@@ -2228,7 +2228,16 @@
   }
 
   function startAmbienceIfNeeded() {
-    if (!audioCtx || !masterOut || !noiseBuf || profile.muted) return;
+    if (!audioCtx || !masterOut || !noiseBuf) return;
+    const syncRainGain = () => {
+      if (!rainGain) return;
+      const target = profile.muted ? 0.0001 : 0.018;
+      rainGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.05);
+    };
+    if (profile.muted) {
+      syncRainGain();
+      return;
+    }
     if (!rainNode) {
       const src = audioCtx.createBufferSource();
       src.buffer = noiseBuf;
@@ -2237,12 +2246,13 @@
       lp.type = 'lowpass';
       lp.frequency.value = 420;
       const g = audioCtx.createGain();
-      g.gain.value = (profile.muted || profile.musicEnabled === false) ? 0.0001 : 0.018;
+      g.gain.value = 0.018;
       src.connect(lp).connect(g).connect(masterOut);
       src.start();
       rainNode = src;
       rainGain = g;
     }
+    syncRainGain();
     if (!localBgmTried && !localBgmFailed && profile.musicEnabled !== false && !profile.muted) {
       tryStartLocalBgm();
     } else if (localBgm && profile.musicEnabled !== false && !profile.muted && gameState === 'playing' && !document.hidden) {
