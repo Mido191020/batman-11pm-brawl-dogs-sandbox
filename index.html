@@ -4669,7 +4669,7 @@
     if (attacker.isPlayer || victim.isPlayer) haptic(isLethalSpark ? [20, 15, 35] : (isHeavy || isMeteorSpike) ? 22 : 12);
 
     // Smash-style damage-scaled hitstop + directional camera kick + impact flash
-    hitstop = isLethalSpark ? 0.155 : (isMeteorSpike ? 0.115 : Math.min(0.11, 0.032 + dmg * 0.002 + (isHeavy || isAirSlam || isDashStrike ? 0.028 : 0)));
+    hitstop = isLethalSpark ? 0.155 : (isMeteorSpike ? 0.115 : (isHeavy || isAirSlam || isDashStrike) ? Math.min(0.11, 0.06 + dmg * 0.002) : Math.min(0.055, 0.03 + dmg * 0.0015));
     shakeMag = isLethalSpark ? 15 : (isHeavy || isAirSlam || isDashStrike ? 9.5 : 4.5);
     const kickPower = isLethalSpark ? 13 : (isHeavy || isAirSlam || isDashStrike ? 7.5 : 3.2);
     camKickX = dir * kickPower;
@@ -6160,9 +6160,10 @@
           // Deflect Batarang back with Parry!
           if (o.parryTimer > 0 && !pr.deflected) {
             pr.deflected = true;
-            sendOnlineFx('parry', pr.x, pr.y, '#facc15', 'DEFLECTED! ⚡', true);
+            sendOnlineFx('parry', pr.x, pr.y, '#facc15', 'DEFLECT!', true);
             pr.ownerId = o.id;
-            pr.vx = -pr.vx * 1.25;
+            const _defSpd = Math.min(Math.abs(pr.vx) * 1.2, 1200);
+            pr.vx = (pr.vx > 0 ? -1 : 1) * _defSpd;
             pr.color = '#facc15';
             pr.life = 0.85;
             o.parryTimer = 0;
@@ -6174,7 +6175,7 @@
               profile.missions.counters.progress++;
             }
             spawnBurst(pr.x, pr.y, '#facc15', 12, 260);
-            addPopup(o.x, o.y - 78 * o.scale, 'DEFLECTED! ⚡', '#facc15', 20);
+            addPopup(o.x, o.y - 78 * o.scale, 'DEFLECT!', '#facc15', 20);
             break;
           }
           const owner = fighters.find(f => f.id === pr.ownerId) || { id: pr.ownerId, x: pr.x, costume: COSTUMES[0] };
