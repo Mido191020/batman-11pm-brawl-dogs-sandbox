@@ -6925,6 +6925,7 @@
     // Bat-Surge golden power aura — 2-layer additive halo, zero shadowBlur
     if (f.surgeTimer > 0) {
       const pulse = Math.sin(performance.now() * 0.02) * 3;
+      // Layer 1: outer soft halo
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.strokeStyle = 'rgba(250, 204, 21, 0.18)';
@@ -6932,6 +6933,10 @@
       ctx.beginPath();
       ctx.ellipse(0, -30, 26 + pulse, 40, 0, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.restore();
+      // Layer 2: inner bright core
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
       ctx.strokeStyle = 'rgba(254, 240, 138, 0.34)';
       ctx.lineWidth = 4;
       ctx.beginPath();
