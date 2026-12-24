@@ -5142,7 +5142,7 @@
           arenaRight = BASE_ARENA_RIGHT - 140;
           const leaderSet = new Set(tiedLeaders);
           for (const f of fighters) {
-            if (leaderSet.has(f)) {
+            if (leaderSet.has(f) && f.stocks > 0) {
               f.alive = true;
               f.damage = 160;
             } else {
