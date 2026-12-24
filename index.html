@@ -6678,12 +6678,19 @@
     }
   }
 
-  function paintTorso(ctx, suit, rimColor, isFlash, idleBob) {
+  function getSuitFlags(suit) {
     const sid = suit.id;
-    const isFemale = suit.gender === 'female';
-    const isBatwoman = sid === 'batwoman';
-    const isBatgirl = sid === 'batgirl';
-    const isRoseShadow = sid === 'rose_shadow';
+    return {
+      sid,
+      isFemale: suit.gender === 'female',
+      isBatwoman: sid === 'batwoman',
+      isBatgirl: sid === 'batgirl',
+      isRoseShadow: sid === 'rose_shadow',
+    };
+  }
+
+  function paintTorso(ctx, suit, rimColor, isFlash, idleBob) {
+    const { sid, isFemale, isBatwoman, isBatgirl, isRoseShadow } = getSuitFlags(suit);
     const bodySuitColor = suit.suit;
     const shoulderW = isFemale ? 9.8 : (sid === 'crimson' ? 13.6 : 12.6);
     const waistW = isFemale ? 5.6 : (sid === 'crimson' ? 8.8 : 8.4);
@@ -6839,11 +6846,7 @@
   }
 
   function paintHead(ctx, suit, rimColor, isFlash, headY, isBlinking, stunned) {
-    const sid = suit.id;
-    const isFemale = suit.gender === 'female';
-    const isBatwoman = sid === 'batwoman';
-    const isBatgirl = sid === 'batgirl';
-    const isRoseShadow = sid === 'rose_shadow';
+    const { sid, isFemale, isBatwoman, isBatgirl, isRoseShadow } = getSuitFlags(suit);
     const headR = isFemale ? 9.0 : 9.8;
     // Head base fill + moonlight rim outline
     const headCol = isFlash ? '#ffffff'
@@ -7007,12 +7010,8 @@
 
   function drawCapeFighter(f, nowMs, rx, runPhase, isMoving, speedRatio, idleBob, vdx, vdy, effectiveAccent) {
     const suit = f.costume || COSTUMES[0];
-    const sid = suit.id;
     const isFlash = f.flashWhite > 0;
-    const isFemale = suit.gender === 'female';
-    const isBatwoman = sid === 'batwoman';
-    const isBatgirl = sid === 'batgirl';
-    const isRoseShadow = sid === 'rose_shadow';
+    const { sid, isFemale, isBatwoman, isBatgirl, isRoseShadow } = getSuitFlags(suit);
     const bodySuitColor = suit.suit;
     const rimColor = isFlash ? '#ffffff'
       : isRoseShadow ? 'rgba(244, 114, 182, 0.58)'
