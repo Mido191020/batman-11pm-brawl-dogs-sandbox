@@ -4658,6 +4658,8 @@
         ? 'STORY ENDING · MIDNIGHT LEGEND'
         : wasStory
         ? `STORY CH.${clearedCh} · ROAD TO 11 PM`
+        : onlineMode
+        ? (fighters.length > 2 ? `ONLINE ${fighters.length}P · CROWN CLASH` : 'ONLINE 1V1 · CROWN CLASH')
         : selectedMode === 'boss' ? '1 VS ALL · CROWN STEAL' : '11 PM ROOFTOP FINAL',
       isPlayer: !!winner.isPlayer,
       hits: playerStats.hits,
@@ -4669,6 +4671,8 @@
     document.getElementById('endCostumeImg').src = winSuitObj.img;
     document.getElementById('endBadge').textContent = wasStory
       ? (clearedCh === 5 && winner.isPlayer ? '👑 Midnight Legend · Story Cleared!' : `Story Chapter ${clearedCh}`)
+      : onlineMode
+      ? (fighters.length > 2 ? `Online ${fighters.length}P · Crown Clash` : 'Online 1v1 · Crown Clash')
       : (selectedMode === 'boss' ? '1 vs All · Crown Steal' : '11 PM Rooftop Final');
     if (wasStory && storyPrevArena !== null) {
       profile.arena = storyPrevArena;

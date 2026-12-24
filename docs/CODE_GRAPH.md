@@ -28,7 +28,7 @@ flowchart LR
 ## 1. File Footprint
 | File | Lines | Role |
 |---|---:|---|
-| `index.html` | 8846 | Single-file zero-CDN client (CSS `1-360`, HTML `361-1451`, JS `1452-8843`) |
+| `index.html` | 8850 | Single-file zero-CDN client (CSS `1-360`, HTML `361-1451`, JS `1452-8847`) |
 | `worker/src/index.js` | 330 | Cloudflare Durable Object relay (`BrawlRoom`, 2-4P, zero timers) |
 | `sw.js` | 58 | Service Worker (3500ms timeout, invite query stripped from cache keys) |
 
@@ -46,28 +46,28 @@ flowchart LR
 | `applyMovementDrag()` | L4137 |
 | `tryJump()` | L4147 |
 | `finishMatch()` | L4584 |
-| `checkMatchEnd()` | L4731 |
-| `updateAI()` | L4852 |
-| `syncOnlineGuest()` | L5013 |
-| `sendOnlineHostSnapshot()` | L5289 |
-| `update()` | L5376 |
-| `updateHudPills()` | L5963 |
-| `getNameplateSprite()` | L6299 |
-| `drawMidnightRose()` | L6354 |
-| `drawFighter()` | L6434 |
-| `getSuitLayers()` | L6640 |
-| `paintTorso()` | L6692 |
-| `paintHead()` | L6848 |
-| `drawCapeFighter()` | L7011 |
-| `draw()` | L7382 |
-| `loop()` | L7660 |
-| `adaptResolution()` | L7719 |
-| `renderStoryModal()` | L7949 |
-| `closeOnlineRoom()` | L8104 |
-| `renderOnlineRoster()` | L8133 |
-| `resetOnlineRound()` | L8162 |
-| `startOnlineMatch()` | L8195 |
-| `connectOnlineRoom()` | L8261 |
+| `checkMatchEnd()` | L4735 |
+| `updateAI()` | L4856 |
+| `syncOnlineGuest()` | L5017 |
+| `sendOnlineHostSnapshot()` | L5293 |
+| `update()` | L5380 |
+| `updateHudPills()` | L5967 |
+| `getNameplateSprite()` | L6303 |
+| `drawMidnightRose()` | L6358 |
+| `drawFighter()` | L6438 |
+| `getSuitLayers()` | L6644 |
+| `paintTorso()` | L6696 |
+| `paintHead()` | L6852 |
+| `drawCapeFighter()` | L7015 |
+| `draw()` | L7386 |
+| `loop()` | L7664 |
+| `adaptResolution()` | L7723 |
+| `renderStoryModal()` | L7953 |
+| `closeOnlineRoom()` | L8108 |
+| `renderOnlineRoster()` | L8137 |
+| `resetOnlineRound()` | L8166 |
+| `startOnlineMatch()` | L8199 |
+| `connectOnlineRoom()` | L8265 |
 
 ## 3. Worker Entry Points (`worker/src/index.js`)
 | Function / Method | Line |
