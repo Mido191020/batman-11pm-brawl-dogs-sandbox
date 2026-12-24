@@ -1807,7 +1807,7 @@
   if (profile.equipped === 'champion') profile.equipped = 'dark89';
   if (!COSTUMES.some(c => c.id === profile.equipped)) profile.equipped = 'vigilante';
   if ((profile.name || '').trim().toLowerCase() === 'malak' && profile.equipped === 'vigilante' && !profile.suitPicked) {
-    profile.equipped = 'batwoman';
+    profile.equipped = 'catwoman';
   }
   if (!Array.isArray(profile.leaderboard)) profile.leaderboard = [];
   if (!profile.rivalry || typeof profile.rivalry !== 'object') profile.rivalry = {};
