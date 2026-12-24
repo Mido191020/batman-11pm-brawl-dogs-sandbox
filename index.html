@@ -5765,9 +5765,25 @@
         const minLX = arenaLeft + 80;
         const maxLX = Math.max(minLX + 40, arenaRight - 80);
         const isPort = height > width * 1.05;
-        lightningX = isPort
+        const rawLX = isPort
           ? Math.max(minLX, Math.min(maxLX, smoothCamX + (Math.random() - 0.5) * 240))
           : (minLX + Math.random() * (maxLX - minLX));
+        // Snap the strike to the nearest visible arena landmark so the flash never lands on empty sky
+        let snappedLX = rawLX;
+        if (typeof getArenaLandmarks === 'function') {
+          const lms = getArenaLandmarks();
+          if (lms && lms.length) {
+            let bestD = Infinity;
+            for (let li = 0; li < lms.length; li++) {
+              const lx = lms[li] && lms[li].x;
+              if (!isFinite(lx)) continue;
+              if (lx < minLX || lx > maxLX) continue;
+              const d = Math.abs(lx - rawLX);
+              if (d < bestD) { bestD = d; snappedLX = lx; }
+            }
+          }
+        }
+        lightningX = isFinite(snappedLX) ? snappedLX : rawLX;
         if (gameState === 'playing') sfxThunder();
       }
     }
