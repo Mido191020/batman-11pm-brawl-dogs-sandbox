@@ -3461,6 +3461,18 @@
         g.globalAlpha=1;
         glow(x+w,y,18,c+'55');
       }
+      // Helipad deck with landing ring and beacons.
+      inkFacet(g,'#0d1220',[430,300,470,268,610,268,650,300,650,370,430,370]);
+      inkFacet(g,'#1a2233',[470,268,610,268,650,300,610,300,470,300]);
+      g.strokeStyle='#facc15'; g.lineWidth=2;
+      g.beginPath(); g.ellipse(540,318,58,20,0,0,Math.PI*2); g.stroke();
+      g.fillStyle='#facc15';
+      g.fillRect(536,306,8,24); g.fillRect(520,314,40,8);
+      for (const bx of [438,642]) {
+        g.fillStyle='#ff58bc';
+        g.fillRect(bx-2,292,4,10);
+        glow(bx,292,14,'#ff58bc66');
+      }
       // Vanishing traffic lanes between the high rises.
       for (let i=0;i<20;i++) {
         const x=(i*137)%1100-40, y=201+(i*31)%74;
@@ -6925,6 +6937,7 @@
     // Bat-Surge golden power aura — 2-layer additive halo, zero shadowBlur
     if (f.surgeTimer > 0) {
       const pulse = Math.sin(performance.now() * 0.02) * 3;
+      // Layer 1: outer soft halo
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.strokeStyle = 'rgba(250, 204, 21, 0.18)';
@@ -6932,6 +6945,10 @@
       ctx.beginPath();
       ctx.ellipse(0, -30, 26 + pulse, 40, 0, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.restore();
+      // Layer 2: inner bright core
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
       ctx.strokeStyle = 'rgba(254, 240, 138, 0.34)';
       ctx.lineWidth = 4;
       ctx.beginPath();
