@@ -3518,11 +3518,163 @@
         }
       }
     }
-    // Deterministic rooftop concrete micro-grain speckles + wet rain sheen lip.
-    // Runs once on arena build; no per-frame cost, no Math.random, no shadowBlur.
+    // === Dark Gotham Noir rooftop architecture (pre-baked once, 0 per-frame cost) ===
     const h = c.height;
     let gseed = 7919;
     const grnd = () => { gseed = (gseed * 16807) % 2147483647; return (gseed - 1) / 2147483646; };
+
+    // 1) Dark wet-tar / gravel deck surface across the whole roof.
+    g.save();
+    const deckGrad = g.createLinearGradient(0, 0, 0, h);
+    deckGrad.addColorStop(0, '#0c1018');
+    deckGrad.addColorStop(0.35, '#11161f');
+    deckGrad.addColorStop(0.7, '#0d1219');
+    deckGrad.addColorStop(1, '#070a10');
+    g.fillStyle = deckGrad;
+    g.fillRect(0, 0, w, h);
+
+    // Subtle tar-patch seams running across the deck (low-contrast, wet look).
+    for (let i = 0; i < 7; i++) {
+      const sy = 14 + i * 11;
+      g.globalAlpha = 0.18;
+      g.fillStyle = i % 2 ? '#1b2330' : '#05070c';
+      g.fillRect(0, sy, w, 1);
+    }
+    // Wet sheen streaks (deterministic, near-horizontal) — rain pooled on tar.
+    g.globalAlpha = 1;
+    for (let i = 0; i < 34; i++) {
+      const sx = Math.floor(grnd() * w);
+      const sy = Math.floor(grnd() * (h - 6));
+      const sw = 14 + Math.floor(grnd() * 46);
+      g.globalAlpha = 0.04 + grnd() * 0.07;
+      g.fillStyle = grnd() > 0.5 ? '#9fb8cf' : '#d6e6f2';
+      g.fillRect(sx, sy, sw, 1);
+    }
+    g.globalAlpha = 1;
+
+    // 2) Beveled dark-stone parapet coping stones along the top ledge.
+    const copeH = 12;
+    for (let cx = 0; cx < w; cx += 44) {
+      const cw = Math.min(44, w - cx);
+      // Stone body.
+      g.fillStyle = '#232b38';
+      g.fillRect(cx, 8, cw, copeH);
+      // Top bevel highlight.
+      g.fillStyle = '#3a4556';
+      g.fillRect(cx, 8, cw, 3);
+      // Bottom bevel shadow.
+      g.fillStyle = '#0b0f17';
+      g.fillRect(cx, 8 + copeH - 3, cw, 3);
+      // Joint seam between coping stones.
+      g.fillStyle = '#06090f';
+      g.fillRect(cx + cw - 1, 8, 1, copeH);
+      // Subtle stone weather speckle.
+      if (grnd() > 0.55) {
+        g.globalAlpha = 0.14;
+        g.fillStyle = '#cfe0ee';
+        g.fillRect(cx + 3 + Math.floor(grnd() * Math.max(1, cw - 8)), 10, 4, 1);
+        g.globalAlpha = 1;
+      }
+    }
+    // Parapet under-lip shadow onto the deck.
+    const lipShadow = g.createLinearGradient(0, 8 + copeH, 0, 8 + copeH + 8);
+    lipShadow.addColorStop(0, 'rgba(0,0,0,0.45)');
+    lipShadow.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = lipShadow;
+    g.fillRect(0, 8 + copeH, w, 8);
+
+    // 3) Recessed skyscraper window bays & vertical stone pilasters on the drop-off.
+    // Placed in the lower third so the playfield reads as a roof edge over the city below.
+    const bayTop = Math.floor(h * 0.62);
+    const bayH = h - bayTop;
+    const pilW = 18;
+    for (let bx = 0; bx < w; bx += 96) {
+      // Stone pilaster between window bays.
+      g.fillStyle = '#1a202b';
+      g.fillRect(bx, bayTop, pilW, bayH);
+      g.fillStyle = '#333d4c';
+      g.fillRect(bx, bayTop, 2, bayH);
+      g.fillStyle = '#080b11';
+      g.fillRect(bx + pilW - 2, bayTop, 2, bayH);
+      // Recessed window bay (dark glass, faint amber/blue lit panes).
+      const bayX = bx + pilW;
+      const bayW = 72;
+      g.fillStyle = '#05070c';
+      g.fillRect(bayX, bayTop + 4, bayW, bayH - 4);
+      for (let wy = bayTop + 10; wy < h - 8; wy += 22) {
+        for (let wx = 0; wx < 3; wx++) {
+          const px = bayX + 6 + wx * 22;
+          const lit = grnd();
+          if (lit > 0.72) {
+            g.fillStyle = 'rgba(255, 176, 76, 0.55)';
+          } else if (lit > 0.5) {
+            g.fillStyle = 'rgba(126, 168, 214, 0.35)';
+          } else {
+            g.fillStyle = '#0b111c';
+          }
+          g.fillRect(px, wy, 16, 14);
+          // Window mullion cross.
+          g.fillStyle = '#060910';
+          g.fillRect(px + 7, wy, 1, 14);
+          g.fillRect(px, wy + 6, 16, 1);
+        }
+      }
+    }
+
+    // 4) Dark steel HVAC / AC vent boxes & conduit pipes tucked behind the walk-line.
+    // Drawn along the mid-upper deck strip so they read as roof equipment but never block the play area.
+    const eqY = 24;
+    const hvacBoxes = [
+      { x: Math.floor(w * 0.10), wBox: 70, hBox: 26 },
+      { x: Math.floor(w * 0.42), wBox: 88, hBox: 30 },
+      { x: Math.floor(w * 0.76), wBox: 64, hBox: 24 }
+    ];
+    for (const box of hvacBoxes) {
+      // Cast shadow on deck.
+      g.fillStyle = 'rgba(0,0,0,0.55)';
+      g.fillRect(box.x + 3, eqY + box.hBox - 3, box.wBox, 7);
+      // Steel body.
+      g.fillStyle = '#1c222c';
+      g.fillRect(box.x, eqY, box.wBox, box.hBox);
+      // Top bevel.
+      g.fillStyle = '#3a4453';
+      g.fillRect(box.x, eqY, box.wBox, 3);
+      // Left bevel.
+      g.fillStyle = '#2b3442';
+      g.fillRect(box.x, eqY, 2, box.hBox);
+      // Right/bottom shadow.
+      g.fillStyle = '#06090f';
+      g.fillRect(box.x + box.wBox - 2, eqY, 2, box.hBox);
+      g.fillRect(box.x, eqY + box.hBox - 2, box.wBox, 2);
+      // Intake louver grille.
+      for (let lv = 0; lv < 4; lv++) {
+        g.fillStyle = '#0a0e15';
+        g.fillRect(box.x + 8, eqY + 7 + lv * 4, box.wBox - 16, 2);
+      }
+      // Rivets.
+      g.fillStyle = '#566274';
+      g.fillRect(box.x + 4, eqY + 4, 2, 2);
+      g.fillRect(box.x + box.wBox - 6, eqY + 4, 2, 2);
+      g.fillRect(box.x + 4, eqY + box.hBox - 6, 2, 2);
+      g.fillRect(box.x + box.wBox - 6, eqY + box.hBox - 6, 2, 2);
+    }
+    // Conduit pipes running horizontally behind the AC units.
+    const pipeY = eqY + 34;
+    g.fillStyle = '#111620';
+    g.fillRect(0, pipeY, w, 5);
+    g.fillStyle = '#39434f';
+    g.fillRect(0, pipeY, w, 1);
+    g.fillStyle = '#05070b';
+    g.fillRect(0, pipeY + 4, w, 1);
+    // Pipe brackets.
+    for (let px = 40; px < w; px += 118) {
+      g.fillStyle = '#252d3a';
+      g.fillRect(px, pipeY - 2, 4, 9);
+      g.fillStyle = '#06090f';
+      g.fillRect(px + 4, pipeY - 2, 1, 9);
+    }
+
+    // 5) Deterministic dark gravel / concrete micro-grain speckles + wet rain sheen lip.
     g.save();
     for (let i = 0; i < 260; i++) {
       const gx = Math.floor(grnd() * w);
@@ -3545,6 +3697,7 @@
     // Thin specular lip line at very top for studio-lit crispness.
     g.fillStyle = 'rgba(226, 246, 255, 0.34)';
     g.fillRect(0, 0, w, 1);
+    g.restore();
     g.restore();
     return c;
   }
