@@ -4458,8 +4458,17 @@
     }
   }
 
+  function resetMatchHudState() {
+    lastSurgeHidden = lastDashCd = lastParryCd = null;
+    cdOverlayOpen = false;
+    impactFlash = 0;
+    comboPill.classList.add('hidden');
+    eventBannerText.classList.add('hidden');
+  }
+
   function startMatch(stage = 1) {
     skipNextRawFrameSample = true;
+    resetMatchHudState();
     ensureAudio();
     const rawName = (playerNameInput.value || '').trim().slice(0, 16);
     profile.name = rawName;

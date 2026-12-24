@@ -28,7 +28,7 @@ flowchart LR
 ## 1. File Footprint
 | File | Lines | Role |
 |---|---:|---|
-| `index.html` | 8856 | Single-file zero-CDN client (CSS `1-360`, HTML `361-1451`, JS `1452-8853`) |
+| `index.html` | 8865 | Single-file zero-CDN client (CSS `1-360`, HTML `361-1451`, JS `1452-8862`) |
 | `worker/src/index.js` | 330 | Cloudflare Durable Object relay (`BrawlRoom`, 2-4P, zero timers) |
 | `sw.js` | 58 | Service Worker (3500ms timeout, invite query stripped from cache keys) |
 
@@ -45,29 +45,29 @@ flowchart LR
 | `releaseJumpCut()` | L3897 |
 | `applyMovementDrag()` | L4143 |
 | `tryJump()` | L4153 |
-| `finishMatch()` | L4590 |
-| `checkMatchEnd()` | L4741 |
-| `updateAI()` | L4862 |
-| `syncOnlineGuest()` | L5023 |
-| `sendOnlineHostSnapshot()` | L5299 |
-| `update()` | L5386 |
-| `updateHudPills()` | L5973 |
-| `getNameplateSprite()` | L6309 |
-| `drawMidnightRose()` | L6364 |
-| `drawFighter()` | L6444 |
-| `getSuitLayers()` | L6650 |
-| `paintTorso()` | L6702 |
-| `paintHead()` | L6858 |
-| `drawCapeFighter()` | L7021 |
-| `draw()` | L7392 |
-| `loop()` | L7670 |
-| `adaptResolution()` | L7729 |
-| `renderStoryModal()` | L7959 |
-| `closeOnlineRoom()` | L8114 |
-| `renderOnlineRoster()` | L8143 |
-| `resetOnlineRound()` | L8172 |
-| `startOnlineMatch()` | L8205 |
-| `connectOnlineRoom()` | L8271 |
+| `finishMatch()` | L4599 |
+| `checkMatchEnd()` | L4750 |
+| `updateAI()` | L4871 |
+| `syncOnlineGuest()` | L5032 |
+| `sendOnlineHostSnapshot()` | L5308 |
+| `update()` | L5395 |
+| `updateHudPills()` | L5982 |
+| `getNameplateSprite()` | L6318 |
+| `drawMidnightRose()` | L6373 |
+| `drawFighter()` | L6453 |
+| `getSuitLayers()` | L6659 |
+| `paintTorso()` | L6711 |
+| `paintHead()` | L6867 |
+| `drawCapeFighter()` | L7030 |
+| `draw()` | L7401 |
+| `loop()` | L7679 |
+| `adaptResolution()` | L7738 |
+| `renderStoryModal()` | L7968 |
+| `closeOnlineRoom()` | L8123 |
+| `renderOnlineRoster()` | L8152 |
+| `resetOnlineRound()` | L8181 |
+| `startOnlineMatch()` | L8214 |
+| `connectOnlineRoom()` | L8280 |
 
 ## 3. Worker Entry Points (`worker/src/index.js`)
 | Function / Method | Line |
