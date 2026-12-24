@@ -5201,7 +5201,14 @@
         if (flags & 1024) ff.surgeTimer = Math.max(ff.surgeTimer, 0.12);
         else ff.surgeTimer = 0;
 
+        const wasAlive = !!ff.alive;
         ff.alive = !!(flags & 1);
+        if (ff.alive && !wasAlive) {
+          ff.x = tx;
+          ff.y = ty;
+          ff.vx = tvx;
+          ff.vy = tvy;
+        }
         ff.tripleRang = !!(flags & 2048);
 
         const isPredictingLocal = ff.isPlayer && ff.alive && !(flags & (32 | 16)) && ff.stunTimer <= 0 && ff.dashTimer <= 0;
