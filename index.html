@@ -5436,10 +5436,10 @@
         const wasAlive = !!ff.alive;
         ff.alive = !!(flags & 1);
         if (ff.alive && !wasAlive) {
-          ff.x = tx;
-          ff.y = ty;
-          ff.vx = tvx;
-          ff.vy = tvy;
+          ff.x = Number(row[1]) || 0;
+          ff.y = Number(row[2]) || 0;
+          ff.vx = Number(row[3]) || 0;
+          ff.vy = Number(row[4]) || 0;
         }
         ff.tripleRang = !!(flags & 2048);
 
