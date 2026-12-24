@@ -4669,7 +4669,7 @@
     if (attacker.isPlayer || victim.isPlayer) haptic(isLethalSpark ? [20, 15, 35] : (isHeavy || isMeteorSpike) ? 22 : 12);
 
     // Smash-style damage-scaled hitstop + directional camera kick + impact flash
-    hitstop = isLethalSpark ? 0.155 : (isMeteorSpike ? 0.115 : Math.min(0.11, 0.032 + dmg * 0.002 + (isHeavy || isAirSlam || isDashStrike ? 0.028 : 0)));
+    hitstop = isLethalSpark ? 0.155 : (isMeteorSpike ? 0.115 : (isHeavy || isAirSlam || isDashStrike) ? Math.min(0.11, 0.06 + dmg * 0.002) : Math.min(0.055, 0.03 + dmg * 0.0015));
     shakeMag = isLethalSpark ? 15 : (isHeavy || isAirSlam || isDashStrike ? 9.5 : 4.5);
     const kickPower = isLethalSpark ? 13 : (isHeavy || isAirSlam || isDashStrike ? 7.5 : 3.2);
     camKickX = dir * kickPower;
