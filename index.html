@@ -8287,7 +8287,7 @@
     storyBossPhase2 = false;
     lastWasStory = false;
     if (onlineMode || onlineWs) closeOnlineRoom(true);
-    if (btnPause) btnPause.classList.remove('hidden');
+    if (btnPause) btnPause.classList.add('hidden');
     const om = document.getElementById('onlineModal');
     if (om) om.classList.add('hidden');
     const sm = document.getElementById('storyModal');
