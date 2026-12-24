@@ -4085,6 +4085,7 @@
   }
 
   function spawnBurst(x, y, color, count = 10, speed = 250, effect = '', direction = 1) {
+    if (typeof IS_COARSE_POINTER !== 'undefined' && IS_COARSE_POINTER && typeof particleCount !== 'undefined' && typeof MAX_PARTICLES !== 'undefined' && particleCount > MAX_PARTICLES * 0.6) return;
     const n = perfLowMode ? Math.max(1, Math.ceil(count * 0.5)) : count;
     for (let i = 0; i < n; i++) {
       let pt;
