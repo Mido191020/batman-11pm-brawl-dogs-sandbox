@@ -1,0 +1,45 @@
+name: Full Automated Verification Engine
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - 'codex/**'
+      - 'agy/**'
+      - 'feat/**'
+      - 'fix/**'
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify-5-layers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository with full history for diff review
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Run 5-Layer Real Verification Engine
+        run: node scripts/verify_all.cjs
+
+      - name: Upload verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-report-${{ github.sha }}
+          path: logs/verify_report.json
+          retention-days: 14

@@ -9,10 +9,16 @@
   "theme_color": "#050811",
   "icons": [
     {
-      "src": "data:image/svg+xml;utf8,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%23050811'/%3E%3Cellipse cx='96' cy='96' rx='78' ry='50' fill='%23facc15' stroke='%230b1120' stroke-width='4'/%3E%3Cpath d='M96 66l7 10 8-12 5 20c14-12 31-12 45 2-15 6-24 15-28 28-10-10-19-10-26 2-5-7-8-8-11 8-3-16-6-15-11-8-7-12-16-12-26-2-4-13-13-22-28-28 14-14 31-14 45-2l5-20 8 12 7-10z' fill='%23050811'/%3E%3C/svg%3E",
-      "sizes": "192x192",
+      "src": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20192%20192'%3E%3Crect%20width%3D'192'%20height%3D'192'%20rx%3D'40'%20fill%3D'%23090c15'%2F%3E%3Cellipse%20cx%3D'96'%20cy%3D'96'%20rx%3D'87'%20ry%3D'54'%20fill%3D'%23ffcf28'%2F%3E%3Cpath%20d%3D'M19%2082Q39%2060%2076%2067L84%2086L88%2068L93%2076H99L104%2068L108%2086L116%2067Q153%2060%20173%2082Q143%2084%20145%20111Q125%20100%20122%20120Q105%20106%2096%20134Q87%20106%2070%20120Q67%20100%2047%20111Q49%2084%2019%2082Z'%20fill%3D'%23090c15'%2F%3E%3C%2Fsvg%3E",
+      "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20192%20192'%3E%3Crect%20width%3D'192'%20height%3D'192'%20rx%3D'40'%20fill%3D'%23090c15'%2F%3E%3Cg%20transform%3D'translate(19.2%2019.2)%20scale(.8)'%3E%3Cellipse%20cx%3D'96'%20cy%3D'96'%20rx%3D'87'%20ry%3D'54'%20fill%3D'%23ffcf28'%2F%3E%3Cpath%20d%3D'M19%2082Q39%2060%2076%2067L84%2086L88%2068L93%2076H99L104%2068L108%2086L116%2067Q153%2060%20173%2082Q143%2084%20145%20111Q125%20100%20122%20120Q105%20106%2096%20134Q87%20106%2070%20120Q67%20100%2047%20111Q49%2084%2019%2082Z'%20fill%3D'%23090c15'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ]
 }

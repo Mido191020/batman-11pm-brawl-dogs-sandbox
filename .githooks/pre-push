@@ -1,0 +1,27 @@
+#!/bin/sh
+# Unbreakable verification gate: refuse to push unless every layer passes.
+# Install once with either:
+#   git config core.hooksPath .githooks
+#   node scripts/install_hooks.cjs
+
+set -u
+
+# Hard block: never allow pushing directly to main.
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "[pre-push] BLOCKED: direct push to 'main' is forbidden. Use a feature branch + PR." >&2
+    exit 1
+  fi
+done
+
+echo "[pre-push] Running node scripts/verify_all.cjs ..."
+node scripts/verify_all.cjs
+status=$?
+
+if [ "$status" -ne 0 ]; then
+  echo "[pre-push] BLOCKED: verification failed (exit $status). Push aborted." >&2
+  exit 1
+fi
+
+echo "[pre-push] Verification passed (exit 0). Proceeding with push."
+exit 0

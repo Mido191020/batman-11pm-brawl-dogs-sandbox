@@ -1,0 +1,270 @@
+'use strict';
+
+/**
+ * Layer 3: Real-Code Targeted Mutation Gate (Petrović et al., IEEE TSE 2021).
+ * Copies the ACTUAL repository files into an isolated temp workspace, injects
+ * real high-signal faults one at a time, and verifies that the ACTUAL test
+ * suites kill 100% of them. Zero fake toy fixtures.
+ */
+
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const execFile = require('node:util').promisify(require('node:child_process').execFile);
+
+const ROOT = path.resolve(__dirname, '..');
+
+function copyDir(src, dst) {
+  fs.mkdirSync(dst, { recursive: true });
+  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    const s = path.join(src, entry.name);
+    const d = path.join(dst, entry.name);
+    if (entry.isDirectory()) copyDir(s, d);
+    else fs.copyFileSync(s, d);
+  }
+}
+
+async function runNodeTest(cwd, suite, args = []) {
+  try {
+    await execFile(process.execPath, [suite, ...args], { cwd, timeout: 15000, maxBuffer: 256 * 1024 });
+    return 0;
+  } catch (error) {
+    const stderr = error.stderr || '';
+    const detected = /^AssertionError \[ERR_ASSERTION\]:/m.test(stderr)
+      || (suite === 'tests/perf_static_budget.cjs'
+        && stderr.startsWith('FAIL perf/static budget:') && stderr.includes('Found forbidden ctx.shadowBlur assignment'))
+      || (suite === 'tests/fuzz_real_code.cjs' && /^RangeError: Safari IndexSizeError: source rect/m.test(stderr));
+    if (error.code === 1 && !error.signal && !error.killed && detected) return 1;
+    throw new Error(suite + ' aborted: ' + (error.signal || error.code) + '\n' + (stderr || error.message).slice(0, 1000));
+  }
+}
+const MUTANTS = [
+  {
+    id: 'BOSS_CUE', file: 'index.html', suite: 'tests/phase4.cjs',
+    mutate: src => src.replaceAll('\r', '').replace('} else if (f.isBoss) {\n      ctx.save();', '} if (f.isBoss) {\n      ctx.save();')
+  },
+  {
+    id: 'PORTRAIT_CULL', file: 'index.html', suite: 'tests/phase3.cjs',
+    mutate: src => src.replaceAll('\r', '').replace('const reach = halfView +', 'const reach = Infinity +')
+  },
+  {
+    id: 'HUD_ROLE', file: 'index.html', suite: 'tests/phase3.cjs',
+    mutate: src => src.replaceAll('\r', '').replace('ref.local !== !!f.isPlayer', 'false')
+  },
+  {
+    id: 'RESET_TAP', file: 'index.html', suite: 'tests/phase2.cjs',
+    mutate: src => src.replaceAll('\r', '').replace('lastTapDir = lastTapTime = 0;', 'lastTapTime = 0;')
+  },
+  {
+    id: 'GUEST_CUT', file: 'index.html', suite: 'tests/phase2.cjs',
+    mutate: src => src.replaceAll('\r', '').replace('ff.pendingJumpCut = !!shortHop', 'ff.pendingJumpCut = false')
+  },
+  {
+    id: 'GUEST_SEND', file: 'index.html', suite: 'tests/phase2.cjs',
+    mutate: src => src.replaceAll('\r', '').replace('catch (_) { return; }\n        guestInputSeq', 'catch (_) {}\n        guestInputSeq')
+  },
+  {
+    id: 'FROZEN_INPUT', file: 'index.html', suite: 'tests/phase2.cjs',
+    mutate: src => src.replaceAll('\r', '').replace('if (hitstop > 0) {\n      hitstop -= dt;', 'if (hitstop > 0) { tickInputBuffer(inputBuffer, dt);\n      hitstop -= dt;')
+  },
+  {
+    id: 'SHORT_HOP', file: 'index.html', suite: 'tests/phase2.cjs',
+    mutate: src => src.replace(') f.vy *= 0.85', ') f.vy *= 0.68')
+  },
+  {
+    id: 'GUEST_DRAG', file: 'index.html', suite: 'tests/phase2.cjs',
+    mutate: src => src.replace('applyMovementDrag(ff, dt);', '')
+  },
+  {
+    id: 'COWL_RADIUS', file: 'index.html', suite: 'tests/phase5.cjs',
+    mutate: src => src.replace('9.0 : 9.8', '9.0 : 8.0')
+  },
+  {
+    id: 'M1_SHADOW_BLUR_PERF',
+    file: 'index.html',
+    // Closes the real oracle gap found in tests/phase0.cjs!
+    suite: 'tests/perf_static_budget.cjs',
+    mutate(src) {
+      const target = 'function drawArena() {';
+      if (!src.includes(target)) throw new Error('Anchor not found: drawArena');
+      return src.replace(target, `${target}\n    ctx.shadowBlur = 14;`);
+    }
+  },
+  {
+    id: 'M2_PAID_SUIT_GATE',
+    file: 'index.html',
+    suite: 'tests/phase0.cjs',
+    mutate(src) {
+      const re = /cost:\s*0/;
+      if (!re.test(src)) throw new Error('Anchor not found: cost: 0');
+      return src.replace(re, 'cost: 250');
+    }
+  },
+  {
+    id: 'M3_ROOFTOP_PLATFORM_REGRESSION',
+    file: 'index.html',
+    suite: 'tests/phase0.cjs',
+    mutate(src) {
+      const re = /platforms:\s*\[\]/;
+      if (!re.test(src)) throw new Error('Anchor not found: platforms: []');
+      return src.replace(re, 'platforms: [{x:120,y:320,w:140}]');
+    }
+  },
+  {
+    id: 'M4_EXTERNAL_CDN_URL',
+    file: 'index.html',
+    suite: 'tests/phase0.cjs',
+    mutate(src) {
+      const target = '</head>';
+      if (!src.includes(target)) throw new Error('Anchor not found: </head>');
+      return src.replace(target, '  <link rel="stylesheet" href="https://cdn.example.com/leak.css">\n</head>');
+    }
+  },
+  {
+    id: 'M5_GUEST_FORGE_MATCH_END',
+    file: 'worker/src/index.js',
+    suite: 'tests/relay.cjs',
+    mutate(src) {
+      const target1 = 'if ((msg.kind === "match_end" || msg.kind === "fx") && meta.role !== "host") return;';
+      const target2 = 'if (meta.role !== "host" && !BrawlRoom.GUEST_EVENT_KINDS.has(msg.kind)) return;';
+      if (!src.includes(target1) || !src.includes(target2)) throw new Error('Anchor not found: match_end host guard');
+      return src.replace(target1, '// MUTATED: host guard removed').replace(target2, '// MUTATED: allowlist removed');
+    }
+  },
+  {
+    id: 'M6_WORKER_TIMER_LEAK',
+    file: 'worker/src/index.js',
+    suite: 'tests/phase0.cjs',
+    mutate(src) {
+      const target = 'export class BrawlRoom extends DurableObject {';
+      if (!src.includes(target)) throw new Error('Anchor not found: BrawlRoom');
+      return src.replace(target, `${target}\n  _leak() { setInterval(() => {}, 500); }`);
+    }
+  },
+  {
+    id: 'M7_SW_CACHE_INVITE_QUERY',
+    file: 'sw.js',
+    suite: 'tests/cache.cjs',
+    mutate(src) {
+      // Preserve fetch routing so the cache-size assertion observes the leaked key.
+      const target = 'cache.put(key, copy)';
+      return src.replace(target, 'cache.put(new URL(request.url).search ? request.url : key, copy)');
+    }
+  },
+  {
+    id: 'M8_SAFARI_DECK_CROP_UNCLAMPED',
+    file: 'index.html',
+    suite: 'tests/fuzz_real_code.cjs',
+    mutate(src) {
+      const target = 'const sw = Math.min(aw, deckArtCanvas.width - sx);';
+      if (!src.includes(target)) throw new Error('Anchor not found: deckArtCanvas sw clamp');
+      return src.replace(target, 'const sw = aw;');
+    }
+  },
+  {
+    id: 'M9_4P_ALLOW_SOLO_START',
+    file: 'worker/src/index.js',
+    suite: 'tests/relay.cjs',
+    mutate(src) {
+      const target = 'if (liveSockets.length < 2 || liveSockets.length > BrawlRoom.MAX_ROOM_PLAYERS) return;';
+      if (!src.includes(target)) throw new Error('Anchor not found: solo start guard');
+      return src.replace(target, '// MUTATED: allow solo start');
+    }
+  },
+  {
+    id: 'M10_4P_SPOOF_INPUT_PID',
+    file: 'worker/src/index.js',
+    suite: 'tests/relay.cjs',
+    mutate(src) {
+      const target = 'hostWs.send(JSON.stringify({ ...msg, type: "input", pid: meta.pid }));';
+      if (!src.includes(target)) throw new Error('Anchor not found: input pid stamp');
+      return src.replace(target, 'hostWs.send(message);');
+    }
+  },
+  {
+    id: 'M11_GHOST_SOCKET_IN_ROOM_PLAYERS',
+    file: 'worker/src/index.js',
+    suite: 'tests/dst_room.cjs',
+    mutate(src) {
+      const target = 'if (meta && !meta.disconnected) players.push(BrawlRoom.formatPlayer(meta));';
+      if (!src.includes(target)) throw new Error('Anchor not found: getRoomPlayers disconnected filter');
+      return src.replace(target, 'if (meta) players.push(BrawlRoom.formatPlayer(meta));');
+    }
+  },
+  {
+    id: 'M12_ACK_BY_PID_IGNORED',
+    file: 'index.html',
+    suite: 'tests/client_4p_state.cjs',
+    mutate(src) {
+      const target = 'const perPid = snap.ackByPid;';
+      if (!src.includes(target)) throw new Error('Anchor not found: per-pid ack lookup');
+      return src.replace(target, 'const perPid = null;');
+    }
+  },
+  {
+    id: 'M13_4P_SUDDEN_DEATH_DISABLED',
+    file: 'index.html',
+    suite: 'tests/client_4p_state.cjs',
+    mutate(src) {
+      const target = 'if (roundStage >= 2 && sorted.length >= 2 && tiedLeaders.length >= 2 && !suddenDeath) {';
+      if (!src.includes(target)) throw new Error('Anchor not found: sudden death condition');
+      return src.replace(target, 'if (roundStage === 2 && sorted.length >= 2 && tiedLeaders.length >= 2 && !suddenDeath) {');
+    }
+  }
+];
+
+let killed = 0;
+const survivors = [];
+const pending = MUTANTS.slice();
+
+async function runBatch() {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'batman-mut-'));
+  try {
+    for (const rel of ['index.html', 'sw.js', 'manifest.json']) {
+      fs.copyFileSync(path.join(ROOT, rel), path.join(tmpDir, rel));
+    }
+    for (const rel of ['worker/src', 'tests']) {
+      copyDir(path.join(ROOT, rel), path.join(tmpDir, rel));
+    }
+    while (pending.length) {
+      const m = pending.shift();
+      const filePath = path.join(tmpDir, m.file);
+      const original = fs.readFileSync(filePath, 'utf8');
+      const mutated = m.mutate(original);
+      if (mutated === original) {
+        throw new Error(`Mutant ${m.id} produced no change in ${m.file}`);
+      }
+      fs.writeFileSync(filePath, mutated, 'utf8');
+      try {
+        const status = await runNodeTest(tmpDir, m.suite);
+        if (status === 1) {
+          killed++;
+        } else {
+          survivors.push({ id: m.id, file: m.file, suite: m.suite });
+        }
+      } finally {
+        fs.writeFileSync(filePath, original, 'utf8');
+      }
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+async function main() {
+  // A real suite with a missing input exits 1 without testing any mutant.
+  await require('node:assert/strict').rejects(
+    runNodeTest(ROOT, 'tests/phase0.cjs', ['index.html/missing']),
+    /aborted: 1[\s\S]*?(ENOENT|ENOTDIR)/
+  );
+  const count = Math.min(3, os.availableParallelism());
+  const results = await Promise.allSettled(Array.from({length: count}, runBatch));
+  for (const result of results) if (result.status === 'rejected') throw result.reason;
+  if (survivors.length > 0) {
+    console.error(`FAIL mutation gate: ${killed}/${MUTANTS.length} killed. Survivors:`, survivors);
+    process.exit(1);
+  }
+
+  console.log(`PASS real-code mutation gate: ${killed}/${MUTANTS.length} real mutants killed (100% kill rate)`);
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });

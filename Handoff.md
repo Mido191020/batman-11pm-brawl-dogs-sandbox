@@ -1,0 +1,52 @@
+# Current handoff
+
+**2026-12-24 · PR #22 Issues #1–#6 Fixed (Uncommitted) · Sprint 11B open**
+
+**Next action** Human review of uncommitted PR #22 Batch A+B fixes (`git diff --stat`), then decide commit/push and run single-variable `adaptResolution()` paired experiment for Sprint 11B.
+
+## Starting point
+
+- Branch `agy/09-verify-and-4p`, base HEAD `66acdab` (with uncommitted Batch A–C fixes in `index.html`, `worker/src/index.js`, `tests/relay.cjs`, and workflow docs). Do NOT touch `main`.
+- Verification gate: **`19 passed, 0 failed, 1 skipped`** (`--repeat 3`, `flaky=0`, optional Playwright E2E skipped in `verify_all.cjs`), **`23/23` real mutants killed (100%)**, **`P0=0, P1=0`**.
+- Bot playtest: `node tests/playtest_bots.cjs --mode=all --players=4 --duration=16` passes (`PLAYTEST_BOTS_PASS`, 0 errors).
+- Chrome `159.0.8154.113`, Node `v24.22.3`, Power mode `Balanced`.
+
+## Sprint 11A — Controlled 6×30s Benchmark + 10s Trace (COMPLETE)
+
+- **Desktop (`1280×720`, 1× CPU, 3×30s):** median `56.1 FPS` (`55.1..57.7`), `p95 = 17.3 ms` (`17..32`), **`workP95 = 0.7 ms`** (`0.7..1.0`), `worst = 382.9 ms`, `dprEvents = 3–4` mid-match (`1.5 → 1 → 0.85`).
+- **Mobile (`390×844`, 4× CPU, 3×30s):** median `43.0 FPS` (`30.6..45.6`), `p95 = 66.6 ms` (`66.4..116.6`), **`workP95 = 6.2 ms`** (`4.3..11.8`), `worst = 249.8 ms`, `dprEvents = 1–2` mid-match.
+- **10s Mobile Chrome Trace:** `RunTask = 23,193.5 ms`, `FireAnimationFrame = 2,267.4 ms`, `FunctionCall = 2,103.5 ms`, `GPUTask = 1,634.8 ms`, `Layout = 159.8 ms`, `UpdateLayoutTree = 120.5 ms`.
+- **Key finding:** JS simulation work is tiny (`<1 ms` desktop, `6.2 ms` mobile). The dominant spikes are compositor/GPU stalls + mid-match `adaptResolution()` `resizeCanvas()` reallocations.
+
+## Sprint 11B — First Pass Result (OPEN — T11B Not Met)
+
+Applied dirty-flagging for `tSurgeBtn`/`tDashBtn`/`tParryBtn`/`cdOverlay`, bounded tie loop in `checkMatchEnd()`, and `Math.sqrt` in `updateTrailChain()`.
+- **Candidate `11b` (2×20s):** Desktop median `54.35 FPS` (`p95 = 33.2 ms`, `workP95 = 2.25 ms`, `dprEvents = 2–3`). Mobile median `35.75 FPS` (`p95 = 74.35 ms`, `workP95 = 10.4 ms`, `worst = 707.95 ms`, `dprEvents = 1`).
+- **Verdict:** Did **not** beat baseline `p95` range. Do **not** claim Sprint 11B closed. `adaptResolution()` was left unchanged to preserve `tests/phase3.cjs` assertions.
+
+## Shipped Changes (Verified by `verify_all.cjs`)
+
+1. **Security hardening (`index.html`, `worker/src/index.js`, `sw.js`):**
+   - Restricted `?ws=` query parameter to `*.workers.dev`, `localhost`, and `127.0.0.1`.
+   - Clamped guest `fx` coordinates, sliced `label` to 24 chars, validated hex `color`, capped `ringBeams.length < 8`.
+   - Guarded guest `match_end` on `gameState === 'playing'` and `msg.from === 'host'`.
+   - Replaced raw `{ ...msg }` spread in Worker `event` broadcast with explicit allowlisted fields.
+   - Scoped `sw.js` cache cleanup to `k.startsWith('batman-11pm-')`.
+   - Coerced `localStorage` numeric fields for `leaderboard` and `rivalry`.
+2. **Difficulty Levels (`S13`):** Added `Rookie` / `Knight` / `Legend +50%` lobby picker (`easy`/`normal`/`hard`) with strict allowlist fallback, scaling AI speed/parry/attack rates and coin rewards (locked to `normal` in online mode).
+3. **Boss pacing:** Used uncapped `rawDamage` for knockback/launch scaling (display still caps at 280) and raised Boss `defMult` (`0.62 → 0.78`, titan `0.55 → 0.65`).
+4. **Coin-sink Cosmetic Flair Shop:** Added safe `createElement`/`textContent` `FLAIR_SHOP` in locker (`profile.flair`, all 9 free suits stay untouched) and updated end-card goal hint.
+5. **Leaderboard & end-card copy:** Fixed `finishMatch()` so bot wins never attribute player stats or push `0 KO / 0 Parry` rows; labeled `Online 3P/4P`, `Online 1v1`, `Semi-Final (4)`, and `Grand Final 1v1`; fixed `showStocks` for online 2–4P, `peer_left` non-promoted guest copy, and lobby `Online 2–4P` chip.
+6. **Demo reference:** Saved X/Twitter demo inspiration link in [DEMO_REFERENCES.md](docs/DEMO_REFERENCES.md).
+7. **PR #22 Batch A+B fixes (uncommitted on `66acdab`):**
+   - **Issue 1 (Security):** Tightened `getOnlineWsBase()` to exact `batman-11pm-rooms.at744245.workers.dev` (`wss:`) or `localhost`/`127.0.0.1` only when page host matches; Worker `Number.isFinite` `fx` coords, `HOST_EVENT_KINDS`, `inMatch` guard on `join`/`match_end`, zero-timer `Date.now()` rate window (`400/s`), and profile `coins`/`crowns`/`flair`/`batStyle` validation + negative-case tests in `tests/relay.cjs`.
+   - **Issue 2–3 (Online 3–4P UI, Flair & Leaderboard):** `ko_ring` double KO ring burst (`ringBeams.length < 8`), owned `fl.trim` re-equip in `FLAIR_SHOP`, filtered 0/0 bot-win leaderboard entries.
+   - **Issue 4–6 (Physics, Caches, Polish):** `applyMovementDrag()` surge multiplier (`1.14`), guest `inputBuffer.cut` airborne guard, `Math.round(f.damage)` tie check, `suitLayers` keyed by `(suit, rimColor)`, single-entry `nameplateCache` eviction, `startMatch()` `longFrameCount`/`longestFrameMs` reset, FIFO `trails.shift()`, dedicated `hairHi` `beginPath()`, `'tactical'` ear silhouette, simplified ostinato frequency, explicit `storyPortrait(ch)` suit IDs.
+
+## Open Risks & Next Steps
+
+- Sprint 11B stays open pending a single-variable test of mid-match `adaptResolution()` / compositor stalls.
+- **OpenCode review & 4P bot harness fix (2026-12-24):** Fixed `tests/playtest_bots.cjs` (portable Playwright resolution, `p1`–`p4` seat assignment in `createSimRelay()`, wait for guest `onlineRole` + `#btnOnlineStart` instead of pre-match `onlineMode`). Full `--mode=all --players=4 --duration=16` now passes (`offline p95Ms=2.8`, `desktop/mobile peakVy=-624`, `4P online desyncMedian=24.52px, desyncP95=68.71px, p95Ms=3.0, disconnectRecovered=true`, 0 errors).
+- **Story Ch.1 pacing fix:** Raised Ch.1 from `1` to `2` stocks in `index.html` after the 100-game soak (`4aefd94`) showed `9.4s` median / `2.8s` min Ch.1 duration.
+- **OpenCode governance:** Restart any OpenCode session started before `opencode.json` was added so `"edit": "deny"` and `"git push*": "deny"` take effect.
+- Physical iOS/Android touch and live Cloudflare WAN tests remain manual-only.

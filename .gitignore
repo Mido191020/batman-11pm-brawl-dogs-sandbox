@@ -1,0 +1,11 @@
+# Local runtime, cache, and scratch artifacts
+.omx/
+scratch/
+worker/.wrangler/
+logs/verify_report.json
+logs/playtest-screenshots/
+logs/playtest_telemetry.json
+docs/demo_videos/*.mp4
+node_modules/
+.env
+.env.*

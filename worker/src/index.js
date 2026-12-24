@@ -13,6 +13,23 @@ function sanitizeRoomCode(raw) {
 }
 
 export class BrawlRoom extends DurableObject {
+  static MAX_ROOM_PLAYERS = 4;
+  static SEAT_PIDS = ["p1", "p2", "p3", "p4"];
+  static GUEST_EVENT_KINDS = new Set(["emote", "rematch_req"]);
+  static HOST_EVENT_KINDS = new Set(["fx", "match_end", "emote", "rematch_req"]);
+  static RATE_WINDOW_MS = 1000;
+  static RATE_MAX_MSGS = 400;
+
+  static formatPlayer(meta) {
+    return {
+      pid: meta.pid,
+      role: meta.role,
+      name: meta.name || meta.role,
+      suit: meta.suit || "vigilante",
+      batStyle: meta.batStyle || null
+    };
+  }
+
   async fetch(request) {
     const url = new URL(request.url);
     const upgradeHeader = request.headers.get("Upgrade");
@@ -21,22 +38,27 @@ export class BrawlRoom extends DurableObject {
     }
 
     const code = sanitizeRoomCode(url.pathname.split("/").pop()) || "ROOM";
-    const existing = this.ctx.getWebSockets();
-    if (existing.length >= 2) {
+    const existing = this.ctx.getWebSockets().filter((s) => {
+      const m = s.deserializeAttachment();
+      return m && !m.disconnected;
+    });
+    const inActiveMatch = existing.some((s) => !!s.deserializeAttachment()?.inMatch);
+    if (existing.length >= BrawlRoom.MAX_ROOM_PLAYERS || inActiveMatch) {
+      const reason = inActiveMatch ? "Match already in progress" : "Room is full";
       const pair = new WebSocketPair();
       const [client, server] = Object.values(pair);
       server.accept();
-      server.send(JSON.stringify({ type: "error", message: "Room is full" }));
-      server.close(1008, "Room is full");
+      server.send(JSON.stringify({ type: "error", message: reason }));
+      server.close(1008, reason);
       return new Response(null, { status: 101, webSocket: client });
     }
 
-    const hasHost = existing.some((s) => {
-      const meta = s.deserializeAttachment();
-      return meta && meta.role === "host";
-    });
+    const usedPids = new Set(existing.map((s) => s.deserializeAttachment()?.pid));
+    const hasHost = existing.some((s) => s.deserializeAttachment()?.role === "host");
     const role = hasHost ? "guest" : "host";
-    const pid = role === "host" ? "p1" : "p2";
+    const pid = !hasHost && !usedPids.has("p1")
+      ? "p1"
+      : (BrawlRoom.SEAT_PIDS.find((id) => !usedPids.has(id)) || `p${existing.length + 1}`);
 
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
@@ -45,9 +67,10 @@ export class BrawlRoom extends DurableObject {
       pid,
       role,
       code,
-      name: role === "host" ? "Host" : "Guest",
+      name: role === "host" ? "Host" : pid.toUpperCase(),
       suit: "vigilante",
-      batStyle: null
+      batStyle: null,
+      inMatch: false
     });
 
     server.send(JSON.stringify({ type: "welcome", pid, role, code }));
@@ -60,16 +83,9 @@ export class BrawlRoom extends DurableObject {
     const players = [];
     for (const ws of this.ctx.getWebSockets()) {
       const meta = ws.deserializeAttachment();
-      if (meta) {
-        players.push({
-          pid: meta.pid,
-          role: meta.role,
-          name: meta.name || meta.role,
-          suit: meta.suit || "vigilante",
-          batStyle: meta.batStyle || null
-        });
-      }
+      if (meta && !meta.disconnected) players.push(BrawlRoom.formatPlayer(meta));
     }
+    players.sort((a, b) => BrawlRoom.SEAT_PIDS.indexOf(a.pid) - BrawlRoom.SEAT_PIDS.indexOf(b.pid));
     return players;
   }
 
@@ -77,6 +93,8 @@ export class BrawlRoom extends DurableObject {
     const raw = JSON.stringify(payload);
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === excludeWs) continue;
+      const meta = ws.deserializeAttachment();
+      if (meta && meta.disconnected) continue;
       try {
         ws.send(raw);
       } catch (_) {}
@@ -94,7 +112,7 @@ export class BrawlRoom extends DurableObject {
   findByRole(role) {
     for (const ws of this.ctx.getWebSockets()) {
       const meta = ws.deserializeAttachment();
-      if (meta && meta.role === role) return ws;
+      if (meta && !meta.disconnected && meta.role === role) return ws;
     }
     return null;
   }
@@ -107,10 +125,20 @@ export class BrawlRoom extends DurableObject {
     } catch (_) {
       return;
     }
-    const meta = ws.deserializeAttachment();
-    if (!meta || !msg || !msg.type) return;
+    let meta = ws.deserializeAttachment();
+    if (!meta || meta.disconnected || !msg || !msg.type) return;
+
+    const now = Date.now();
+    const rateStart = Number.isFinite(meta.rateStart) ? meta.rateStart : now;
+    const inSameWindow = (now - rateStart) < BrawlRoom.RATE_WINDOW_MS;
+    const rateCount = inSameWindow ? (Number(meta.rateCount) || 0) + 1 : 1;
+    const nextRateStart = inSameWindow ? rateStart : now;
+    if (rateCount > BrawlRoom.RATE_MAX_MSGS) return;
+    meta = { ...meta, rateStart: nextRateStart, rateCount };
+    ws.serializeAttachment(meta);
 
     if (msg.type === "join") {
+      if (meta.inMatch === true) return;
       const rawStyle = msg.batStyle && typeof msg.batStyle === "object" ? msg.batStyle : null;
       const safeBatStyle = rawStyle ? {
         ears: String(rawStyle.ears || "classic").slice(0, 16),
@@ -130,10 +158,20 @@ export class BrawlRoom extends DurableObject {
 
     if (msg.type === "start") {
       if (meta.role !== "host") return;
+      const liveSockets = this.ctx.getWebSockets().filter((s) => {
+        const m = s.deserializeAttachment();
+        return m && !m.disconnected;
+      });
+      if (liveSockets.length < 2 || liveSockets.length > BrawlRoom.MAX_ROOM_PLAYERS) return;
+      for (const s of liveSockets) {
+        const m = s.deserializeAttachment();
+        if (m && !m.disconnected) s.serializeAttachment({ ...m, inMatch: true });
+      }
       this.broadcast({
         type: "start",
         arena: String(msg.arena || "gotham_tower"),
-        seed: Number(msg.seed) || 1
+        seed: Number(msg.seed) || 1,
+        players: this.getRoomPlayers()
       });
       return;
     }
@@ -143,7 +181,8 @@ export class BrawlRoom extends DurableObject {
       const hostWs = this.findByRole("host");
       if (hostWs) {
         try {
-          hostWs.send(JSON.stringify({ ...msg, type: "input" }));
+          // Stamp authoritative sender pid from attachment; ignore any guest-supplied pid.
+          hostWs.send(JSON.stringify({ ...msg, type: "input", pid: meta.pid }));
         } catch (_) {}
       }
       return;
@@ -151,10 +190,13 @@ export class BrawlRoom extends DurableObject {
 
     if (msg.type === "state") {
       if (meta.role !== "host") return;
-      const guestWs = this.findByRole("guest");
-      if (guestWs) {
+      const liveGuests = this.ctx.getWebSockets().filter((s) => {
+        const m = s.deserializeAttachment();
+        return m && !m.disconnected && m.role === "guest";
+      });
+      for (const s of liveGuests) {
         try {
-          guestWs.send(JSON.stringify({ ...msg, type: "state" }));
+          s.send(message);
         } catch (_) {}
       }
       return;
@@ -168,21 +210,82 @@ export class BrawlRoom extends DurableObject {
     }
 
     if (msg.type === "event") {
-      this.broadcast({ ...msg, type: "event", from: meta.role }, ws);
+      if (!BrawlRoom.HOST_EVENT_KINDS.has(msg.kind)) return;
+      if ((msg.kind === "match_end" || msg.kind === "fx") && meta.role !== "host") return;
+      if (meta.role !== "host" && !BrawlRoom.GUEST_EVENT_KINDS.has(msg.kind)) return;
+      if (msg.kind === "match_end") {
+        if (!meta.inMatch) return;
+        const liveSockets = this.ctx.getWebSockets().filter((s) => {
+          const m = s.deserializeAttachment();
+          return m && !m.disconnected;
+        });
+        for (const s of liveSockets) {
+          const m = s.deserializeAttachment();
+          s.serializeAttachment({ ...m, inMatch: false });
+        }
+      }
+      const eventPayload = {
+        type: "event",
+        kind: msg.kind,
+        from: meta.role,
+        pid: meta.pid
+      };
+      if (meta.role === "host") {
+        if (msg.kind === "fx") {
+          eventPayload.fx = String(msg.fx || "").slice(0, 16);
+          eventPayload.x = Number.isFinite(Number(msg.x)) ? Number(msg.x) : 0;
+          eventPayload.y = Number.isFinite(Number(msg.y)) ? Number(msg.y) : 0;
+          if (msg.color !== undefined) eventPayload.color = String(msg.color).slice(0, 16);
+          if (msg.label !== undefined) eventPayload.label = String(msg.label).slice(0, 24);
+          eventPayload.heavy = !!msg.heavy;
+        } else if (msg.kind === "match_end") {
+          eventPayload.winnerId = String(msg.winnerId || "").slice(0, 16);
+          if (msg.reason !== undefined) eventPayload.reason = String(msg.reason).slice(0, 80);
+        }
+      }
+      this.broadcast(eventPayload, ws);
     }
   }
 
   handleDisconnect(ws) {
     const meta = ws.deserializeAttachment();
-    if (!meta) return;
-    this.broadcast({ type: "peer_left", role: meta.role }, ws);
-    const players = [];
-    for (const s of this.ctx.getWebSockets()) {
-      if (s === ws) continue;
-      const m = s.deserializeAttachment();
-      if (m) players.push({ pid: m.pid, role: m.role, name: m.name || m.role, suit: m.suit || "vigilante", batStyle: m.batStyle || null });
+    if (!meta || meta.disconnected) return;
+    // The same socket may receive both an error and a close notification.
+    ws.serializeAttachment({ ...meta, disconnected: true });
+    const wasInMatch = !!meta.inMatch;
+    // The closing socket is already marked disconnected above, so live sockets exclude it.
+    const remaining = this.ctx.getWebSockets()
+      .filter((s) => {
+        const m = s.deserializeAttachment();
+        return m && !m.disconnected;
+      })
+      .map((s) => ({ ws: s, meta: s.deserializeAttachment() }));
+    remaining.sort((a, b) => BrawlRoom.SEAT_PIDS.indexOf(a.meta.pid) - BrawlRoom.SEAT_PIDS.indexOf(b.meta.pid));
+    const endMatchForAll = meta.role === "host" || remaining.length < 2;
+    if (endMatchForAll) {
+      for (const entry of remaining) {
+        if (entry.meta.inMatch) {
+          entry.meta = { ...entry.meta, inMatch: false };
+          entry.ws.serializeAttachment(entry.meta);
+        }
+      }
     }
-    this.broadcast({ type: "room_state", code: meta.code, players }, ws);
+    // Only promote surviving Guest to Host in lobby/post-match (never mid-match!)
+    if (!wasInMatch && meta.role === "host" && remaining.length > 0) {
+      const survivor = remaining[0];
+      const promoted = { ...survivor.meta, role: "host", pid: "p1", inMatch: false };
+      survivor.ws.serializeAttachment(promoted);
+      survivor.meta = promoted;
+      try {
+        survivor.ws.send(JSON.stringify({ type: "welcome", pid: "p1", role: "host", code: meta.code }));
+      } catch (_) {}
+    }
+    this.broadcast({ type: "peer_left", role: meta.role, pid: meta.pid }, ws);
+    this.broadcast({
+      type: "room_state",
+      code: meta.code,
+      players: remaining.map(({ meta: m }) => BrawlRoom.formatPlayer(m))
+    }, ws);
   }
 
   async webSocketClose(ws) {
