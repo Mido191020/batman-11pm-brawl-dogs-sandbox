@@ -4919,7 +4919,7 @@
       hudRoundLabel.textContent = 'Crown Steal';
       fighters = [
         createFighter({ id: 'p', name: pName, isPlayer: true, costume: playerSuit, x: 260, facing: 1, stocks: 99, isBoss: false }),
-        createFighter({ id: 'b1', name: roster.semi[0].name, archetype: roster.semi[0].archetype, costume: pickUniqueSuit(COSTUMES[3]), x: 500, facing: -1, stocks: 99, isBoss: true }),
+        createFighter({ id: 'b1', name: roster.semi[0].name, archetype: roster.semi[0].archetype, costume: pickUniqueSuit(roster.semi[0].costume), x: 500, facing: -1, stocks: 99, isBoss: true }),
         createFighter({ id: 'b2', name: roster.semi[1].name, archetype: roster.semi[1].archetype, costume: pickUniqueSuit(roster.semi[1].costume), x: 660, facing: -1, stocks: 99 }),
         createFighter({ id: 'b3', name: roster.semi[2].name, archetype: roster.semi[2].archetype, costume: pickUniqueSuit(roster.semi[2].costume), x: 780, facing: -1, stocks: 99 })
       ];
