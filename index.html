@@ -2192,6 +2192,41 @@
     }
   }
 
+  let localBgm = null;
+  let localBgmTried = false;
+  let localBgmFailed = false;
+
+  function tryStartLocalBgm() {
+    try {
+      if (localBgmFailed) return false;
+      if (typeof Audio === 'undefined') { localBgmFailed = true; return false; }
+      if (!localBgm) {
+        localBgmTried = true;
+        const el = new Audio('assets/audio/gotham_battle_cc0.mp3');
+        if (!el || typeof el.play !== 'function') { localBgmFailed = true; return false; }
+        el.loop = true;
+        el.volume = 0.28;
+        el.preload = 'auto';
+        el.addEventListener('error', () => { localBgmFailed = true; try { el.pause(); } catch (e) {} });
+        localBgm = el;
+      }
+      const p = localBgm.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => { localBgmFailed = true; try { localBgm.pause(); } catch (e) {} });
+      }
+      return true;
+    } catch (e) {
+      localBgmFailed = true;
+      return false;
+    }
+  }
+
+  function stopLocalBgm() {
+    try {
+      if (localBgm) { localBgm.pause(); }
+    } catch (e) {}
+  }
+
   function startAmbienceIfNeeded() {
     if (!audioCtx || !masterOut || !noiseBuf || profile.muted) return;
     if (!rainNode) {
@@ -2208,11 +2243,17 @@
       rainNode = src;
       rainGain = g;
     }
+    if (!localBgmTried && !localBgmFailed && profile.musicEnabled !== false && !profile.muted) {
+      tryStartLocalBgm();
+    } else if (localBgm && profile.musicEnabled !== false && !profile.muted && gameState === 'playing' && !document.hidden) {
+      try { if (localBgm.paused) tryStartLocalBgm(); } catch (e) {}
+    }
     if (!bgmTimer) {
       bgmNextBeatTime = audioCtx.currentTime + 0.06;
       bgmTimer = setInterval(() => {
         if (!audioCtx || profile.muted || profile.musicEnabled === false || gameState !== 'playing' || document.hidden) {
           if (audioCtx) bgmNextBeatTime = audioCtx.currentTime + 0.08;
+          stopLocalBgm();
           return;
         }
         if (bgmNextBeatTime < audioCtx.currentTime - 0.15) {
@@ -2228,9 +2269,21 @@
   }
 
   function syncAudioGains() {
+    const musicOn = !profile.muted && profile.musicEnabled !== false;
+    if (localBgm) {
+      try {
+        if (musicOn && gameState === 'playing' && !document.hidden) {
+          if (localBgm.paused) {
+            const p = localBgm.play();
+            if (p && typeof p.catch === 'function') p.catch(() => { localBgmFailed = true; });
+          }
+        } else {
+          localBgm.pause();
+        }
+      } catch (e) {}
+    }
     if (!audioCtx) return;
     const now = audioCtx.currentTime;
-    const musicOn = !profile.muted && profile.musicEnabled !== false;
     if (bgmGain) bgmGain.gain.setTargetAtTime(musicOn ? 0.62 : 0.0001, now, 0.08);
     if (sfxGain) sfxGain.gain.setTargetAtTime(profile.muted ? 0.0001 : 1.0, now, 0.04);
     if (rainGain) rainGain.gain.setTargetAtTime(musicOn ? 0.018 : 0.0001, now, 0.08);
