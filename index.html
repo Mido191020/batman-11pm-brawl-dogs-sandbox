@@ -2149,6 +2149,24 @@
       oOsc.stop(t + 0.26);
     }
 
+    // 4b. Subtle detuned sub-bass brass/cello root pulse on downbeats (warm lowpass, non-fatiguing)
+    if (barBeat % 8 === 0) {
+      const subRoot = Math.max(42, activeChord[0] * 0.5);
+      for (const det of [-7, 7]) {
+        const so = audioCtx.createOscillator();
+        const sg = audioCtx.createGain();
+        so.type = 'triangle';
+        so.frequency.setValueAtTime(subRoot, when);
+        so.detune.setValueAtTime(det, when);
+        sg.gain.setValueAtTime(0.0001, when);
+        sg.gain.linearRampToValueAtTime(urgent ? 0.034 : 0.026, when + 0.09);
+        sg.gain.exponentialRampToValueAtTime(0.0001, when + beatDur * 2.2);
+        so.connect(sg).connect(bgmPadFilter);
+        so.start(when);
+        so.stop(when + beatDur * 2.3);
+      }
+    }
+
     // 5. Warm French-horn-style low brass swell on alternate chords (no harsh sawtooth)
     if (barBeat % 16 === 0 || (urgent && barBeat % 8 === 0)) {
       const hornRoot = activeChord[0] * 1.5; // open fifth above chord root
