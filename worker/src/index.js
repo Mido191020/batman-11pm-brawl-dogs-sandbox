@@ -277,7 +277,7 @@ export class BrawlRoom extends DurableObject {
       }
     }
     // Only promote surviving Guest to Host in lobby/post-match (never mid-match!)
-    if (!wasInMatch && meta.role === "host" && remaining.length > 0) {
+    if (!wasInMatch && meta.role === "host" && remaining.length > 0 && !remaining[0].meta.inMatch) {
       const survivor = remaining[0];
       const promoted = { ...survivor.meta, role: "host", pid: "p1", inMatch: false };
       survivor.ws.serializeAttachment(promoted);
