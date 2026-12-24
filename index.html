@@ -4676,7 +4676,8 @@
     const isMeteorSpike = isAirSlam && !victim.grounded;
     const rawDamage = victim.damage + dmg;
     victim.damage = Math.min(280, rawDamage);
-    const knock = (baseKnock + rawDamage * 4.45) * atkMult * defMult;
+    const botKnockResist = (!victim.isPlayer && !victim.isBoss) ? 0.7 : 1.0;
+    const knock = (baseKnock + rawDamage * 4.45) * atkMult * defMult * botKnockResist;
     const dir = victim.x >= attacker.x ? 1 : -1;
     victim.knockVx = dir * knock;
     victim.vx = 0;
