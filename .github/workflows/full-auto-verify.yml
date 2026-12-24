@@ -9,6 +9,7 @@ on:
       - 'agy/**'
       - 'feat/**'
       - 'fix/**'
+      - 'bot/**'
 
 concurrency:
   group: verify-${{ github.workflow }}-${{ github.ref }}
@@ -34,7 +35,7 @@ jobs:
           node-version: '24'
 
       - name: Run 5-Layer Real Verification Engine
-        run: node scripts/verify_all.cjs
+        run: node scripts/verify_all.cjs --repeat 2
 
       - name: Upload verification report
         if: always()

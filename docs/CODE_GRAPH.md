@@ -89,5 +89,5 @@ flowchart LR
 - **Hard invariants:** Zero-CDN `index.html`, zero `ctx.shadowBlur`, flat rooftops (`platforms: []`, `vents: []`), 9 free suits, canonical `batStyle` (`ears`/`emblem`/`trim`), canonical `"rematch_req"`, `sw.js` `response.type !== 'opaque' && response.type !== 'error'`.
 
 ## 5. Verification Suites (`tests/*.cjs`)
-- `cache.cjs`, `client_4p_state.cjs`, `copy.cjs`, `dst_room.cjs`, `effects.cjs`, `fuzz_real_code.cjs`, `gameplay.cjs`, `mutation_real_gate.cjs`, `perf_static_budget.cjs`, `phase0.cjs`, `phase1.cjs`, `phase2.cjs`, `phase3.cjs`, `phase4.cjs`, `phase5.cjs`, `phase6.cjs`, `phase7.cjs`, `playtest_bots.cjs`, `relay.cjs`, `review_fixes.cjs`, `sudden_death.cjs`, `watchdog.cjs`
+- `cache.cjs`, `client_4p_state.cjs`, `copy.cjs`, `dog_v2_guardrails.cjs`, `dst_room.cjs`, `effects.cjs`, `fuzz_real_code.cjs`, `gameplay.cjs`, `mutation_real_gate.cjs`, `perf_static_budget.cjs`, `phase0.cjs`, `phase1.cjs`, `phase2.cjs`, `phase3.cjs`, `phase4.cjs`, `phase5.cjs`, `phase6.cjs`, `phase7.cjs`, `playtest_bots.cjs`, `relay.cjs`, `review_fixes.cjs`, `sudden_death.cjs`, `watchdog.cjs`
 - Master runner: `node scripts/verify_all.cjs` (CI: `.github/workflows/full-auto-verify.yml`, Node 24).

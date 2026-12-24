@@ -31,7 +31,8 @@ const CORE_NODE_SUITES = [
   'tests/sudden_death.cjs',
   'tests/copy.cjs',
   'tests/effects.cjs',
-  'tests/watchdog.cjs'
+  'tests/watchdog.cjs',
+  'tests/dog_v2_guardrails.cjs'
 ];
 
 const OPTIONAL_PLAYWRIGHT_SUITES = [
