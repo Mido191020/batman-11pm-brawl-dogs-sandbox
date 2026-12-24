@@ -4308,8 +4308,9 @@
     function dirFromEvent(e, rect) {
       const relX = e.clientX - rect.left;
       const mid = rect.width / 2;
-      if (Math.abs(relX - mid) < 6 && curDir !== 0) return curDir;
-      return relX < mid ? -1 : 1;
+      const delta = relX - mid;
+      if (Math.abs(delta) < 6) return curDir !== 0 ? curDir : 0;
+      return delta < 0 ? -1 : 1;
     }
     zone.addEventListener('pointerdown', (e) => {
       if (activePtr !== null) return;
