@@ -6859,7 +6859,20 @@
     ctx.fill();
     ctx.globalAlpha = shadowPrevAlpha;
     // P1 mirror-match readability ring + wet-rooftop accent reflection
-    if (f.grounded) {
+    // LOD: non-player bots skip the ring when off-screen or far from camera center
+    let ringVisible = true;
+    if (!f.isPlayer) {
+      const camCx = (typeof camX === 'number') ? camX : 0;
+      const camCy = (typeof camY === 'number') ? camY : 0;
+      const dxCam = rx - camCx;
+      const dyCam = ry - camCy;
+      const farFromCenter = (dxCam * dxCam + dyCam * dyCam) > (520 * 520);
+      const offScreen = (typeof viewW === 'number' && typeof viewH === 'number')
+        ? (rx < camCx - viewW * 0.6 || rx > camCx + viewW * 0.6 || ry < camCy - viewH * 0.6 || ry > camCy + viewH * 0.6)
+        : false;
+      ringVisible = !(farFromCenter || offScreen);
+    }
+    if (f.grounded && ringVisible) {
       ctx.fillStyle = effectiveAccent;
       const fighterAlpha = ctx.globalAlpha;
       ctx.globalAlpha = f.isPlayer ? 0.28 : 0.16;
