@@ -4194,9 +4194,12 @@
       if (code === 'Escape') document.activeElement.blur();
       return;
     }
-    if (gameState === 'playing' && ['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(code)) {
+    if (gameState === 'playing' && ['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'AltLeft', 'AltRight'].includes(code)) {
       e.preventDefault();
     }
+    if ((code === 'ControlLeft' || code === 'ControlRight') && !e.repeat) { queueInput('parry'); }
+    if ((code === 'AltLeft' || code === 'AltRight') && !e.repeat) { queueInput('batarang'); }
+    if (code === 'KeyZ' && !e.repeat) { queueInput('surge'); }
     if (code === 'Escape' && !e.repeat && (gameState === 'playing' || gameState === 'paused')) {
       gameState === 'playing' ? pauseGame() : resumeGame();
       return;
