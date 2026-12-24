@@ -5976,7 +5976,14 @@
     if (Math.abs(camKickY) < 0.15) camKickY = 0;
     impactFlash = Math.max(0, impactFlash - dt);
     const camPlayer = fighters.find(f => f.isPlayer && f.alive);
-    const targetCamX = camPlayer ? Math.max(310, Math.min(WORLD_W - 310, camPlayer.x)) : WORLD_W / 2;
+    const aliveFighters = fighters.filter(f => f.alive);
+    let targetCamX;
+    if (camPlayer && aliveFighters.length >= 3) {
+      const midX = aliveFighters.reduce((s, f) => s + f.x, 0) / aliveFighters.length;
+      targetCamX = Math.max(280, Math.min(WORLD_W - 280, camPlayer.x * 0.7 + midX * 0.3));
+    } else {
+      targetCamX = camPlayer ? Math.max(310, Math.min(WORLD_W - 310, camPlayer.x)) : WORLD_W / 2;
+    }
     smoothCamX += (targetCamX - smoothCamX) * Math.min(1, dt * 8);
     updateHudPills();
     checkMatchEnd();
