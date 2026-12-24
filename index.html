@@ -4221,6 +4221,7 @@
 
   function bindTapButton(id, action) {
     const el = document.getElementById(id);
+    if (!el) return;
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.classList.add('pressed'); queueInput(action); });
     el.addEventListener('pointerup', () => el.classList.remove('pressed'));
     el.addEventListener('pointercancel', () => el.classList.remove('pressed'));
@@ -4449,7 +4450,7 @@
   function applyMovementDrag(f, dt) {
     const maxSpeed = (f.isBoss ? 305 : 335) * f.costume.speedMult * (f.surgeTimer > 0 ? 1.14 : 1.0);
     if (f.stunTimer <= 0) {
-      f.vx *= Math.pow(0.0009, dt);
+      f.vx *= Math.pow(0.18, dt);
       if (Math.abs(f.vx) > maxSpeed && f.attackTimer <= 0) f.vx = Math.sign(f.vx) * maxSpeed;
     } else {
       f.vx *= Math.pow(0.09, dt);
