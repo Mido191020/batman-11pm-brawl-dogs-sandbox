@@ -4085,6 +4085,7 @@
   }
 
   function spawnBurst(x, y, color, count = 10, speed = 250, effect = '', direction = 1) {
+    if (typeof IS_COARSE_POINTER !== 'undefined' && IS_COARSE_POINTER && typeof particleCount !== 'undefined' && typeof MAX_PARTICLES !== 'undefined' && particleCount > MAX_PARTICLES * 0.6) return;
     const n = perfLowMode ? Math.max(1, Math.ceil(count * 0.5)) : count;
     for (let i = 0; i < n; i++) {
       let pt;
@@ -6545,16 +6546,55 @@
     if (midSkylineCanvas) ctx.drawImage(midSkylineCanvas, -120 - camDelta * 0.48, 0);
 
     // Arena-styled Gotham rain streaks
-    ctx.strokeStyle = arena.rainColor;
-    ctx.lineWidth = arena.hasLightning ? 1.5 : 1.2;
-    ctx.beginPath();
-    const activeRainDraw = perfLowMode ? 16 : RAIN_COUNT;
-    for (let i = 0; i < activeRainDraw; i++) {
-      const r = rainDrops[i];
-      ctx.moveTo(r.x, r.y);
-      ctx.lineTo(r.x - r.len * arena.rainSlant, r.y + r.len);
+    // Mobile low mode: one baked scrolling streak tile instead of per-drop strokes.
+    let rainTileDrawn = false;
+    if (perfLowMode && typeof rainTileCache !== 'undefined' && typeof document !== 'undefined') {
+      if (!rainTileCache) {
+        const tw = 256, th = 256;
+        const tc = document.createElement('canvas');
+        tc.width = tw; tc.height = th;
+        const tctx = tc.getContext('2d');
+        if (tctx) {
+          tctx.strokeStyle = 'rgba(190, 220, 255, 0.08)';
+          tctx.lineWidth = 1.2;
+          tctx.beginPath();
+          for (let i = 0; i < 36; i++) {
+            const sx = (i * 97.3) % tw;
+            const sy = (i * 53.7) % th;
+            const sl = 14 + (i % 5) * 4;
+            tctx.moveTo(sx, sy);
+            tctx.lineTo(sx - sl * 0.35, sy + sl);
+            tctx.moveTo(sx, sy - th);
+            tctx.lineTo(sx - sl * 0.35, sy - th + sl);
+          }
+          tctx.stroke();
+          rainTileCache = tc;
+        }
+      }
+      if (rainTileCache) {
+        const scrollY = (typeof rainTileScroll !== 'undefined' ? rainTileScroll : 0);
+        const ox = -((camDelta * 0.35) % 256);
+        const oy = scrollY % 256;
+        for (let ty = oy - 256; ty < WORLD_H; ty += 256) {
+          for (let tx = ox - 256; tx < WORLD_W; tx += 256) {
+            ctx.drawImage(rainTileCache, tx, ty);
+          }
+        }
+        rainTileDrawn = true;
+      }
     }
-    ctx.stroke();
+    if (!rainTileDrawn) {
+      ctx.strokeStyle = arena.rainColor;
+      ctx.lineWidth = arena.hasLightning ? 1.5 : 1.2;
+      ctx.beginPath();
+      const activeRainDraw = perfLowMode ? 16 : RAIN_COUNT;
+      for (let i = 0; i < activeRainDraw; i++) {
+        const r = rainDrops[i];
+        ctx.moveTo(r.x, r.y);
+        ctx.lineTo(r.x - r.len * arena.rainSlant, r.y + r.len);
+      }
+      ctx.stroke();
+    }
 
     if (matchTime <= 15 && gameState === 'playing') {
       ctx.fillStyle = 'rgba(220, 38, 38, 0.22)';
