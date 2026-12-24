@@ -4135,6 +4135,9 @@
         pt.size = effect === 'hit' ? .72 : 1.1;
         pt.life = pt.maxLife = effect === 'hit' ? .13 : .2;
       }
+      else if (effect === 'dash' || effect === 'airDash') {
+        pt.shape = 'slash';
+      }
     }
   }
 

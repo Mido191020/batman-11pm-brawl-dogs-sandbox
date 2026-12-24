@@ -37,7 +37,13 @@ export class BrawlRoom extends DurableObject {
       return new Response("Expected Upgrade: websocket", { status: 426, headers: CORS_HEADERS });
     }
 
-    const code = sanitizeRoomCode(url.pathname.split("/").pop()) || "ROOM";
+    const code = sanitizeRoomCode(url.pathname.split("/").pop());
+    if (!code) {
+      return new Response(JSON.stringify({ type: "error", message: "Invalid room code" }), {
+        status: 400,
+        headers: { "content-type": "application/json" },
+      });
+    }
     const existing = this.ctx.getWebSockets().filter((s) => {
       const m = s.deserializeAttachment();
       return m && !m.disconnected;
@@ -133,8 +139,12 @@ export class BrawlRoom extends DurableObject {
     const inSameWindow = (now - rateStart) < BrawlRoom.RATE_WINDOW_MS;
     const rateCount = inSameWindow ? (Number(meta.rateCount) || 0) + 1 : 1;
     const nextRateStart = inSameWindow ? rateStart : now;
-    if (rateCount > BrawlRoom.RATE_MAX_MSGS) return;
-    meta = { ...meta, rateStart: nextRateStart, rateCount };
+    const nextMeta = { ...meta, rateStart: nextRateStart, rateCount };
+    if (rateCount > BrawlRoom.RATE_MAX_MSGS) {
+      ws.serializeAttachment(nextMeta);
+      return;
+    }
+    meta = nextMeta;
     ws.serializeAttachment(meta);
 
     if (msg.type === "join") {
@@ -271,7 +281,7 @@ export class BrawlRoom extends DurableObject {
       }
     }
     // Only promote surviving Guest to Host in lobby/post-match (never mid-match!)
-    if (!wasInMatch && meta.role === "host" && remaining.length > 0) {
+    if (!wasInMatch && meta.role === "host" && remaining.length > 0 && !remaining[0].meta.inMatch) {
       const survivor = remaining[0];
       const promoted = { ...survivor.meta, role: "host", pid: "p1", inMatch: false };
       survivor.ws.serializeAttachment(promoted);
