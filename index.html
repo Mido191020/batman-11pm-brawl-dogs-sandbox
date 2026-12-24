@@ -5904,6 +5904,16 @@
       }
       pr.x += pr.vx * dt;
       if (pr.vy) pr.y += pr.vy * dt;
+      if (pr.returning && !pr.deflected) {
+        const catchOwner = fighters.find(f => f.id === pr.ownerId);
+        if (catchOwner && catchOwner.alive && Math.hypot(pr.x - catchOwner.x, pr.y - (catchOwner.y - 34)) < 36) {
+          catchOwner.batarangCooldown = 0;
+          addPopup(catchOwner.x, catchOwner.y - 72, 'CATCH!', '#facc15', 14);
+          spawnBurst(pr.x, pr.y, '#facc15', 6, 120);
+          projectiles.splice(i, 1);
+          continue;
+        }
+      }
       let hit = false;
       for (const o of fighters) {
         if (o.id === pr.ownerId || !o.alive) continue;
