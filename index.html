@@ -2227,6 +2227,10 @@
   let localBgmFight = null;
   let localBgmFightFailed = false;
   let localBgmMode = 'lobby';
+  const LOBBY_PLAYLIST = ['assets/audio/dk1.mp3', 'assets/audio/dk2.mp3', 'assets/audio/gotham_intro.mp3'];
+  let lobbyPlaylistIdx = 0;
+  let lobbyPlaylistEl = null;
+  let lobbyPlaylistFailed = false;
   const LOCAL_BGM_LOBBY_VOL = 0.28;
   const LOCAL_BGM_FIGHT_VOL = 0.27;
   const LOCAL_BGM_FADE_SEC = 2.0;
@@ -2248,17 +2252,35 @@
         }
         return localBgmFight;
       }
-      if (localBgmFailed) return null;
-      if (!localBgm) {
-        const el = new Audio('assets/audio/gotham_battle_cc0.mp3');
-        if (!el || typeof el.play !== 'function') { localBgmFailed = true; return null; }
-        el.loop = true;
+      if (lobbyPlaylistFailed || localBgmFailed) return null;
+      if (!lobbyPlaylistEl) {
+        const playlist = (typeof LOBBY_PLAYLIST !== 'undefined' && LOBBY_PLAYLIST && LOBBY_PLAYLIST.length) ? LOBBY_PLAYLIST : null;
+        if (!playlist) { lobbyPlaylistFailed = true; localBgmFailed = true; return null; }
+        const el = new Audio(playlist[0]);
+        if (!el || typeof el.play !== 'function') { lobbyPlaylistFailed = true; localBgmFailed = true; return null; }
+        el.loop = false;
         el.volume = 0;
         el.preload = 'auto';
-        el.addEventListener('error', () => { localBgmFailed = true; try { el.pause(); } catch (e) {} });
-        localBgm = el;
+        el.addEventListener('error', () => {
+          lobbyPlaylistFailed = true;
+          try { el.pause(); } catch (e) {}
+        });
+        el.addEventListener('ended', () => {
+          try {
+            if (playlist.length <= 1) return;
+            if (typeof lobbyPlaylistIdx !== 'number') return;
+            lobbyPlaylistIdx = (lobbyPlaylistIdx + 1) % playlist.length;
+            el.src = playlist[lobbyPlaylistIdx];
+            if (typeof el.play === 'function') {
+              const p = el.play();
+              if (p && typeof p.catch === 'function') { p.catch(() => {}); }
+            }
+          } catch (e) {}
+        });
+        lobbyPlaylistEl = el;
+        try { lobbyPlaylistIdx = 0; } catch (e) {}
       }
-      return localBgm;
+      return lobbyPlaylistEl;
     } catch (e) {
       if (kind === 'fight') localBgmFightFailed = true; else localBgmFailed = true;
       return null;
@@ -2293,7 +2315,7 @@
     try {
       const step = Math.max(0, dtSec || 0) / LOCAL_BGM_FADE_SEC;
       const wantFight = localBgmMode === 'fight';
-      const el = localBgm;
+      const el = (typeof lobbyPlaylistEl !== 'undefined' && lobbyPlaylistEl) ? lobbyPlaylistEl : localBgm;
       const fe = localBgmFight;
       if (el) {
         const target = wantFight ? 0 : LOCAL_BGM_LOBBY_VOL;
@@ -2312,8 +2334,9 @@
 
   function stopLocalBgm() {
     try {
-      if (localBgm) { localBgm.pause(); }
-      if (localBgmFight) { localBgmFight.pause(); }
+      if (typeof lobbyPlaylistEl !== 'undefined' && lobbyPlaylistEl) { lobbyPlaylistEl.pause(); }
+      if (typeof localBgm !== 'undefined' && localBgm) { localBgm.pause(); }
+      if (typeof localBgmFight !== 'undefined' && localBgmFight) { localBgmFight.pause(); }
     } catch (e) {}
   }
 
