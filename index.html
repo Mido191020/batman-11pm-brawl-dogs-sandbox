@@ -4231,7 +4231,6 @@
     }
     if ((code === 'ControlLeft' || code === 'ControlRight') && !e.repeat) { queueInput('parry'); }
     if ((code === 'AltLeft' || code === 'AltRight') && !e.repeat) { queueInput('batarang'); }
-    if (code === 'KeyZ' && !e.repeat) { queueInput('surge'); }
     if (code === 'Escape' && !e.repeat && (gameState === 'playing' || gameState === 'paused')) {
       gameState === 'playing' ? pauseGame() : resumeGame();
       return;
@@ -4309,8 +4308,9 @@
     function dirFromEvent(e, rect) {
       const relX = e.clientX - rect.left;
       const mid = rect.width / 2;
-      if (Math.abs(relX - mid) < 6 && curDir !== 0) return curDir;
-      return relX < mid ? -1 : 1;
+      const delta = relX - mid;
+      if (Math.abs(delta) < 6) return curDir !== 0 ? curDir : 0;
+      return delta < 0 ? -1 : 1;
     }
     zone.addEventListener('pointerdown', (e) => {
       if (activePtr !== null) return;
@@ -4371,6 +4371,7 @@
       keys.right = false;
       keys.down = false;
       lastEdgeDir = 0;
+      upFlickArmed = true;
       knob.style.transform = 'translate(0px, 0px)';
       if (arc) arc.style.opacity = '0';
       zone.style.borderColor = 'rgba(255, 255, 255, 0.16)';
@@ -5142,7 +5143,7 @@
           arenaRight = BASE_ARENA_RIGHT - 140;
           const leaderSet = new Set(tiedLeaders);
           for (const f of fighters) {
-            if (leaderSet.has(f)) {
+            if (leaderSet.has(f) && f.stocks > 0) {
               f.alive = true;
               f.damage = 160;
             } else {
@@ -5260,8 +5261,14 @@
       f.aiTargetId = target.id;
     }
 
-    const target = fighters.find(o => o.id === f.aiTargetId && o.alive);
-    if (!target) return;
+    let target = fighters.find(o => o.id === f.aiTargetId && o.alive);
+    if (!target) {
+      f.aiThink = 0;
+      const others = fighters.filter(o => o.id !== f.id && o.alive);
+      if (others.length === 0) return;
+      target = others.sort((a, b) => Math.abs(a.x - f.x) - Math.abs(b.x - f.x))[0];
+      f.aiTargetId = target.id;
+    }
 
     const dx = target.x - f.x;
     const dist = Math.abs(dx);
@@ -5284,13 +5291,15 @@
 
     // 2. Projectile Awareness: EVADE / Deflect incoming enemy Batarangs!
     let threatProj = null;
+    let bestD = Infinity;
     for (const pr of projectiles) {
       if (pr.ownerId === f.id) continue;
       const pdx = pr.x - f.x;
       const movingToward = (pdx < 0 && pr.vx > 0) || (pdx > 0 && pr.vx < 0);
-      if (movingToward && Math.abs(pdx) < 165 && Math.abs(pr.y - (f.y - 32 * f.scale)) < 46) {
+      const d = Math.abs(pdx);
+      if (movingToward && d < 165 && Math.abs(pr.y - (f.y - 32 * f.scale)) < 46 && d < bestD) {
+        bestD = d;
         threatProj = pr;
-        break;
       }
     }
     if (threatProj) {
@@ -8219,7 +8228,7 @@
         totalFixedTicks++;
         ticksThisFrame++;
       }
-      if (ticksThisFrame === 3 && accumulator >= FIXED_DT) accumulator = 0;
+      if (ticksThisFrame === 3 && accumulator >= FIXED_DT) accumulator %= FIXED_DT;
     } else {
       accumulator = 0;
       update(frameDt);
@@ -8270,7 +8279,7 @@
       if (dprSlowSec < 2) return;
       dprSlowSec = -0.5;
       perfLowMode = true;
-      if (dpr <= 0.85) return;
+      if (dpr <= 0.85) { dprCap = Math.min(dprCap, 0.85); return; }
       dprCap = dpr > 1.25 ? 1.15 : dpr > 1 ? 1 : 0.85;
       resizeCanvas();
       return;
@@ -8405,6 +8414,10 @@
     storyBossPhase2 = false;
     lastWasStory = false;
     if (onlineMode || onlineWs) closeOnlineRoom(true);
+    if (typeof onlineWs !== 'undefined') onlineWs = null;
+    if (typeof onlinePlayers !== 'undefined' && onlinePlayers) onlinePlayers.length = 0;
+    if (typeof onlineGuestDisconnected !== 'undefined') onlineGuestDisconnected = false;
+    if (typeof onlineMode !== 'undefined') onlineMode = false;
     if (btnPause) btnPause.classList.add('hidden');
     const om = document.getElementById('onlineModal');
     if (om) om.classList.add('hidden');
@@ -8453,6 +8466,7 @@
       return;
     }
     if (onlineMode) closeOnlineRoom(true);
+    if (typeof onlineWs !== 'undefined') onlineWs = null;
     if (btnPause) btnPause.classList.remove('hidden');
     if (lastWasStory) {
       launchStoryChapter(lastStoryChapter || 1);
