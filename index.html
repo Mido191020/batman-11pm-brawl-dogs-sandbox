@@ -4221,6 +4221,7 @@
 
   function bindTapButton(id, action) {
     const el = document.getElementById(id);
+    if (!el) return;
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.classList.add('pressed'); queueInput(action); });
     el.addEventListener('pointerup', () => el.classList.remove('pressed'));
     el.addEventListener('pointercancel', () => el.classList.remove('pressed'));
