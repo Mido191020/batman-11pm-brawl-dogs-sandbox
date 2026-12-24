@@ -5291,13 +5291,15 @@
 
     // 2. Projectile Awareness: EVADE / Deflect incoming enemy Batarangs!
     let threatProj = null;
+    let bestD = Infinity;
     for (const pr of projectiles) {
       if (pr.ownerId === f.id) continue;
       const pdx = pr.x - f.x;
       const movingToward = (pdx < 0 && pr.vx > 0) || (pdx > 0 && pr.vx < 0);
-      if (movingToward && Math.abs(pdx) < 165 && Math.abs(pr.y - (f.y - 32 * f.scale)) < 46) {
+      const d = Math.abs(pdx);
+      if (movingToward && d < 165 && Math.abs(pr.y - (f.y - 32 * f.scale)) < 46 && d < bestD) {
+        bestD = d;
         threatProj = pr;
-        break;
       }
     }
     if (threatProj) {
