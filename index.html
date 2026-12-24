@@ -6958,7 +6958,12 @@
     }
 
     // Bat-Surge golden power aura — 2-layer additive halo, zero shadowBlur
-    if (f.surgeTimer > 0) {
+    // Mobile distance-LOD: skip additive aura for distant/off-screen fighters in low mode.
+    const surgeLodSkip = (typeof perfLowMode !== 'undefined' && perfLowMode) &&
+      (typeof camX !== 'undefined' && typeof camY !== 'undefined' && typeof viewW !== 'undefined' && typeof viewH !== 'undefined') &&
+      (Math.abs(f.x - (camX + viewW * 0.5)) > 300 || Math.abs(f.y - (camY + viewH * 0.5)) > 300 ||
+       f.x < camX - 80 || f.x > camX + viewW + 80 || f.y < camY - 80 || f.y > camY + viewH + 80);
+    if (f.surgeTimer > 0 && !surgeLodSkip) {
       const pulse = Math.sin(performance.now() * 0.02) * 3;
       // Layer 1: outer soft halo
       ctx.save();
