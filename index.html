@@ -3555,25 +3555,31 @@
     c.height=WORLD_H-ARENA_Y;
     const g=c.getContext('2d');
     if (arena.id==='neon_helipad') {
+      // Dark cohesive base: one full-width wet-tar wash (no half-split stripe field).
       g.fillStyle='#091429';
       g.fillRect(0,0,w,93);
-      for (let i=0;i<420;i++) {
+      // Subtle mottling across full width, toned way down so no cyan/pink halves.
+      for (let i=0;i<220;i++) {
         const x=(i*137)%w, y=(i*83)%92;
-        g.fillStyle=x<w/2?'#31deff':'#ff51bd';
-        g.globalAlpha=(1-y/96)*(.10+.22*Math.pow(Math.sin(x*.027),6));
+        g.fillStyle='#16213a';
+        g.globalAlpha=(1-y/96)*.08;
         g.fillRect(x,y,4+i%33,1+i%3);
       }
       g.globalAlpha=1;
+      // Centered helipad H + rim, drawn in one transform so it is symmetric across full width.
+      g.save();
       g.translate(w/2,0);
-      g.strokeStyle='#b1edff';
+      g.strokeStyle='#7fb6cf';
       g.lineWidth=3;
       g.beginPath(); g.ellipse(0,39,106,31,0,0,Math.PI*2); g.stroke();
-      g.fillStyle='#d7f6ff';
+      g.fillStyle='#9fd0e2';
       g.fillRect(-41,24,9,30); g.fillRect(-19,24,9,30); g.fillRect(-40,36,25,6);
-      for (const x of [4,31]) inkFacet(g,'#d7f6ff',[x+6,24,x+13,24,x+6,39,x+14,39,x+14,30,x+21,30,x+21,54,x+14,54,x+14,45,x-2,45,x-2,40]);
+      for (const x of [4,31]) inkFacet(g,'#9fd0e2',[x+6,24,x+13,24,x+6,39,x+14,39,x+14,30,x+21,30,x+21,54,x+14,54,x+14,45,x-2,45,x-2,40]);
+      g.restore();
+      // Symmetric perimeter runway lights at full width edges (both sides, one transform each).
       for (const side of [-1,1]) {
-        g.save(); g.scale(side,1);
-        const light=side<0?'#40e7ff':'#ff4aac';
+        g.save(); g.translate(w/2,0); g.scale(side,1);
+        const light=side<0?'#3fb9d6':'#3fb9d6';
         for(let x=130;x<w/2;x+=40) {
           inkFacet(g,light,[x,47,x+15,28,x+27,28,x+12,47]);
           g.fillStyle=light;
@@ -3605,7 +3611,7 @@
     let gseed = 7919;
     const grnd = () => { gseed = (gseed * 16807) % 2147483647; return (gseed - 1) / 2147483646; };
 
-    // 1) Dark wet-tar / gravel deck surface across the whole roof.
+    // 1) Dark wet-tar / gravel deck surface across the whole roof (full 0..w width, zero seam).
     g.save();
     const deckGrad = g.createLinearGradient(0, 0, 0, h);
     deckGrad.addColorStop(0, '#0c1018');
@@ -3613,6 +3619,7 @@
     deckGrad.addColorStop(0.7, '#0d1219');
     deckGrad.addColorStop(1, '#070a10');
     g.fillStyle = deckGrad;
+    g.fillRect(0, 0, w, h);
     g.fillRect(0, 0, w, h);
 
     // Subtle tar-patch seams running across the deck (low-contrast, wet look).
