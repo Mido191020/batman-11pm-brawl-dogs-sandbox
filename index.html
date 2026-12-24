@@ -646,7 +646,7 @@
     @media (max-width: 640px) and (orientation: portrait) {
       #rotateHint { display: inline-flex; }
     }
-    body.catwoman-pov .pov-accent-text { color: #f472b6 !important; }
+    body.catwoman-pov .pov-accent-text { color: #9d5c7a !important; }
     body.catwoman-pov .pov-accent-border { border-color: rgba(244, 114, 182, 0.55) !important; }
     body.catwoman-pov #heroTitleAccent { color: #f472b6; }
     .hud-action-btn {
@@ -6846,7 +6846,7 @@
     const confirmYS = hitFlashOn ? 0.92 : (swingStartOn ? 0.96 : 1);
     ctx.scale(f.facing * f.scale * (f.sx || 1) * confirmXS, f.scale * (f.sy || 1) * confirmYS);
     const isCatwoman = sid === 'catwoman';
-    const effectiveAccent = f.batTrim || (isCatwoman ? '#ec4899' : (sid === 'batwoman' ? '#ef4444' : (f.isBoss ? '#facc15' : suit.accent)));
+    const effectiveAccent = f.batTrim || (isCatwoman ? '#9d5c7a' : (sid === 'batwoman' ? '#ef4444' : (f.isBoss ? '#facc15' : suit.accent)));
     // Grounded contact shadow (Mark of the Ninja / Calvino Noir) — crisp, altitude-scaled, zero blur
     const groundY = (typeof ARENA_Y === 'number') ? ARENA_Y : ry;
     const altitude = Math.max(0, groundY - ry);
