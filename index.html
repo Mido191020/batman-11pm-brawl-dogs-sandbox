@@ -3060,15 +3060,19 @@
       for (const fl of FLAIR_SHOP) {
         const owned = profile.flair.includes(fl.id);
         const afford = profile.coins >= fl.cost;
+        const activeTrim = owned && !!fl.trim && profile.batStyle.trim === fl.trim;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.dataset.flair = fl.id;
-        btn.className = 'flair-action rounded-lg border px-2 py-1.5 text-[10px] font-black transition ' + (owned
+        btn.setAttribute('aria-pressed', activeTrim ? 'true' : 'false');
+        btn.className = 'flair-action rounded-lg border px-2 py-1.5 text-[10px] font-black transition ' + (activeTrim
+          ? 'bg-yellow-400/20 border-yellow-400 text-yellow-300'
+          : owned
           ? 'bg-emerald-500/20 border-emerald-400/70 text-emerald-200'
           : afford
           ? 'bg-yellow-400 text-slate-950 border-yellow-300 hover:brightness-105'
           : 'bg-slate-900 border-slate-700 text-slate-500 cursor-not-allowed');
-        btn.textContent = owned ? `${fl.name} ✓` : `${fl.name} · ${fl.cost} 🪙`;
+        btn.textContent = activeTrim ? `${fl.name} ★ Active` : owned ? `${fl.name} ✓` : `${fl.name} · ${fl.cost} 🪙`;
         btn.addEventListener('click', () => {
           if (profile.flair.includes(fl.id)) {
             if (fl.trim) {
