@@ -28,6 +28,12 @@
     h1, h2, h3, p { margin: 0; }
     button, input { font-family: inherit; font-size: 100%; color: inherit; margin: 0; padding: 0; background-color: transparent; }
     button { cursor: pointer; -webkit-appearance: button; appearance: button; }
+    .arena-pill, .diff-pill, .bat-opt-btn, .name-preset-btn, .touch-mode-btn { cursor: pointer; }
+    button:focus-visible, .arena-pill:focus-visible, .diff-pill:focus-visible, .bat-opt-btn:focus-visible, .name-preset-btn:focus-visible, .touch-mode-btn:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline: 2px solid rgba(250,204,21,0.75); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      .animate-pulse, .animate-bounce, .animate-ping, .animate-spin { animation: none !important; }
+      *, ::before, ::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+    }
     img, canvas { display: block; max-width: 100%; }
     @keyframes tw-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
     .-bottom-1{bottom:-0.25rem}
