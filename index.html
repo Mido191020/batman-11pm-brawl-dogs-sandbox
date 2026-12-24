@@ -4362,7 +4362,7 @@
       attacker.vy = -255;
       attacker.flashWhite = 0.22;
       attacker.lastHitBy = victim.id;
-      victim.surge = Math.min(100, victim.surge + 28);
+      if (typeof victim.surge === 'number') victim.surge = Math.min(100, victim.surge + 28);
       if (victim.isPlayer) {
         playerStats.parries++;
         profile.missions.counters.progress++;
