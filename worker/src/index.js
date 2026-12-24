@@ -139,8 +139,12 @@ export class BrawlRoom extends DurableObject {
     const inSameWindow = (now - rateStart) < BrawlRoom.RATE_WINDOW_MS;
     const rateCount = inSameWindow ? (Number(meta.rateCount) || 0) + 1 : 1;
     const nextRateStart = inSameWindow ? rateStart : now;
-    if (rateCount > BrawlRoom.RATE_MAX_MSGS) return;
-    meta = { ...meta, rateStart: nextRateStart, rateCount };
+    const nextMeta = { ...meta, rateStart: nextRateStart, rateCount };
+    if (rateCount > BrawlRoom.RATE_MAX_MSGS) {
+      ws.serializeAttachment(nextMeta);
+      return;
+    }
+    meta = nextMeta;
     ws.serializeAttachment(meta);
 
     if (msg.type === "join") {
