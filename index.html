@@ -5933,11 +5933,7 @@
         continue;
       }
 
-      if (!f.isPlayer && !physicsEvenFrame) {
-        f.x += f.vx * dt * 0.5;
-        f.y += f.vy * dt * 0.5;
-        continue;
-      }
+
       f.attackCooldown = Math.max(0, f.attackCooldown - dt);
       f.parryCooldown = Math.max(0, f.parryCooldown - dt);
       f.batarangCooldown = Math.max(0, f.batarangCooldown - dt);
