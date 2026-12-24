@@ -3520,6 +3520,34 @@
         }
       }
     }
+    // Deterministic rooftop concrete micro-grain speckles + wet rain sheen lip.
+    // Runs once on arena build; no per-frame cost, no Math.random, no shadowBlur.
+    const h = c.height;
+    let gseed = 7919;
+    const grnd = () => { gseed = (gseed * 16807) % 2147483647; return (gseed - 1) / 2147483646; };
+    g.save();
+    for (let i = 0; i < 260; i++) {
+      const gx = Math.floor(grnd() * w);
+      const gy = Math.floor(grnd() * h);
+      const bright = grnd() > 0.5;
+      const gs = grnd() < 0.8 ? 1 : 2;
+      g.globalAlpha = 0.05 + grnd() * 0.10;
+      g.fillStyle = bright ? '#c9d6e6' : '#0a0f1a';
+      g.fillRect(gx, gy, gs, 1);
+    }
+    g.globalAlpha = 1;
+    // Crisp top-edge wet rain sheen highlight gradient along the rooftop lip.
+    const sheenH = 16;
+    const sg = g.createLinearGradient(0, 0, 0, sheenH);
+    sg.addColorStop(0, 'rgba(198, 232, 255, 0.26)');
+    sg.addColorStop(0.4, 'rgba(160, 208, 244, 0.11)');
+    sg.addColorStop(1, 'rgba(160, 208, 244, 0)');
+    g.fillStyle = sg;
+    g.fillRect(0, 0, w, sheenH);
+    // Thin specular lip line at very top for studio-lit crispness.
+    g.fillStyle = 'rgba(226, 246, 255, 0.34)';
+    g.fillRect(0, 0, w, 1);
+    g.restore();
     return c;
   }
 
