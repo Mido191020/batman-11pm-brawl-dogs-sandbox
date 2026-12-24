@@ -646,9 +646,11 @@
     @media (max-width: 640px) and (orientation: portrait) {
       #rotateHint { display: inline-flex; }
     }
+    /* DOG-QUEUE T3/T4 */
     body.catwoman-pov .pov-accent-text { color: #9d5c7a !important; }
-    body.catwoman-pov .pov-accent-border { border-color: rgba(244, 114, 182, 0.55) !important; }
-    body.catwoman-pov #heroTitleAccent { color: #f472b6; }
+    body.catwoman-pov .pov-accent-border { border-color: rgba(157, 92, 122, 0.55) !important; }
+    body.catwoman-pov #heroTitleAccent { color: #9d5c7a; }
+    /* /DOG-QUEUE T3/T4 */
     .hud-action-btn {
       height: 34px;
       min-width: 34px;
@@ -1534,9 +1536,12 @@
         <defs>
           <linearGradient id="sky" x2="0.9" y2="1"><stop stop-color="#101325"/><stop offset="1" stop-color="${shell}"/></linearGradient>
           <linearGradient id="armor" x2=".84" y2=".42"><stop stop-color="${highlight}"/><stop offset=".46" stop-color="${shell}"/><stop offset=".95" stop-color="#101326"/></linearGradient>
+          <linearGradient id="moon" x2="0" y2="1"><stop stop-color="#2a2233"/><stop offset="1" stop-color="#0e0c14"/></linearGradient>
         </defs>
         <path fill="url(#sky)" d="M0 0H160V160H0Z"/>
-        <circle cx="95" cy="72" r="60" fill="${accent}" opacity=".86"/>
+        <circle cx="95" cy="72" r="60" fill="#0e0c14"/>
+        <circle cx="95" cy="72" r="60" fill="url(#moon)" opacity=".92"/>
+        <circle cx="95" cy="72" r="60" fill="${accent}" opacity=".82"/>
         ${hair ? `<path fill="${hair}" stroke="${highlight}" stroke-width="2" d="M52 47Q31 40 30 70Q28 98 0 95Q7 107 21 105L0 122L65 116L107 117L160 104Q132 97 127 71Q123 47 99 42Z"/>` : ''}
         <path fill="url(#armor)" stroke="${highlight}" stroke-width="2" d="M0 160L11 123L57 103L62 81L100 81L107 103L149 123L160 160Z"/>
         <path fill="#050719" opacity=".55" d="M0 148L34 118L47 140L33 133L45 160H0M160 148L126 118L113 140L127 133L115 160H160M54 103L80 120L106 103L80 86Z"/>
@@ -1552,14 +1557,16 @@
           : `<path d="${wing}" fill="${arctic ? '#183653' : accent}"/>`}
         <g transform="rotate(-6 80 68)">
           ${rose ? '' : `<path fill="${shell}" stroke="${highlight}" stroke-width="2" d="${fins}"/>`}
+          <path fill="url(#armor)" stroke="${highlight}" stroke-width="1.5" opacity=".88" transform="translate(3 4)" d="${mask}"/>
+          <path fill="${highlight}" opacity=".5" d="M48 58Q56 21 98 33Q69 35 61 59L54 60L58 84Z"/>
           <path fill="url(#armor)" stroke="${highlight}" stroke-width="2" d="${mask}"/>
-          <path fill="${highlight}" opacity=".65" d="M48 58Q56 21 98 33Q69 35 61 59L54 60L58 84Z"/>
+          <path fill="none" stroke="#e8b04b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" opacity=".85" d="M43 63Q42 25 82 23Q100 22 113 32"/>
           <path fill="#04091a" opacity=".78" d="M49 52L85 63L117 48L111 78L86 73L64 81Z"/>
           ${arctic ? '<path fill="#123451" stroke="#96ffff" stroke-width="3" d="M46 52L84 58L119 49L113 76L94 80L85 72L73 81L51 77Z"/>' : ''}
           ${open ? '<path fill="#f0b291" d="M63 80L85 86L107 78L103 94L92 105H77L65 92Z"/><path fill="#7e3f43" d="M74 93L98 91L87 96Z"/>' : '<path fill="#060e20" opacity=".58" d="M61 77L85 91L107 76L98 97L87 103L75 97Z"/>'}
           ${rose ? '<path fill="#231632" d="M48 54L80 61L119 49L113 75L96 83L84 74L72 82L53 74Z"/><path fill="#ffe3f1" d="M36 72Q29 20 83 16Q124 13 126 63L106 36L63 55L88 32Z"/>' : ''}
           <path fill="${cyber ? accent : eyes}" d="${cyber ? 'M52 57L85 63L115 55L110 71L84 76L57 71Z' : 'M56 59L81 68L69 74ZM91 68L113 58L102 73Z'}"/>
-          ${cyber ? '<path fill="#edffff" d="M55 60L85 65L114 57L85 70Z"/>' : ''}
+          ${cyber ? '<path fill="#edffff" d="M55 60L85 65L114 57L85 70Z"/>' : `<path fill="none" stroke="#0b1020" stroke-width="1" stroke-linecap="round" opacity=".9" d="M57 60L80 68M92 68L112 60"/><ellipse cx="68" cy="66" rx="2.2" ry="1.7" fill="#f7f1e3" opacity=".95"/><ellipse cx="104" cy="65" rx="2.2" ry="1.7" fill="#f7f1e3" opacity=".95"/>`}
         </g>
       </svg>`);
   }
@@ -3891,8 +3898,15 @@
   function rebuildArenaVisuals() {
     const arena = getActiveArena();
     const cwPov = (typeof isCatwomanPov === 'function') && isCatwomanPov();
+    /* DOG-QUEUE T3/T4 */
     cachedSkyGrad = ctx.createLinearGradient(0, 0, 0, WORLD_H);
     cachedSkyGrad.addColorStop(0, cwPov ? '#090410' : arena.sky[0]);
+    if (cwPov) {
+      cachedSkyGrad.addColorStop(0.38, '#1a0b22');
+      cachedSkyGrad.addColorStop(0.68, '#2d1036');
+      cachedSkyGrad.addColorStop(0.88, '#3a1830');
+    }
+    /* /DOG-QUEUE T3/T4 */
     cachedSkyGrad.addColorStop(0.58, cwPov ? '#1a0b22' : arena.sky[1]);
     cachedSkyGrad.addColorStop(1, cwPov ? '#2d1036' : arena.sky[2]);
     cachedBodyGrad = ctx.createLinearGradient(0, ARENA_Y, 0, WORLD_H);
