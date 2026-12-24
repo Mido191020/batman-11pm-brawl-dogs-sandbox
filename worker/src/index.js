@@ -37,7 +37,13 @@ export class BrawlRoom extends DurableObject {
       return new Response("Expected Upgrade: websocket", { status: 426, headers: CORS_HEADERS });
     }
 
-    const code = sanitizeRoomCode(url.pathname.split("/").pop()) || "ROOM";
+    const code = sanitizeRoomCode(url.pathname.split("/").pop());
+    if (!code) {
+      return new Response(JSON.stringify({ type: "error", message: "Invalid room code" }), {
+        status: 400,
+        headers: { "content-type": "application/json" },
+      });
+    }
     const existing = this.ctx.getWebSockets().filter((s) => {
       const m = s.deserializeAttachment();
       return m && !m.disconnected;

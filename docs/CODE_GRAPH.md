@@ -29,7 +29,7 @@ flowchart LR
 | File | Lines | Role |
 |---|---:|---|
 | `index.html` | 9414 | Single-file zero-CDN client (CSS `1-365`, HTML `366-1454`, JS `1455-9411`) |
-| `worker/src/index.js` | 330 | Cloudflare Durable Object relay (`BrawlRoom`, 2-4P, zero timers) |
+| `worker/src/index.js` | 336 | Cloudflare Durable Object relay (`BrawlRoom`, 2-4P, zero timers) |
 | `sw.js` | 58 | Service Worker (3500ms timeout, invite query stripped from cache keys) |
 
 ## 2. Key Client Entry Points (`index.html`)
@@ -74,14 +74,14 @@ flowchart LR
 |---|---:|
 | `sanitizeRoomCode()` | L9 |
 | `fetch()` | L33 |
-| `getRoomPlayers()` | L82 |
-| `broadcast()` | L92 |
-| `broadcastRoomState()` | L104 |
-| `findByRole()` | L112 |
-| `webSocketMessage()` | L120 |
-| `handleDisconnect()` | L250 |
-| `webSocketClose()` | L291 |
-| `webSocketError()` | L295 |
+| `getRoomPlayers()` | L88 |
+| `broadcast()` | L98 |
+| `broadcastRoomState()` | L110 |
+| `findByRole()` | L118 |
+| `webSocketMessage()` | L126 |
+| `handleDisconnect()` | L256 |
+| `webSocketClose()` | L297 |
+| `webSocketError()` | L301 |
 
 ## 4. Network Protocol Surface
 - **Message types:** `error`, `event`, `input`, `join`, `peer_left`, `ping`, `pong`, `room_state`, `start`, `state`, `welcome`
