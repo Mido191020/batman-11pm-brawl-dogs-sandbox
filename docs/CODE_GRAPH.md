@@ -28,7 +28,7 @@ flowchart LR
 ## 1. File Footprint
 | File | Lines | Role |
 |---|---:|---|
-| `index.html` | 9504 | Single-file zero-CDN client (CSS `1-365`, HTML `366-1454`, JS `1455-9501`) |
+| `index.html` | 9506 | Single-file zero-CDN client (CSS `1-365`, HTML `366-1454`, JS `1455-9503`) |
 | `worker/src/index.js` | 340 | Cloudflare Durable Object relay (`BrawlRoom`, 2-4P, zero timers) |
 | `sw.js` | 58 | Service Worker (3500ms timeout, invite query stripped from cache keys) |
 
@@ -60,14 +60,14 @@ flowchart LR
 | `paintHead()` | L7477 |
 | `drawCapeFighter()` | L7640 |
 | `draw()` | L8011 |
-| `loop()` | L8289 |
-| `adaptResolution()` | L8348 |
-| `renderStoryModal()` | L8583 |
-| `closeOnlineRoom()` | L8738 |
-| `renderOnlineRoster()` | L8767 |
-| `resetOnlineRound()` | L8800 |
-| `startOnlineMatch()` | L8833 |
-| `connectOnlineRoom()` | L8918 |
+| `loop()` | L8291 |
+| `adaptResolution()` | L8350 |
+| `renderStoryModal()` | L8585 |
+| `closeOnlineRoom()` | L8740 |
+| `renderOnlineRoster()` | L8769 |
+| `resetOnlineRound()` | L8802 |
+| `startOnlineMatch()` | L8835 |
+| `connectOnlineRoom()` | L8920 |
 
 ## 3. Worker Entry Points (`worker/src/index.js`)
 | Function / Method | Line |
