@@ -1835,7 +1835,8 @@
     { id: 'trim_violet',  name: 'Violet Vigil Trim', cost: 180, trim: '#c084fc' },
     { id: 'trim_emerald', name: 'Emerald Trim',    cost: 160, trim: '#34d399' },
     { id: 'ko_ring',      name: 'KO Ring Burst',   cost: 220 },
-    { id: 'title_night',  name: 'Night Watch Title', cost: 300 }
+    { id: 'title_night',  name: 'Night Watch Title', cost: 300 },
+    { id: 'parry_cyan',   name: 'Neon Parry Ring', cost: 180 }
   ];
   profile.coins = Math.max(0, Math.floor(Number(profile.coins) || 0));
   profile.crowns = Math.max(0, Math.floor(Number(profile.crowns) || 0));
@@ -6608,6 +6609,7 @@
     }
 
     // Parry shield arc (layered additive halo, zero shadowBlur)
+    const parryRingOn = typeof profile !== 'undefined' && profile && Array.isArray(profile.flair) && profile.flair.includes('parry_cyan') && f.isPlayer;
     if (f.parryTimer > 0) {
       const halfArc = Math.PI * (isCatwoman ? 0.36 : 0.65);
       ctx.save();
