@@ -1470,6 +1470,7 @@
   let lastNetInputAt = 0;
   let lastSentInputSig = '';
   let guestTargetState = null;
+  let lastOnlineRttMs = 0;
   let lastGuestSnapAt = 0;
   let guestWatchStartedAt = 0;
   const HOST_SILENCE_MS = 10000;
@@ -1835,7 +1836,8 @@
     { id: 'trim_violet',  name: 'Violet Vigil Trim', cost: 180, trim: '#c084fc' },
     { id: 'trim_emerald', name: 'Emerald Trim',    cost: 160, trim: '#34d399' },
     { id: 'ko_ring',      name: 'KO Ring Burst',   cost: 220 },
-    { id: 'title_night',  name: 'Night Watch Title', cost: 300 }
+    { id: 'title_night',  name: 'Night Watch Title', cost: 300 },
+    { id: 'parry_cyan',   name: 'Neon Parry Ring', cost: 180 }
   ];
   profile.coins = Math.max(0, Math.floor(Number(profile.coins) || 0));
   profile.crowns = Math.max(0, Math.floor(Number(profile.crowns) || 0));
@@ -2252,9 +2254,28 @@
     return val * (1 + (Math.random() * 2 - 1) * pct);
   }
 
+  function disposeToneVoice(entry) {
+    if (!entry || entry.cleaned) return;
+    entry.cleaned = true;
+    try { entry.osc.stop(); } catch (e) {}
+    try { entry.osc.disconnect(); } catch (e) {}
+    try { entry.gain.disconnect(); } catch (e) {}
+    if (entry.flt) { try { entry.flt.disconnect(); } catch (e) {} }
+    const voices = playTone._voices;
+    if (voices) {
+      const i = voices.indexOf(entry);
+      if (i !== -1) voices.splice(i, 1);
+    }
+  }
+
   function playTone(type, f1, f2, dur, peak, filterHz = 0) {
     const ctx = ensureAudio();
     if (!ctx || !masterOut) return;
+    const MAX_AUDIO_VOICES = 8;
+    const voices = playTone._voices || (playTone._voices = []);
+    while (voices.length >= MAX_AUDIO_VOICES) {
+      disposeToneVoice(voices.shift());
+    }
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -2264,16 +2285,20 @@
     gain.gain.setValueAtTime(0.001, now);
     gain.gain.linearRampToValueAtTime(peak, now + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    let flt = null;
     if (filterHz > 0) {
-      const flt = ctx.createBiquadFilter();
+      flt = ctx.createBiquadFilter();
       flt.type = 'lowpass';
       flt.frequency.setValueAtTime(filterHz, now);
       osc.connect(flt).connect(gain).connect(sfxGain || masterOut);
     } else {
       osc.connect(gain).connect(sfxGain || masterOut);
     }
+    const entry = { osc, gain, flt, cleaned: false };
+    osc.onended = () => { disposeToneVoice(entry); };
     osc.start(now);
     osc.stop(now + dur + 0.02);
+    voices.push(entry);
   }
 
   function playNoise(dur, peak, filterType, freqStart, freqEnd, q = 1.2) {
@@ -2294,6 +2319,11 @@
     g.gain.linearRampToValueAtTime(peak, now + 0.006);
     g.gain.exponentialRampToValueAtTime(0.001, now + dur);
     src.connect(flt).connect(g).connect(sfxGain || masterOut);
+    src.onended = () => {
+      try { src.disconnect(); } catch (e) {}
+      try { flt.disconnect(); } catch (e) {}
+      try { g.disconnect(); } catch (e) {}
+    };
     src.start(now, Math.random() * 0.4, dur + 0.02);
   }
 
@@ -3050,6 +3080,7 @@
           sfxParry();
         } else if (profile.coins >= c.cost || (c.crownsReq > 0 && profile.crowns >= c.crownsReq)) {
           if (profile.coins >= c.cost) profile.coins -= c.cost;
+          else if (c.crownsReq > 0) profile.crowns -= c.crownsReq;
           profile.unlocked.push(c.id);
           profile.equipped = c.id;
           profile.suitPicked = true;
@@ -3116,8 +3147,10 @@
     ];
     missionsList.innerHTML = defs.map(d => {
       const m = profile.missions[d.key];
-      const pct = Math.min(100, Math.round((m.progress / m.goal) * 100));
-      const ready = m.progress >= m.goal && !m.claimed;
+      const safeProgress = Math.max(0, Math.min(m.progress, m.goal));
+      const rawPct = m.goal > 0 ? Math.round((safeProgress / m.goal) * 100) : 0;
+      const pct = Math.max(0, Math.min(100, Number.isFinite(rawPct) ? rawPct : 0));
+      const ready = safeProgress >= m.goal && !m.claimed;
       return `<div class="rounded-xl bg-slate-900/85 border border-slate-700/80 p-2.5 flex items-center justify-between gap-2">
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-1.5 text-xs font-black text-white">
@@ -3128,7 +3161,7 @@
           <div class="mt-1.5 h-1.5 rounded-full bg-slate-800 overflow-hidden">
             <div class="h-full bg-yellow-400 transition-all" style="width:${pct}%"></div>
           </div>
-          <div class="mt-0.5 text-[10px] text-slate-400 tabular-nums">${Math.min(m.progress, m.goal)} / ${m.goal}</div>
+          <div class="mt-0.5 text-[10px] text-slate-400 tabular-nums">${safeProgress} / ${m.goal}</div>
         </div>
         <button type="button" data-claim="${d.key}" class="mission-claim shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-black border ${
           m.claimed
@@ -3488,6 +3521,34 @@
         }
       }
     }
+    // Deterministic rooftop concrete micro-grain speckles + wet rain sheen lip.
+    // Runs once on arena build; no per-frame cost, no Math.random, no shadowBlur.
+    const h = c.height;
+    let gseed = 7919;
+    const grnd = () => { gseed = (gseed * 16807) % 2147483647; return (gseed - 1) / 2147483646; };
+    g.save();
+    for (let i = 0; i < 260; i++) {
+      const gx = Math.floor(grnd() * w);
+      const gy = Math.floor(grnd() * h);
+      const bright = grnd() > 0.5;
+      const gs = grnd() < 0.8 ? 1 : 2;
+      g.globalAlpha = 0.05 + grnd() * 0.10;
+      g.fillStyle = bright ? '#c9d6e6' : '#0a0f1a';
+      g.fillRect(gx, gy, gs, 1);
+    }
+    g.globalAlpha = 1;
+    // Crisp top-edge wet rain sheen highlight gradient along the rooftop lip.
+    const sheenH = 16;
+    const sg = g.createLinearGradient(0, 0, 0, sheenH);
+    sg.addColorStop(0, 'rgba(198, 232, 255, 0.26)');
+    sg.addColorStop(0.4, 'rgba(160, 208, 244, 0.11)');
+    sg.addColorStop(1, 'rgba(160, 208, 244, 0)');
+    g.fillStyle = sg;
+    g.fillRect(0, 0, w, sheenH);
+    // Thin specular lip line at very top for studio-lit crispness.
+    g.fillStyle = 'rgba(226, 246, 255, 0.34)';
+    g.fillRect(0, 0, w, 1);
+    g.restore();
     return c;
   }
 
@@ -4294,14 +4355,14 @@
       attacker.isDashAttack = false;
       attacker.comboStep = 0;
       attacker.comboChainTimer = 0;
-      attacker.damage = Math.min(260, attacker.damage + 18);
+      attacker.damage = Math.min(280, attacker.damage + 18);
       const dir = attacker.x >= victim.x ? 1 : -1;
       attacker.knockVx = dir * 560;
       attacker.vx = 0;
       attacker.vy = -255;
       attacker.flashWhite = 0.22;
       attacker.lastHitBy = victim.id;
-      victim.surge = Math.min(100, victim.surge + 28);
+      if (typeof victim.surge === 'number') victim.surge = Math.min(100, victim.surge + 28);
       if (victim.isPlayer) {
         playerStats.parries++;
         profile.missions.counters.progress++;
@@ -5091,7 +5152,11 @@
         suddenDeath = nextSD;
       }
       const lead = lastGuestSnapAt > 0 ? Math.min(0.05, Math.max(0, (nowMs - lastGuestSnapAt) / 1000)) : 0;
-      const blend = 1 - Math.exp(-22 * dt);
+      // Sprint 20B: adaptive interpolation window — soften only on high-RTT WAN (>120ms), clamp to avoid rubber-banding.
+      const _rttForBlend = (typeof lastOnlineRttMs === 'number' && isFinite(lastOnlineRttMs)) ? lastOnlineRttMs : 0;
+      const _rttSoftT = Math.min(1, Math.max(0, (_rttForBlend - 120) / 180));
+      const blendRate = 22 - 10 * _rttSoftT;
+      const blend = 1 - Math.exp(-blendRate * dt);
       const isNewSnap = guestSnapDirty;
       const pendingJump = isNewSnap && guestInputHistory.some(input => input.j);
       for (const row of guestTargetState.fighters) {
@@ -5136,7 +5201,14 @@
         if (flags & 1024) ff.surgeTimer = Math.max(ff.surgeTimer, 0.12);
         else ff.surgeTimer = 0;
 
+        const wasAlive = !!ff.alive;
         ff.alive = !!(flags & 1);
+        if (ff.alive && !wasAlive) {
+          ff.x = tx;
+          ff.y = ty;
+          ff.vx = tvx;
+          ff.vy = tvy;
+        }
         ff.tripleRang = !!(flags & 2048);
 
         const isPredictingLocal = ff.isPlayer && ff.alive && !(flags & (32 | 16)) && ff.stunTimer <= 0 && ff.dashTimer <= 0;
@@ -5832,6 +5904,16 @@
       }
       pr.x += pr.vx * dt;
       if (pr.vy) pr.y += pr.vy * dt;
+      if (pr.returning && !pr.deflected) {
+        const catchOwner = fighters.find(f => f.id === pr.ownerId);
+        if (catchOwner && catchOwner.alive && Math.hypot(pr.x - catchOwner.x, pr.y - (catchOwner.y - 34)) < 36) {
+          catchOwner.batarangCooldown = 0;
+          addPopup(catchOwner.x, catchOwner.y - 72, 'CATCH!', '#facc15', 14);
+          spawnBurst(pr.x, pr.y, '#facc15', 6, 120);
+          projectiles.splice(i, 1);
+          continue;
+        }
+      }
       let hit = false;
       for (const o of fighters) {
         if (o.id === pr.ownerId || !o.alive) continue;
@@ -5911,7 +5993,14 @@
     if (Math.abs(camKickY) < 0.15) camKickY = 0;
     impactFlash = Math.max(0, impactFlash - dt);
     const camPlayer = fighters.find(f => f.isPlayer && f.alive);
-    const targetCamX = camPlayer ? Math.max(310, Math.min(WORLD_W - 310, camPlayer.x)) : WORLD_W / 2;
+    const aliveFighters = fighters.filter(f => f.alive);
+    let targetCamX;
+    if (camPlayer && aliveFighters.length >= 3) {
+      const midX = aliveFighters.reduce((s, f) => s + f.x, 0) / aliveFighters.length;
+      targetCamX = Math.max(280, Math.min(WORLD_W - 280, camPlayer.x * 0.7 + midX * 0.3));
+    } else {
+      targetCamX = camPlayer ? Math.max(310, Math.min(WORLD_W - 310, camPlayer.x)) : WORLD_W / 2;
+    }
     smoothCamX += (targetCamX - smoothCamX) * Math.min(1, dt * 8);
     updateHudPills();
     checkMatchEnd();
@@ -6100,6 +6189,19 @@
       ctx.lineTo(WORLD_W * 0.5 - 34, WORLD_H);
       ctx.closePath();
       ctx.fill();
+
+      // Layered additive atmospheric halo (zero shadowBlur, zero allocations)
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.09)';
+      ctx.beginPath();
+      ctx.ellipse(sigX, sigY, 96, 76, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.14)';
+      ctx.beginPath();
+      ctx.ellipse(sigX, sigY, 68, 54, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
 
       ctx.fillStyle = cwPov ? 'rgba(244, 114, 182, 0.85)' : (arena.id === 'storm_spire' ? 'rgba(216, 180, 254, 0.78)' : 'rgba(253, 224, 71, 0.85)');
       ctx.beginPath();
@@ -6474,7 +6576,11 @@
     ctx.translate(rx + vibX, ry);
 
     if (f.invulnTimer > 0 && Math.floor(f.invulnTimer * 16) % 2 === 0) ctx.globalAlpha = 0.45;
-    ctx.scale(f.facing * f.scale * (f.sx || 1), f.scale * (f.sy || 1));
+    const hitFlashOn = f.hitFlash > 0;
+    const swingStartOn = !hitFlashOn && f.attackTimer > 0.11;
+    const confirmXS = hitFlashOn ? 1.08 : (swingStartOn ? 1.05 : 1);
+    const confirmYS = hitFlashOn ? 0.92 : (swingStartOn ? 0.96 : 1);
+    ctx.scale(f.facing * f.scale * (f.sx || 1) * confirmXS, f.scale * (f.sy || 1) * confirmYS);
     const isCatwoman = sid === 'catwoman';
     const effectiveAccent = f.batTrim || (isCatwoman ? '#ec4899' : (sid === 'batwoman' ? '#ef4444' : (f.isBoss ? '#facc15' : suit.accent)));
     // Ground shadow + P1 mirror-match readability ring + wet-rooftop accent reflection
@@ -6532,13 +6638,20 @@
       ctx.restore();
     }
 
-    // Bat-Surge golden power aura
+    // Bat-Surge golden power aura — 2-layer additive halo, zero shadowBlur
     if (f.surgeTimer > 0) {
+      const pulse = Math.sin(performance.now() * 0.02) * 3;
       ctx.save();
-      ctx.strokeStyle = 'rgba(250, 204, 21, 0.78)';
-      ctx.lineWidth = 3;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.18)';
+      ctx.lineWidth = 11;
       ctx.beginPath();
-      ctx.ellipse(0, -30, 24 + Math.sin(performance.now() * 0.02) * 3, 38, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, -30, 26 + pulse, 40, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.34)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(0, -30, 24 + pulse, 38, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
@@ -6571,34 +6684,56 @@
       ctx.restore();
     }
 
-    // Parry shield arc
+    // Parry shield arc (layered additive halo, zero shadowBlur)
+    const parryRingOn = typeof profile !== 'undefined' && profile && Array.isArray(profile.flair) && profile.flair.includes('parry_cyan') && f.isPlayer;
     if (f.parryTimer > 0) {
+      const halfArc = Math.PI * (isCatwoman ? 0.36 : 0.65);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.32)';
+      ctx.lineWidth = 8.5;
+      ctx.beginPath();
+      ctx.arc(6, -32, 30, -halfArc, halfArc);
+      ctx.stroke();
+      ctx.restore();
       ctx.strokeStyle = '#facc15';
       ctx.lineWidth = 3.5;
       ctx.beginPath();
-      const halfArc = Math.PI * (isCatwoman ? 0.36 : 0.65);
       ctx.arc(6, -32, 30, -halfArc, halfArc);
       ctx.stroke();
     }
 
     // One tapered sweep per strike. The class stays fixed across hitstop.
+    // Radius aligned with melee hitbox reach (66/80/88 px) + layered additive gleam (no shadowBlur).
     if (f.attackTimer > 0 && !isFlash) {
       const strike = swingClass(f);
-      const radius = strike === 2 ? 37 : strike === 1 ? 30 : 27;
+      const radius = f.isDashAttack ? 58 : strike === 2 ? 52 : strike === 1 ? 44 : 40;
       const start = strike === 2 ? -1.22 : strike === 1 ? -0.35 : -0.79;
       const sweep = strike === 2 ? 2.14 : strike === 1 ? 1.52 : 1.32;
+      const slashColor = strike === 2 ? '#ff615b' : strike === 1 ? '#5ad6ff' : effectiveAccent;
       ctx.save();
       ctx.globalAlpha *= punch * 0.92;
       ctx.translate(12, -36 + idleBob);
       ctx.rotate((1 - punch) * (strike === 2 ? -0.6 : 0.48));
-      ctx.fillStyle = strike === 2 ? '#ff615b' : strike === 1 ? '#5ad6ff' : effectiveAccent;
+      // Soft outer additive gleam
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha *= 0.38;
+      ctx.strokeStyle = slashColor;
+      ctx.lineWidth = strike === 2 ? 11 : 7.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius - 1.5, start + sweep * 0.08, start + sweep * 0.92);
+      ctx.stroke();
+      ctx.restore();
+      // Core tapered slash crescent
+      ctx.fillStyle = slashColor;
       ctx.beginPath();
       ctx.arc(0, 0, radius, start, start + sweep);
-      ctx.arc(0, 0, radius - (strike === 2 ? 6 : 4), start + sweep * 0.76, start + sweep * 0.12, true);
+      ctx.arc(0, 0, radius - (strike === 2 ? 7 : 5), start + sweep * 0.76, start + sweep * 0.12, true);
       ctx.closePath();
       ctx.fill();
       ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 1.3;
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.arc(0, 0, radius - 1, start + sweep * 0.18, start + sweep * 0.82);
       ctx.stroke();
@@ -8158,7 +8293,7 @@
   function renderOnlineRoster() {
     if (!onlineRoster) return;
     onlineRoster.textContent = '';
-    for (const pl of onlinePlayers) {
+    onlinePlayers.forEach((pl, idx) => {
       const suitObj = COSTUMES.find(c => c.id === pl.suit) || COSTUMES[0];
       const isFemSuit = suitObj.gender === 'female';
       const badge = suitObj.name;
@@ -8167,15 +8302,19 @@
       row.className = 'rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 flex items-center justify-between text-xs';
       const nameSpan = document.createElement('span');
       nameSpan.className = 'font-bold text-white';
-      const seatLabel = String(pl.pid || (pl.role === 'host' ? 'p1' : 'p2')).toUpperCase();
-      nameSpan.textContent = `${seatLabel} · ${String(pl.name || pl.role).slice(0, 16)}`;
+      const rawPid = String(pl.pid || (pl.role === 'host' ? 'p1' : `p${idx + 1}`)).trim().toUpperCase();
+      const seatLabel = /^P[1-4]$/.test(rawPid) ? rawPid : `P${Math.max(1, Math.min(4, idx + 1))}`;
+      const rawName = String(pl.name || pl.role || seatLabel).trim().slice(0, 16) || seatLabel;
+      const up = rawName.toUpperCase();
+      const hasPrefix = up === seatLabel || up.startsWith(`${seatLabel} `) || up.startsWith(`${seatLabel}·`) || up.startsWith(`${seatLabel}-`);
+      nameSpan.textContent = hasPrefix ? rawName : `${seatLabel} · ${rawName}`;
       const badgeSpan = document.createElement('span');
       badgeSpan.className = `px-2 py-0.5 rounded-full border text-[10px] font-bold ${badgeCls}`;
       badgeSpan.textContent = badge;
       row.appendChild(nameSpan);
       row.appendChild(badgeSpan);
       onlineRoster.appendChild(row);
-    }
+    });
     if (btnOnlineStart) {
       const ready = onlineRole === 'host' && onlinePlayers.length >= 2 && onlinePlayers.length <= 4;
       btnOnlineStart.disabled = !ready;
@@ -8222,12 +8361,31 @@
     const om = document.getElementById('onlineModal');
     if (om) om.classList.add('hidden');
     onlineMode = true;
-    const seats = Array.isArray(frozenPlayers) && frozenPlayers.length >= 2
+    const rawSeats = Array.isArray(frozenPlayers) && frozenPlayers.length >= 2
       ? frozenPlayers.slice(0, 4)
       : (onlinePlayers.length >= 2 ? onlinePlayers.slice(0, 4) : [
           { pid: 'p1', role: 'host', name: 'Host', suit: 'vigilante', batStyle: null },
           { pid: 'p2', role: 'guest', name: 'Guest', suit: 'vigilante', batStyle: null }
         ]);
+    const nameCounts = new Map();
+    const seats = rawSeats.map((s, idx) => {
+      const rawPid = String((s && s.pid) || '').trim().toUpperCase();
+      const tag = /^P[1-4]$/.test(rawPid) ? rawPid : `P${Math.max(1, Math.min(4, idx + 1))}`;
+      const baseName = String((s && (s.name || s.role)) || tag).trim().slice(0, 16) || tag;
+      const key = baseName.toLowerCase();
+      nameCounts.set(key, (nameCounts.get(key) || 0) + 1);
+      return Object.assign({}, s, { pid: (s && s.pid) || tag.toLowerCase(), _tag: tag, _baseName: baseName });
+    });
+    const GENERIC_SEAT_NAMES = new Set(['host', 'guest', 'vigilante', 'batman', 'dark knight']);
+    seats.forEach(seat => {
+      const low = seat._baseName.toLowerCase();
+      const up = seat._baseName.toUpperCase();
+      const hasPrefix = up === seat._tag || up.startsWith(`${seat._tag} `) || up.startsWith(`${seat._tag}·`) || up.startsWith(`${seat._tag}-`);
+      const needsTag = (nameCounts.get(low) || 0) > 1 || GENERIC_SEAT_NAMES.has(low);
+      seat.name = (!needsTag || hasPrefix) ? seat._baseName : `${seat._tag} · ${seat._baseName}`;
+      delete seat._tag;
+      delete seat._baseName;
+    });
     onlineGuestDisconnected = seats.length < 2;
     resetOnlineRound();
     for (const k of Object.keys(remoteInputs)) delete remoteInputs[k];
@@ -8367,6 +8525,7 @@
         const pingEl = document.getElementById('hudPingPill');
         if (pingEl && typeof msg.t === 'number') {
           const rtt = Math.max(1, Date.now() - msg.t);
+          lastOnlineRttMs = lastOnlineRttMs > 0 ? (lastOnlineRttMs * 0.8 + rtt * 0.2) : rtt;
           pingEl.textContent = `${rtt}ms`;
           pingEl.classList.toggle('text-emerald-300', rtt < 60);
           pingEl.classList.toggle('text-amber-300', rtt >= 60 && rtt < 130);
