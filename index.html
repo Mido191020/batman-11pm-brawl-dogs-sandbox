@@ -1857,8 +1857,14 @@
     profile.missions = JSON.parse(JSON.stringify(DEFAULT_PROFILE.missions));
   }
 
+  let lastCombatSaveAt = 0;
   function saveProfile() {
+    lastCombatSaveAt = Date.now();
     saveJSON('bat11_en_profile_v1', profile);
+  }
+  function saveProfileThrottled() {
+    if (Date.now() - lastCombatSaveAt < 2000) return;
+    saveProfile();
   }
 
   // Module 3: Data-Driven Rooftop Arenas (sky palettes, platforms, hazards, rim lighting)
@@ -3062,11 +3068,11 @@
       for (const fl of FLAIR_SHOP) {
         const owned = profile.flair.includes(fl.id);
         const afford = profile.coins >= fl.cost;
-        const activeTrim = owned && !!fl.trim && profile.batStyle.trim === fl.trim;
+        const activeTrim = owned && !!fl.trim && !!(profile.batStyle && profile.batStyle.trim === fl.trim);
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.dataset.flair = fl.id;
-        btn.setAttribute('aria-pressed', activeTrim ? 'true' : 'false');
+        if (fl.trim) btn.setAttribute('aria-pressed', activeTrim ? 'true' : 'false');
         btn.className = 'flair-action rounded-lg border px-2 py-1.5 text-[10px] font-black transition ' + (activeTrim
           ? 'bg-yellow-400/20 border-yellow-400 text-yellow-300'
           : owned
@@ -3078,7 +3084,7 @@
         btn.addEventListener('click', () => {
           if (profile.flair.includes(fl.id)) {
             if (fl.trim) {
-              profile.batStyle.trim = fl.trim;
+              profile.batStyle.trim = activeTrim ? '' : fl.trim;
               saveProfile();
               syncBatBuilderUI();
               syncLobbyUI();
@@ -4300,7 +4306,7 @@
         playerStats.parries++;
         profile.missions.counters.progress++;
         profile.career.totalParries = (profile.career.totalParries || 0) + 1;
-        saveProfile();
+        saveProfileThrottled();
       }
       spawnBurst(victim.x + dir * 24, victim.y - 36 * victim.scale, '#facc15', 16, 320, 'parry', dir);
       addPopup(victim.x, victim.y - 82 * victim.scale, 'COUNTER! ⚡', '#facc15', 23);
@@ -4402,7 +4408,7 @@
       }
       playerStats.kos++;
       profile.missions.kos.progress++;
-      saveProfile();
+      saveProfileThrottled();
       if (storyActive && storyCurrentChapter === 3 && playerStats.kos >= 2) {
         const p = fighters.find(f => f.isPlayer);
         if (p) {
