@@ -1470,6 +1470,7 @@
   let lastNetInputAt = 0;
   let lastSentInputSig = '';
   let guestTargetState = null;
+  let lastOnlineRttMs = 0;
   let lastGuestSnapAt = 0;
   let guestWatchStartedAt = 0;
   const HOST_SILENCE_MS = 10000;
@@ -8415,9 +8416,6 @@
         const rec = ensureRemoteInput(pid);
         if (typeof msg.seq === 'number' && msg.seq <= rec.ackSeq) return;
         if (typeof msg.seq === 'number' && msg.seq > rec.ackSeq) rec.ackSeq = msg.seq;
-        if (typeof msg.rtt === 'number' && isFinite(msg.rtt) && msg.rtt >= 0) {
-          lastOnlineRttMs = lastOnlineRttMs > 0 ? (lastOnlineRttMs * 0.8 + msg.rtt * 0.2) : msg.rtt;
-        }
         rec.keys.left = !!msg.l;
         rec.keys.right = !!msg.r;
         rec.keys.down = !!msg.d;
@@ -8454,6 +8452,7 @@
         const pingEl = document.getElementById('hudPingPill');
         if (pingEl && typeof msg.t === 'number') {
           const rtt = Math.max(1, Date.now() - msg.t);
+          lastOnlineRttMs = lastOnlineRttMs > 0 ? (lastOnlineRttMs * 0.8 + rtt * 0.2) : rtt;
           pingEl.textContent = `${rtt}ms`;
           pingEl.classList.toggle('text-emerald-300', rtt < 60);
           pingEl.classList.toggle('text-amber-300', rtt >= 60 && rtt < 130);
