@@ -3445,21 +3445,21 @@
     g.translate(120,0);
     m.translate(120,0);
     if (neon) {
-      for (const [x,y,w,c] of [[-44,172,92,'#fc4ab6'],[134,104,75,'#2bdcef'],[225,185,64,'#ed59ff'],[685,175,84,'#26dcea'],[807,79,96,'#ff49bb'],[938,147,86,'#42efff']]) {
-        glow(x+w/2,y+48,155,c+'40');
-        inkFacet(g,'#10142f',[x,370,x,y+28,x+w,y,x+w,370]);
-        inkFacet(g,'#1d3052',[x+w*.7,y+10,x+w,y,x+w,370,x+w*.7,370]);
+      for (const [x,y,w,c] of [[-44,172,92,'#2a2f3a'],[134,104,75,'#232833'],[225,185,64,'#6b5a33'],[685,175,84,'#232833'],[807,79,96,'#2a2f3a'],[938,147,86,'#6b5a33']]) {
+        glow(x+w/2,y+48,96,c+'1f');
+        inkFacet(g,'#0b0e18',[x,370,x,y+28,x+w,y,x+w,370]);
+        inkFacet(g,'#141a26',[x+w*.7,y+10,x+w,y,x+w,370,x+w*.7,370]);
         inkFacet(g,c,[x,y+28,x+w,y,x+w,y+4,x,y+32]);
         g.fillStyle=c;
         g.fillRect(x+w-6,y+5,3,300);
         g.fillRect(x+12,y-15,2,40);
         g.fillRect(x+18,y-34,1,57);
         for (let j=0;j<26;j++) {
-          g.globalAlpha=j%5===0?.78:.24;
+          g.globalAlpha=j%5===0?.34:.12;
           g.fillRect(x+6,y+40+j*9,w*(j%3===0?.35:.56),3);
         }
         g.globalAlpha=1;
-        glow(x+w,y,30,c+'99');
+        glow(x+w,y,18,c+'55');
       }
       // Vanishing traffic lanes between the high rises.
       for (let i=0;i<20;i++) {
