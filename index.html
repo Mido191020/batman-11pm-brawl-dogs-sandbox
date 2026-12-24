@@ -5955,9 +5955,6 @@
     }
 
     // Snapshot previous positions for smooth render interpolation
-    if (typeof physicsFrame === 'undefined') { var physicsFrame = 0; }
-    physicsFrame++;
-    const physicsEvenFrame = (physicsFrame & 1) === 0;
     for (let i = 0; i < fighters.length; i++) {
       fighters[i].prevX = fighters[i].x;
       fighters[i].prevY = fighters[i].y;
