@@ -4294,6 +4294,7 @@
         playerStats.parries++;
         profile.missions.counters.progress++;
         profile.career.totalParries = (profile.career.totalParries || 0) + 1;
+        saveProfile();
       }
       spawnBurst(victim.x + dir * 24, victim.y - 36 * victim.scale, '#facc15', 16, 320, 'parry', dir);
       addPopup(victim.x, victim.y - 82 * victim.scale, 'COUNTER! ⚡', '#facc15', 23);
@@ -4395,6 +4396,7 @@
       }
       playerStats.kos++;
       profile.missions.kos.progress++;
+      saveProfile();
       if (storyActive && storyCurrentChapter === 3 && playerStats.kos >= 2) {
         const p = fighters.find(f => f.isPlayer);
         if (p) {
