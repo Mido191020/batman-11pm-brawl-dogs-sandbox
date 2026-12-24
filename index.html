@@ -2252,9 +2252,28 @@
     return val * (1 + (Math.random() * 2 - 1) * pct);
   }
 
+  function disposeToneVoice(entry) {
+    if (!entry || entry.cleaned) return;
+    entry.cleaned = true;
+    try { entry.osc.stop(); } catch (e) {}
+    try { entry.osc.disconnect(); } catch (e) {}
+    try { entry.gain.disconnect(); } catch (e) {}
+    if (entry.flt) { try { entry.flt.disconnect(); } catch (e) {} }
+    const voices = playTone._voices;
+    if (voices) {
+      const i = voices.indexOf(entry);
+      if (i !== -1) voices.splice(i, 1);
+    }
+  }
+
   function playTone(type, f1, f2, dur, peak, filterHz = 0) {
     const ctx = ensureAudio();
     if (!ctx || !masterOut) return;
+    const MAX_AUDIO_VOICES = 8;
+    const voices = playTone._voices || (playTone._voices = []);
+    while (voices.length >= MAX_AUDIO_VOICES) {
+      disposeToneVoice(voices.shift());
+    }
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -2264,16 +2283,20 @@
     gain.gain.setValueAtTime(0.001, now);
     gain.gain.linearRampToValueAtTime(peak, now + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    let flt = null;
     if (filterHz > 0) {
-      const flt = ctx.createBiquadFilter();
+      flt = ctx.createBiquadFilter();
       flt.type = 'lowpass';
       flt.frequency.setValueAtTime(filterHz, now);
       osc.connect(flt).connect(gain).connect(sfxGain || masterOut);
     } else {
       osc.connect(gain).connect(sfxGain || masterOut);
     }
+    const entry = { osc, gain, flt, cleaned: false };
+    osc.onended = () => { disposeToneVoice(entry); };
     osc.start(now);
     osc.stop(now + dur + 0.02);
+    voices.push(entry);
   }
 
   function playNoise(dur, peak, filterType, freqStart, freqEnd, q = 1.2) {
@@ -2294,6 +2317,11 @@
     g.gain.linearRampToValueAtTime(peak, now + 0.006);
     g.gain.exponentialRampToValueAtTime(0.001, now + dur);
     src.connect(flt).connect(g).connect(sfxGain || masterOut);
+    src.onended = () => {
+      try { src.disconnect(); } catch (e) {}
+      try { flt.disconnect(); } catch (e) {}
+      try { g.disconnect(); } catch (e) {}
+    };
     src.start(now, Math.random() * 0.4, dur + 0.02);
   }
 
