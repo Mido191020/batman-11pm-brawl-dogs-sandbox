@@ -28,7 +28,7 @@ flowchart LR
 ## 1. File Footprint
 | File | Lines | Role |
 |---|---:|---|
-| `index.html` | 9417 | Single-file zero-CDN client (CSS `1-365`, HTML `366-1454`, JS `1455-9414`) |
+| `index.html` | 9413 | Single-file zero-CDN client (CSS `1-365`, HTML `366-1454`, JS `1455-9410`) |
 | `worker/src/index.js` | 330 | Cloudflare Durable Object relay (`BrawlRoom`, 2-4P, zero timers) |
 | `sw.js` | 58 | Service Worker (3500ms timeout, invite query stripped from cache keys) |
 
@@ -51,23 +51,23 @@ flowchart LR
 | `syncOnlineGuest()` | L5392 |
 | `sendOnlineHostSnapshot()` | L5679 |
 | `update()` | L5766 |
-| `updateHudPills()` | L6395 |
-| `getNameplateSprite()` | L6783 |
-| `drawMidnightRose()` | L6838 |
-| `drawFighter()` | L6918 |
-| `getSuitLayers()` | L7187 |
-| `paintTorso()` | L7239 |
-| `paintHead()` | L7395 |
-| `drawCapeFighter()` | L7558 |
-| `draw()` | L7929 |
-| `loop()` | L8207 |
-| `adaptResolution()` | L8266 |
-| `renderStoryModal()` | L8496 |
-| `closeOnlineRoom()` | L8651 |
-| `renderOnlineRoster()` | L8680 |
-| `resetOnlineRound()` | L8713 |
-| `startOnlineMatch()` | L8746 |
-| `connectOnlineRoom()` | L8831 |
+| `updateHudPills()` | L6391 |
+| `getNameplateSprite()` | L6779 |
+| `drawMidnightRose()` | L6834 |
+| `drawFighter()` | L6914 |
+| `getSuitLayers()` | L7183 |
+| `paintTorso()` | L7235 |
+| `paintHead()` | L7391 |
+| `drawCapeFighter()` | L7554 |
+| `draw()` | L7925 |
+| `loop()` | L8203 |
+| `adaptResolution()` | L8262 |
+| `renderStoryModal()` | L8492 |
+| `closeOnlineRoom()` | L8647 |
+| `renderOnlineRoster()` | L8676 |
+| `resetOnlineRound()` | L8709 |
+| `startOnlineMatch()` | L8742 |
+| `connectOnlineRoom()` | L8827 |
 
 ## 3. Worker Entry Points (`worker/src/index.js`)
 | Function / Method | Line |
