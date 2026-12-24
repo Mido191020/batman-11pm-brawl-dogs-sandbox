@@ -646,9 +646,11 @@
     @media (max-width: 640px) and (orientation: portrait) {
       #rotateHint { display: inline-flex; }
     }
+    /* DOG-QUEUE T3/T4 */
     body.catwoman-pov .pov-accent-text { color: #9d5c7a !important; }
-    body.catwoman-pov .pov-accent-border { border-color: rgba(244, 114, 182, 0.55) !important; }
-    body.catwoman-pov #heroTitleAccent { color: #f472b6; }
+    body.catwoman-pov .pov-accent-border { border-color: rgba(157, 92, 122, 0.55) !important; }
+    body.catwoman-pov #heroTitleAccent { color: #9d5c7a; }
+    /* /DOG-QUEUE T3/T4 */
     .hud-action-btn {
       height: 34px;
       min-width: 34px;
@@ -3896,8 +3898,15 @@
   function rebuildArenaVisuals() {
     const arena = getActiveArena();
     const cwPov = (typeof isCatwomanPov === 'function') && isCatwomanPov();
+    /* DOG-QUEUE T3/T4 */
     cachedSkyGrad = ctx.createLinearGradient(0, 0, 0, WORLD_H);
     cachedSkyGrad.addColorStop(0, cwPov ? '#090410' : arena.sky[0]);
+    if (cwPov) {
+      cachedSkyGrad.addColorStop(0.38, '#1a0b22');
+      cachedSkyGrad.addColorStop(0.68, '#2d1036');
+      cachedSkyGrad.addColorStop(0.88, '#3a1830');
+    }
+    /* /DOG-QUEUE T3/T4 */
     cachedSkyGrad.addColorStop(0.58, cwPov ? '#1a0b22' : arena.sky[1]);
     cachedSkyGrad.addColorStop(1, cwPov ? '#2d1036' : arena.sky[2]);
     cachedBodyGrad = ctx.createLinearGradient(0, ARENA_Y, 0, WORLD_H);
