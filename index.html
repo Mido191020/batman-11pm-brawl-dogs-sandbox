@@ -3145,8 +3145,10 @@
     ];
     missionsList.innerHTML = defs.map(d => {
       const m = profile.missions[d.key];
-      const pct = Math.min(100, Math.round((m.progress / m.goal) * 100));
-      const ready = m.progress >= m.goal && !m.claimed;
+      const safeProgress = Math.max(0, Math.min(m.progress, m.goal));
+      const rawPct = m.goal > 0 ? Math.round((safeProgress / m.goal) * 100) : 0;
+      const pct = Math.max(0, Math.min(100, Number.isFinite(rawPct) ? rawPct : 0));
+      const ready = safeProgress >= m.goal && !m.claimed;
       return `<div class="rounded-xl bg-slate-900/85 border border-slate-700/80 p-2.5 flex items-center justify-between gap-2">
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-1.5 text-xs font-black text-white">
@@ -3157,7 +3159,7 @@
           <div class="mt-1.5 h-1.5 rounded-full bg-slate-800 overflow-hidden">
             <div class="h-full bg-yellow-400 transition-all" style="width:${pct}%"></div>
           </div>
-          <div class="mt-0.5 text-[10px] text-slate-400 tabular-nums">${Math.min(m.progress, m.goal)} / ${m.goal}</div>
+          <div class="mt-0.5 text-[10px] text-slate-400 tabular-nums">${safeProgress} / ${m.goal}</div>
         </div>
         <button type="button" data-claim="${d.key}" class="mission-claim shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-black border ${
           m.claimed
