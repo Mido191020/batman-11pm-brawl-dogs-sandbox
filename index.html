@@ -993,13 +993,13 @@
         <span class="text-slate-600">·</span>
         <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-yellow-300 font-display text-[10px]">Space/J</kbd> Hit</span>
         <span class="text-slate-600">·</span>
-        <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-yellow-300 font-display text-[10px]">K/X</kbd> Parry</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-yellow-300 font-display text-[10px]">Ctrl/K</kbd> Parry</span>
         <span class="text-slate-600">·</span>
         <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-yellow-300 font-display text-[10px]">Shift</kbd> Dash</span>
         <span class="text-slate-600">·</span>
-        <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-yellow-300 font-display text-[10px]">E</kbd> Batarang</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-yellow-300 font-display text-[10px]">Alt/E</kbd> Batarang</span>
         <span class="text-slate-600">·</span>
-        <span><kbd class="px-1.5 py-0.5 rounded bg-yellow-400/20 border border-yellow-400/60 text-yellow-300 font-display text-[10px]">Q</kbd> Surge</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-yellow-400/20 border border-yellow-400/60 text-yellow-300 font-display text-[10px]">Z/Q</kbd> Surge</span>
         </div>
       </div>
 
@@ -1877,12 +1877,12 @@
     {
       id: 'gotham_tower',
       name: '11 PM Clocktower',
-      sky: ['#050811', '#0f172a', '#1e293b'],
-      roof: ['#1e293b', '#020617'],
-      deck: '#334155',
-      accent: '#facc15',
-      rim: 'rgba(253, 224, 71, 0.45)',
-      rainColor: 'rgba(148, 163, 184, 0.22)',
+      sky: ['#06060C', '#0C0C18', '#161624'],
+      roof: ['#161624', '#06060C'],
+      deck: '#1E1E30',
+      accent: '#C9A227',
+      rim: 'rgba(201, 162, 39, 0.32)',
+      rainColor: 'rgba(148, 163, 184, 0.16)',
       rainSlant: 0.16,
       signalType: 'bat',
       hasLightning: false,
@@ -1892,12 +1892,12 @@
     {
       id: 'neon_helipad',
       name: 'Neon Helipad 44',
-      sky: ['#040914', '#0b1d36', '#162847'],
-      roof: ['#17253d', '#030712'],
-      deck: '#1e3a5f',
-      accent: '#38bdf8',
-      rim: 'rgba(56, 189, 248, 0.55)',
-      rainColor: 'rgba(125, 211, 252, 0.24)',
+      sky: ['#06060C', '#0A1220', '#121A2C'],
+      roof: ['#121A2C', '#06060C'],
+      deck: '#1A2438',
+      accent: '#8FA3B8',
+      rim: 'rgba(143, 163, 184, 0.30)',
+      rainColor: 'rgba(143, 163, 184, 0.16)',
       rainSlant: 0.12,
       signalType: 'twin',
       hasLightning: false,
@@ -1907,12 +1907,12 @@
     {
       id: 'storm_spire',
       name: 'Stormfront Spire',
-      sky: ['#090514', '#1a1033', '#2d1b4e'],
-      roof: ['#24193a', '#06030d'],
-      deck: '#3b2d59',
-      accent: '#c084fc',
-      rim: 'rgba(192, 132, 252, 0.52)',
-      rainColor: 'rgba(216, 180, 254, 0.30)',
+      sky: ['#06060C', '#0E0C1A', '#161624'],
+      roof: ['#161624', '#06060C'],
+      deck: '#1E1A2E',
+      accent: '#B08D57',
+      rim: 'rgba(176, 141, 87, 0.30)',
+      rainColor: 'rgba(180, 170, 200, 0.18)',
       rainSlant: 0.32,
       signalType: 'spire',
       hasLightning: true,
@@ -3555,25 +3555,31 @@
     c.height=WORLD_H-ARENA_Y;
     const g=c.getContext('2d');
     if (arena.id==='neon_helipad') {
+      // Dark cohesive base: one full-width wet-tar wash (no half-split stripe field).
       g.fillStyle='#091429';
       g.fillRect(0,0,w,93);
-      for (let i=0;i<420;i++) {
+      // Subtle mottling across full width, toned way down so no cyan/pink halves.
+      for (let i=0;i<220;i++) {
         const x=(i*137)%w, y=(i*83)%92;
-        g.fillStyle=x<w/2?'#31deff':'#ff51bd';
-        g.globalAlpha=(1-y/96)*(.10+.22*Math.pow(Math.sin(x*.027),6));
+        g.fillStyle='#16213a';
+        g.globalAlpha=(1-y/96)*.08;
         g.fillRect(x,y,4+i%33,1+i%3);
       }
       g.globalAlpha=1;
+      // Centered helipad H + rim, drawn in one transform so it is symmetric across full width.
+      g.save();
       g.translate(w/2,0);
-      g.strokeStyle='#b1edff';
+      g.strokeStyle='#7fb6cf';
       g.lineWidth=3;
       g.beginPath(); g.ellipse(0,39,106,31,0,0,Math.PI*2); g.stroke();
-      g.fillStyle='#d7f6ff';
+      g.fillStyle='#9fd0e2';
       g.fillRect(-41,24,9,30); g.fillRect(-19,24,9,30); g.fillRect(-40,36,25,6);
-      for (const x of [4,31]) inkFacet(g,'#d7f6ff',[x+6,24,x+13,24,x+6,39,x+14,39,x+14,30,x+21,30,x+21,54,x+14,54,x+14,45,x-2,45,x-2,40]);
+      for (const x of [4,31]) inkFacet(g,'#9fd0e2',[x+6,24,x+13,24,x+6,39,x+14,39,x+14,30,x+21,30,x+21,54,x+14,54,x+14,45,x-2,45,x-2,40]);
+      g.restore();
+      // Symmetric perimeter runway lights at full width edges (both sides, one transform each).
       for (const side of [-1,1]) {
-        g.save(); g.scale(side,1);
-        const light=side<0?'#40e7ff':'#ff4aac';
+        g.save(); g.translate(w/2,0); g.scale(side,1);
+        const light=side<0?'#3fb9d6':'#3fb9d6';
         for(let x=130;x<w/2;x+=40) {
           inkFacet(g,light,[x,47,x+15,28,x+27,28,x+12,47]);
           g.fillStyle=light;
@@ -3605,7 +3611,7 @@
     let gseed = 7919;
     const grnd = () => { gseed = (gseed * 16807) % 2147483647; return (gseed - 1) / 2147483646; };
 
-    // 1) Dark wet-tar / gravel deck surface across the whole roof.
+    // 1) Dark wet-tar / gravel deck surface across the whole roof (full 0..w width, zero seam).
     g.save();
     const deckGrad = g.createLinearGradient(0, 0, 0, h);
     deckGrad.addColorStop(0, '#0c1018');
@@ -3613,6 +3619,7 @@
     deckGrad.addColorStop(0.7, '#0d1219');
     deckGrad.addColorStop(1, '#070a10');
     g.fillStyle = deckGrad;
+    g.fillRect(0, 0, w, h);
     g.fillRect(0, 0, w, h);
 
     // Subtle tar-patch seams running across the deck (low-contrast, wet look).
@@ -4442,7 +4449,7 @@
   function applyMovementDrag(f, dt) {
     const maxSpeed = (f.isBoss ? 305 : 335) * f.costume.speedMult * (f.surgeTimer > 0 ? 1.14 : 1.0);
     if (f.stunTimer <= 0) {
-      f.vx *= Math.pow(0.0018, dt);
+      f.vx *= Math.pow(0.0009, dt);
       if (Math.abs(f.vx) > maxSpeed && f.attackTimer <= 0) f.vx = Math.sign(f.vx) * maxSpeed;
     } else {
       f.vx *= Math.pow(0.09, dt);
@@ -5436,10 +5443,10 @@
         const wasAlive = !!ff.alive;
         ff.alive = !!(flags & 1);
         if (ff.alive && !wasAlive) {
-          ff.x = tx;
-          ff.y = ty;
-          ff.vx = tvx;
-          ff.vy = tvy;
+          ff.x = Number(row[1]) || 0;
+          ff.y = Number(row[2]) || 0;
+          ff.vx = Number(row[3]) || 0;
+          ff.vy = Number(row[4]) || 0;
         }
         ff.tripleRang = !!(flags & 2048);
 
@@ -8320,11 +8327,11 @@
   let storyClashTimer = null;
 
   const STORY_CHAPTERS = [
-    { ch: 1, time: '10:45 PM', title: 'The Signal', arena: 'gotham_tower', rivals: 'Salma', desc: '1v1 duel against Salma.', line: "You're late to the rooftop.", retry: "Back already? Let's finish this." },
-    { ch: 2, time: '10:50 PM', title: 'Rooftop Ambush', arena: 'neon_helipad', rivals: 'Omar & Youssef', desc: '1v2 ambush on the helipad.', line: "Two capes against one!", retry: "Surrounded again. Watch your back." },
-    { ch: 3, time: '10:54 PM', title: 'Storm of Impostors', arena: 'storm_spire', rivals: '3 Impostors', desc: '4P brawl — survive & score 2 Ring-Outs.', line: "Lightning picks the real Batman.", retry: "Hold the edge and toss them off!" },
-    { ch: 4, time: '10:58 PM', title: 'Midnight Trap', arena: 'neon_helipad', rivals: 'Omar', desc: 'High-tempo 1v1 vs Omar.', line: "No slowing down now.", retry: "Too slow! Watch the batarangs." },
-    { ch: 5, time: '11:00 PM', title: 'THE REAL BATMAN', arena: 'gotham_tower', rivals: 'Final Boss', desc: '2-stock boss fight with Phase 2 Overdrive.', line: "Midnight belongs to one of us.", retry: "Still standing? Show me your best." }
+    { ch: 1, time: '10:45 PM', title: 'The Signal', arena: 'gotham_tower', rivals: 'Salma', desc: 'One duel. Salma. No mercy.', line: "Late to my rooftop.", retry: "Back already? End it." },
+    { ch: 2, time: '10:50 PM', title: 'Rooftop Ambush', arena: 'neon_helipad', rivals: 'Omar & Youssef', desc: 'Ambush. Two capes. Helipad.', line: "Two capes. One target.", retry: "Surrounded. Watch your back." },
+    { ch: 3, time: '10:54 PM', title: 'Storm of Impostors', arena: 'storm_spire', rivals: '3 Impostors', desc: 'Four-way brawl. Two ring-outs.', line: "Lightning picks the real one.", retry: "Hold the edge. Toss them off." },
+    { ch: 4, time: '10:58 PM', title: 'Midnight Trap', arena: 'neon_helipad', rivals: 'Omar', desc: 'Fast duel. Omar. No pause.', line: "No slowing down. Not now.", retry: "Too slow. Watch the batarangs." },
+    { ch: 5, time: '11:00 PM', title: 'THE REAL BATMAN', arena: 'gotham_tower', rivals: 'Final Boss', desc: 'Two stocks. Boss. Overdrive.', line: "Midnight belongs to one.", retry: "Still standing? Show your best." }
   ];
 
   const storySkylines = {
