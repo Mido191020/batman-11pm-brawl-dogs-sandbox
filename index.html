@@ -5836,6 +5836,9 @@
     }
 
     // Snapshot previous positions for smooth render interpolation
+    if (typeof physicsFrame === 'undefined') { var physicsFrame = 0; }
+    physicsFrame++;
+    const physicsEvenFrame = (physicsFrame & 1) === 0;
     for (let i = 0; i < fighters.length; i++) {
       fighters[i].prevX = fighters[i].x;
       fighters[i].prevY = fighters[i].y;
@@ -5919,6 +5922,11 @@
         continue;
       }
 
+      if (!f.isPlayer && !physicsEvenFrame) {
+        f.x += f.vx * dt * 0.5;
+        f.y += f.vy * dt * 0.5;
+        continue;
+      }
       f.attackCooldown = Math.max(0, f.attackCooldown - dt);
       f.parryCooldown = Math.max(0, f.parryCooldown - dt);
       f.batarangCooldown = Math.max(0, f.batarangCooldown - dt);
