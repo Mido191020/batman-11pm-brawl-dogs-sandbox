@@ -3,7 +3,9 @@
 A single-file, zero-CDN 2D rooftop platform brawler built for **PC and Mobile** — featuring **Mido (Batman)** vs **Malak (Catwoman)**, 4-player rooftop brawls, a 5-chapter Story Mode, and live Online 2–4P Rooms powered by Cloudflare Workers + Durable Objects.
 
 ## Live Links
-- **GitHub Pages:** https://mido191020.github.io/batman-11pm-brawl/
+- **Play the game (dogs-sandbox, LIVE):** https://mido191020.github.io/batman-11pm-brawl-dogs-sandbox/
+- **Sandbox source repo:** https://github.com/Mido191020/batman-11pm-brawl-dogs-sandbox
+- **Production:** https://mido191020.github.io/batman-11pm-brawl/
 
 ## Highlights
 - **Dynamic Persona POV (`Mido` vs `Malak`):**
