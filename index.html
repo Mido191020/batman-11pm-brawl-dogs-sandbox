@@ -4001,8 +4001,14 @@
       if (popups.some(pp => Math.abs(pp.x - x) < 90 && Math.abs(pp.y - py) < 26)) py -= 22;
       else break;
     }
-    if (popups.length >= 8) popups.shift();
-    popups.push({ x, y: py, vy: -78, text, color, size, life: 0.72, maxLife: 0.72, t: now });
+    if (popups.length >= 24) {
+      const old = popups.shift();
+      popupPool.push(old);
+    }
+    const p = popupPool.pop() || {};
+    p.x = x; p.y = py; p.vy = -78; p.text = text; p.color = color; p.size = size;
+    p.life = 0.72; p.maxLife = 0.72; p.t = now;
+    popups.push(p);
   }
 
   function setSpeech(f, text, duration = 1.8) {
