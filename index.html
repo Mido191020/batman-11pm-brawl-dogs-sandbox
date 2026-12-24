@@ -6571,34 +6571,55 @@
       ctx.restore();
     }
 
-    // Parry shield arc
+    // Parry shield arc (layered additive halo, zero shadowBlur)
     if (f.parryTimer > 0) {
+      const halfArc = Math.PI * (isCatwoman ? 0.36 : 0.65);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.32)';
+      ctx.lineWidth = 8.5;
+      ctx.beginPath();
+      ctx.arc(6, -32, 30, -halfArc, halfArc);
+      ctx.stroke();
+      ctx.restore();
       ctx.strokeStyle = '#facc15';
       ctx.lineWidth = 3.5;
       ctx.beginPath();
-      const halfArc = Math.PI * (isCatwoman ? 0.36 : 0.65);
       ctx.arc(6, -32, 30, -halfArc, halfArc);
       ctx.stroke();
     }
 
     // One tapered sweep per strike. The class stays fixed across hitstop.
+    // Radius aligned with melee hitbox reach (66/80/88 px) + layered additive gleam (no shadowBlur).
     if (f.attackTimer > 0 && !isFlash) {
       const strike = swingClass(f);
-      const radius = strike === 2 ? 37 : strike === 1 ? 30 : 27;
+      const radius = f.isDashAttack ? 58 : strike === 2 ? 52 : strike === 1 ? 44 : 40;
       const start = strike === 2 ? -1.22 : strike === 1 ? -0.35 : -0.79;
       const sweep = strike === 2 ? 2.14 : strike === 1 ? 1.52 : 1.32;
+      const slashColor = strike === 2 ? '#ff615b' : strike === 1 ? '#5ad6ff' : effectiveAccent;
       ctx.save();
       ctx.globalAlpha *= punch * 0.92;
       ctx.translate(12, -36 + idleBob);
       ctx.rotate((1 - punch) * (strike === 2 ? -0.6 : 0.48));
-      ctx.fillStyle = strike === 2 ? '#ff615b' : strike === 1 ? '#5ad6ff' : effectiveAccent;
+      // Soft outer additive gleam
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha *= 0.38;
+      ctx.strokeStyle = slashColor;
+      ctx.lineWidth = strike === 2 ? 11 : 7.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius - 1.5, start + sweep * 0.08, start + sweep * 0.92);
+      ctx.stroke();
+      ctx.restore();
+      // Core tapered slash crescent
+      ctx.fillStyle = slashColor;
       ctx.beginPath();
       ctx.arc(0, 0, radius, start, start + sweep);
-      ctx.arc(0, 0, radius - (strike === 2 ? 6 : 4), start + sweep * 0.76, start + sweep * 0.12, true);
+      ctx.arc(0, 0, radius - (strike === 2 ? 7 : 5), start + sweep * 0.76, start + sweep * 0.12, true);
       ctx.closePath();
       ctx.fill();
       ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 1.3;
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.arc(0, 0, radius - 1, start + sweep * 0.18, start + sweep * 0.82);
       ctx.stroke();
@@ -8158,7 +8179,7 @@
   function renderOnlineRoster() {
     if (!onlineRoster) return;
     onlineRoster.textContent = '';
-    for (const pl of onlinePlayers) {
+    onlinePlayers.forEach((pl, idx) => {
       const suitObj = COSTUMES.find(c => c.id === pl.suit) || COSTUMES[0];
       const isFemSuit = suitObj.gender === 'female';
       const badge = suitObj.name;
@@ -8167,17 +8188,19 @@
       row.className = 'rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 flex items-center justify-between text-xs';
       const nameSpan = document.createElement('span');
       nameSpan.className = 'font-bold text-white';
-      const seatLabel = String(pl.pid || (pl.role === 'host' ? 'p1' : 'p2')).toUpperCase();
-      const rawName = String(pl.name || pl.role || seatLabel).slice(0, 16);
-      const nameHasSeatTag = new RegExp(`^${seatLabel}(\\b|\\s|·|-)`, 'i').test(rawName);
-      nameSpan.textContent = nameHasSeatTag ? rawName : `${seatLabel} · ${rawName}`;
+      const rawPid = String(pl.pid || (pl.role === 'host' ? 'p1' : `p${idx + 1}`)).trim().toUpperCase();
+      const seatLabel = /^P[1-4]$/.test(rawPid) ? rawPid : `P${Math.max(1, Math.min(4, idx + 1))}`;
+      const rawName = String(pl.name || pl.role || seatLabel).trim().slice(0, 16) || seatLabel;
+      const up = rawName.toUpperCase();
+      const hasPrefix = up === seatLabel || up.startsWith(`${seatLabel} `) || up.startsWith(`${seatLabel}·`) || up.startsWith(`${seatLabel}-`);
+      nameSpan.textContent = hasPrefix ? rawName : `${seatLabel} · ${rawName}`;
       const badgeSpan = document.createElement('span');
       badgeSpan.className = `px-2 py-0.5 rounded-full border text-[10px] font-bold ${badgeCls}`;
       badgeSpan.textContent = badge;
       row.appendChild(nameSpan);
       row.appendChild(badgeSpan);
       onlineRoster.appendChild(row);
-    }
+    });
     if (btnOnlineStart) {
       const ready = onlineRole === 'host' && onlinePlayers.length >= 2 && onlinePlayers.length <= 4;
       btnOnlineStart.disabled = !ready;
@@ -8224,24 +8247,30 @@
     const om = document.getElementById('onlineModal');
     if (om) om.classList.add('hidden');
     onlineMode = true;
-    const seats = Array.isArray(frozenPlayers) && frozenPlayers.length >= 2
+    const rawSeats = Array.isArray(frozenPlayers) && frozenPlayers.length >= 2
       ? frozenPlayers.slice(0, 4)
       : (onlinePlayers.length >= 2 ? onlinePlayers.slice(0, 4) : [
           { pid: 'p1', role: 'host', name: 'Host', suit: 'vigilante', batStyle: null },
           { pid: 'p2', role: 'guest', name: 'Guest', suit: 'vigilante', batStyle: null }
         ]);
-    const seatTagFor = (seat, idx) => String(seat && seat.pid || (idx === 0 ? 'p1' : `p${idx + 1}`)).toUpperCase().replace(/^P?/, 'P');
-    const seenNames = new Map();
-    seats.forEach((seat, idx) => {
-      if (!seat || typeof seat !== 'object') return;
-      const tag = seatTagFor(seat, idx);
-      const baseName = String(seat.name || seat.role || tag).trim().slice(0, 16) || tag;
-      const hasTag = new RegExp(`^${tag}(\\b|\\s|·|-)`, 'i').test(baseName);
+    const nameCounts = new Map();
+    const seats = rawSeats.map((s, idx) => {
+      const rawPid = String((s && s.pid) || '').trim().toUpperCase();
+      const tag = /^P[1-4]$/.test(rawPid) ? rawPid : `P${Math.max(1, Math.min(4, idx + 1))}`;
+      const baseName = String((s && (s.name || s.role)) || tag).trim().slice(0, 16) || tag;
       const key = baseName.toLowerCase();
-      const dup = seenNames.has(key);
-      seenNames.set(key, true);
-      seat.name = (hasTag || (!dup && false)) ? baseName : `${tag} · ${baseName}`;
-      if (!seat.pid) seat.pid = tag.toLowerCase();
+      nameCounts.set(key, (nameCounts.get(key) || 0) + 1);
+      return Object.assign({}, s, { pid: (s && s.pid) || tag.toLowerCase(), _tag: tag, _baseName: baseName });
+    });
+    const GENERIC_SEAT_NAMES = new Set(['host', 'guest', 'vigilante', 'batman', 'dark knight']);
+    seats.forEach(seat => {
+      const low = seat._baseName.toLowerCase();
+      const up = seat._baseName.toUpperCase();
+      const hasPrefix = up === seat._tag || up.startsWith(`${seat._tag} `) || up.startsWith(`${seat._tag}·`) || up.startsWith(`${seat._tag}-`);
+      const needsTag = (nameCounts.get(low) || 0) > 1 || GENERIC_SEAT_NAMES.has(low);
+      seat.name = (!needsTag || hasPrefix) ? seat._baseName : `${seat._tag} · ${seat._baseName}`;
+      delete seat._tag;
+      delete seat._baseName;
     });
     onlineGuestDisconnected = seats.length < 2;
     resetOnlineRound();
