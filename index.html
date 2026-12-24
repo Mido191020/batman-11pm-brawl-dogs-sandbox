@@ -8279,7 +8279,7 @@
       if (dprSlowSec < 2) return;
       dprSlowSec = -0.5;
       perfLowMode = true;
-      if (dpr <= 0.85) return;
+      if (dpr <= 0.85) { dprCap = Math.min(dprCap, 0.85); return; }
       dprCap = dpr > 1.25 ? 1.15 : dpr > 1 ? 1 : 0.85;
       resizeCanvas();
       return;
