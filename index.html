@@ -4603,7 +4603,7 @@
   function applyMovementDrag(f, dt) {
     const maxSpeed = (f.isBoss ? 305 : 335) * f.costume.speedMult * (f.surgeTimer > 0 ? 1.14 : 1.0);
     if (f.stunTimer <= 0) {
-      f.vx *= Math.pow(0.18, dt);
+      f.vx *= Math.pow(0.0018, dt);
       if (Math.abs(f.vx) > maxSpeed && f.attackTimer <= 0) f.vx = Math.sign(f.vx) * maxSpeed;
     } else {
       f.vx *= Math.pow(0.09, dt);
@@ -4776,8 +4776,7 @@
     const isMeteorSpike = isAirSlam && !victim.grounded;
     const rawDamage = victim.damage + dmg;
     victim.damage = Math.min(280, rawDamage);
-    const botKnockResist = (!victim.isPlayer && !victim.isBoss) ? 0.7 : 1.0;
-    const knock = (baseKnock + rawDamage * 4.45) * atkMult * defMult * botKnockResist;
+    const knock = (baseKnock + rawDamage * 4.45) * atkMult * defMult;
     const dir = victim.x >= attacker.x ? 1 : -1;
     victim.knockVx = dir * knock;
     victim.vx = 0;
@@ -4938,7 +4937,7 @@
 
     roundStage = stage;
     lastTimerSec = -1;
-    openingGraceTimer = 1.4;
+    openingGraceTimer = 0.2;
     initialCrownHolder = null;
     arenaLeft = BASE_ARENA_LEFT;
     arenaRight = BASE_ARENA_RIGHT;
@@ -5956,9 +5955,6 @@
     }
 
     // Snapshot previous positions for smooth render interpolation
-    if (typeof physicsFrame === 'undefined') { var physicsFrame = 0; }
-    physicsFrame++;
-    const physicsEvenFrame = (physicsFrame & 1) === 0;
     for (let i = 0; i < fighters.length; i++) {
       fighters[i].prevX = fighters[i].x;
       fighters[i].prevY = fighters[i].y;
