@@ -5119,7 +5119,11 @@
         suddenDeath = nextSD;
       }
       const lead = lastGuestSnapAt > 0 ? Math.min(0.05, Math.max(0, (nowMs - lastGuestSnapAt) / 1000)) : 0;
-      const blend = 1 - Math.exp(-22 * dt);
+      // Sprint 20B: adaptive interpolation window — soften only on high-RTT WAN (>120ms), clamp to avoid rubber-banding.
+      const _rttForBlend = (typeof lastOnlineRttMs === 'number' && isFinite(lastOnlineRttMs)) ? lastOnlineRttMs : 0;
+      const _rttSoftT = Math.min(1, Math.max(0, (_rttForBlend - 120) / 180));
+      const blendRate = 22 - 10 * _rttSoftT;
+      const blend = 1 - Math.exp(-blendRate * dt);
       const isNewSnap = guestSnapDirty;
       const pendingJump = isNewSnap && guestInputHistory.some(input => input.j);
       for (const row of guestTargetState.fighters) {
@@ -8403,6 +8407,9 @@
         const rec = ensureRemoteInput(pid);
         if (typeof msg.seq === 'number' && msg.seq <= rec.ackSeq) return;
         if (typeof msg.seq === 'number' && msg.seq > rec.ackSeq) rec.ackSeq = msg.seq;
+        if (typeof msg.rtt === 'number' && isFinite(msg.rtt) && msg.rtt >= 0) {
+          lastOnlineRttMs = lastOnlineRttMs > 0 ? (lastOnlineRttMs * 0.8 + msg.rtt * 0.2) : msg.rtt;
+        }
         rec.keys.left = !!msg.l;
         rec.keys.right = !!msg.r;
         rec.keys.down = !!msg.d;
