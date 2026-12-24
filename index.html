@@ -3569,10 +3569,10 @@
       // Centered helipad H + rim, drawn in one transform so it is symmetric across full width.
       g.save();
       g.translate(w/2,0);
-      g.strokeStyle='#7fb6cf';
+      g.strokeStyle='rgba(148,163,184,0.22)';
       g.lineWidth=3;
       g.beginPath(); g.ellipse(0,39,106,31,0,0,Math.PI*2); g.stroke();
-      g.fillStyle='#9fd0e2';
+      g.fillStyle='rgba(148,163,184,0.22)';
       g.fillRect(-41,24,9,30); g.fillRect(-19,24,9,30); g.fillRect(-40,36,25,6);
       for (const x of [4,31]) inkFacet(g,'#9fd0e2',[x+6,24,x+13,24,x+6,39,x+14,39,x+14,30,x+21,30,x+21,54,x+14,54,x+14,45,x-2,45,x-2,40]);
       g.restore();
