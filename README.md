@@ -4,8 +4,7 @@ A single-file, zero-CDN 2D rooftop platform brawler built for **PC and Mobile** 
 
 ## Live Links
 - **GitHub Pages:** https://mido191020.github.io/batman-11pm-brawl/
-- **Google Sites Embed:** https://sites.google.com/view/batmanmformaloky/full-page-embed
-
+- **Google Sites Embed:** 
 ## Highlights
 - **Dynamic Persona POV (`Mido` vs `Malak`):**
   - Pick **Mido** for classic **Batman Midnight Gold** (`THE REAL BATMAN`, Bat-Signal, scalloped cape).
