@@ -1258,7 +1258,7 @@
           <button type="button" data-locker-tab="male" class="locker-tab-btn rounded-lg py-1.5 text-[11px] font-black border transition">Batman (5)</button>
           <button type="button" data-locker-tab="female" class="locker-tab-btn rounded-lg py-1.5 text-[11px] font-black border transition">Batwoman (4)</button>
         </div>
-        <div id="costumeGrid" class="grid grid-cols-2 gap-2.5"></div>
+        <div id="costumeGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
         <!-- Additive Cosmetic Flair Coin Sink (all 9 free suits remain unlocked) -->
         <div class="rounded-xl bg-slate-950/80 border border-yellow-400/30 p-2.5 mt-2.5">
           <div class="flex items-center justify-between mb-1.5">
@@ -1882,13 +1882,13 @@
     {
       id: 'gotham_tower',
       name: '11 PM Clocktower',
-      sky: ['#06060C', '#0C0C18', '#161624'],
-      roof: ['#161624', '#06060C'],
-      deck: '#1E1E30',
-      accent: '#C9A227',
-      rim: 'rgba(201, 162, 39, 0.32)',
-      rainColor: 'rgba(148, 163, 184, 0.16)',
-      rainSlant: 0.16,
+      sky: ['#030408', '#070a10', '#0e131d'],
+      roof: ['#0e131d', '#030408'],
+      deck: '#121822',
+      accent: '#b89322',
+      rim: 'rgba(184, 147, 34, 0.24)',
+      rainColor: 'rgba(148, 163, 184, 0.22)',
+      rainSlant: 0.24,
       signalType: 'bat',
       hasLightning: false,
       platforms: [],
@@ -2708,7 +2708,7 @@
   }
 
   // Detect touch vs desktop pointer automatically
-  const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || window.matchMedia('(pointer: coarse)').matches;
+  const isTouchDevice = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   if (!isTouchDevice) document.body.classList.add('desktop-mode');
   window.addEventListener('touchstart', () => {
     document.body.classList.remove('desktop-mode');
@@ -2769,7 +2769,7 @@
   const GRAVITY = 1540;
   const INPUT_BUFFER_WINDOW = 0.12; // 120 ms input buffer!
   const COYOTE_WINDOW = 0.10;       // 100 ms coyote time!
-  const IS_COARSE_POINTER = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  const IS_COARSE_POINTER = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   const MAX_PARTICLES = IS_COARSE_POINTER ? 48 : 90;
   const MAX_TRAILS = IS_COARSE_POINTER ? 12 : 24;
 
@@ -3308,9 +3308,9 @@
           : owned
           ? 'bg-emerald-500/20 border-emerald-400/70 text-emerald-200'
           : afford
-          ? 'bg-yellow-400 text-slate-950 border-yellow-300 hover:brightness-105'
+          ? 'bg-slate-900/90 text-slate-100 border-slate-700 hover:border-yellow-400/80 hover:text-yellow-300'
           : 'bg-slate-900 border-slate-700 text-slate-500 cursor-not-allowed');
-        btn.textContent = activeTrim ? `${fl.name} ★ Active` : owned ? `${fl.name} ✓` : `${fl.name} · ${fl.cost} 🪙`;
+        btn.textContent = activeTrim ? `${fl.name} ★ Active` : owned ? `${fl.name} ✓` : `${fl.name} · ${fl.cost}`;
         btn.addEventListener('click', () => {
           if (profile.flair.includes(fl.id)) {
             if (fl.trim) {
@@ -4231,9 +4231,6 @@
         pt.size = effect === 'hit' ? .72 : 1.1;
         pt.life = pt.maxLife = effect === 'hit' ? .13 : .2;
       }
-      else if (effect === 'dash' || effect === 'airDash') {
-        pt.shape = 'slash';
-      }
     }
   }
 
@@ -4749,12 +4746,14 @@
       attacker.comboStep = 0;
       attacker.comboChainTimer = 0;
       attacker.damage = Math.min(280, attacker.damage + 18);
-      const dir = attacker.x >= victim.x ? 1 : -1;
-      attacker.knockVx = dir * 560;
-      attacker.vx = 0;
-      attacker.vy = -255;
-      attacker.flashWhite = 0.22;
-      attacker.lastHitBy = victim.id;
+      const dir = attacker.x > victim.x ? 1 : (attacker.x < victim.x ? -1 : (attacker.facing || 1));
+      if (attacker !== victim) {
+        attacker.knockVx = dir * 560;
+        attacker.vx = 0;
+        attacker.vy = -255;
+        attacker.flashWhite = 0.22;
+        attacker.lastHitBy = victim.id;
+      }
       if (typeof victim.surge === 'number') victim.surge = Math.min(100, victim.surge + 28);
       if (victim.isPlayer) {
         playerStats.parries++;
@@ -5075,10 +5074,11 @@
         const matchRivals = fighters.filter(f => !f.isPlayer);
         for (const rival of matchRivals) {
           const r = getRivalry(rival.name);
-          if (r.last === 'bot') revengeBonus = 15;
+          if (r.last === 'bot') avenged = 15;
           r.w++;
           r.last = 'player';
         }
+        if (avenged > 0) revengeBonus = 15;
       }
     }
 
@@ -5177,7 +5177,7 @@
     if (winner.isPlayer || playerStats.kos > 0 || playerStats.parries > 0) {
       profile.leaderboard.push({
         name: winner.isPlayer ? winner.name : playerFighter.name,
-        suit: winner.isPlayer ? getEquippedCostume().name : (playerFighter.costume || getEquippedCostume()).name,
+        suit: (winSuitObj || getEquippedCostume()).name,
         parries: playerStats.parries,
         kos: playerStats.kos,
         you: winner.isPlayer
@@ -7253,12 +7253,24 @@
       const fontSize = mobileLabel ? Math.min(20, Math.ceil(11 / viewScale)) : 12;
       const fillColor = f.isPlayer ? '#facc15' : '#e2e8f0';
       const sprite = getNameplateSprite(f.name, fillColor, fontSize, mobileLabel);
-      ctx.drawImage(sprite.canvas, rx - sprite.halfW, topY - sprite.baselineY, sprite.w, sprite.h);
+      let plateTopY = topY;
+      if (typeof fighters !== 'undefined' && Array.isArray(fighters)) {
+        const myIdx = fighters.indexOf(f);
+        if (myIdx > 0) {
+          let stackCount = 0;
+          for (let i = 0; i < myIdx; i++) {
+            const o = fighters[i];
+            if (o && o !== f && o.hp > 0 && Math.abs(o.x - f.x) < 42 && Math.abs(o.y - f.y) < 30) stackCount++;
+          }
+          if (stackCount > 0) plateTopY = topY - stackCount * (fontSize + 4);
+        }
+      }
+      ctx.drawImage(sprite.canvas, rx - sprite.halfW, plateTopY - sprite.baselineY, sprite.w, sprite.h);
       if (f.isPlayer && gameState === 'playing' && !f.isBoss && !(f.attackWindup > 0) && !(f.speechTimer > 0)) {
         const bob = Math.sin(nowMs * 0.008) * 3;
         ctx.fillStyle = '#facc15';
         ctx.beginPath();
-        const markerY = topY - fontSize + bob;
+        const markerY = plateTopY - fontSize + bob;
         ctx.moveTo(rx, markerY);
         ctx.lineTo(rx - 5.5, markerY - 9);
         ctx.lineTo(rx + 5.5, markerY - 9);
@@ -8233,7 +8245,7 @@
           ctx.lineTo(pt.x + uy * halfWidth, pt.y - ux * halfWidth);
           ctx.fill();
         }
-        if (pt.shape) ctx.setTransform(baseT);
+        ctx.setTransform(baseT);
       }
       ctx.restore();
     }

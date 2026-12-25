@@ -76,7 +76,8 @@ export class BrawlRoom extends DurableObject {
       name: role === "host" ? "Host" : pid.toUpperCase(),
       suit: "vigilante",
       batStyle: null,
-      inMatch: false
+      inMatch: false,
+      disconnected: false
     });
 
     server.send(JSON.stringify({ type: "welcome", pid, role, code }));
