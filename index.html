@@ -743,7 +743,7 @@
     }
 
     #lobbyOverlay {
-      background: radial-gradient(ellipse at 50% 42%, rgba(3,4,8,0.22) 0%, rgba(3,4,8,0.62) 72%, rgba(2,3,6,0.88) 100%), url('assets/bg/lobby_noir.jpg') center/cover no-repeat;
+      background: radial-gradient(ellipse at 58% 45%, rgba(3,4,8,0.04) 0%, rgba(3,4,8,0.42) 72%, rgba(2,3,6,0.72) 100%);
     }
 
     /* Sprint 26 (PC Priority): Arkham Noir Left-Rail Art Deco Lobby (>=900px) */
@@ -753,10 +753,11 @@
         max-width: none;
       }
       #lobbyOverlay .lobby-center {
-        margin-left: 284px;
-        margin-right: auto;
-        padding-bottom: 24px;
-        transform: translateY(-28px) !important;
+        margin-left: 268px;
+        width: calc(100% - 268px);
+        max-width: none;
+        padding-bottom: 180px;
+        transform: none !important;
       }
       #lobbyOverlay .lobby-dock-wrap {
         position: fixed;
@@ -791,23 +792,23 @@
         padding: 14px 18px;
         letter-spacing: 0.06em;
       }
-      #lobbyOverlay #btnOnlineOpen {
-        order: 2;
-        width: 100%;
-        justify-content: center;
-        border-radius: 6px;
-        padding: 11px 14px;
-        background: rgba(15, 21, 32, 0.85);
-        border-color: rgba(148, 163, 184, 0.28);
-      }
+      #lobbyOverlay #btnOnlineOpen,
       #lobbyOverlay #btnStoryOpen {
-        order: 3;
         width: 100%;
         justify-content: center;
         border-radius: 6px;
         padding: 11px 14px;
         background: rgba(15, 21, 32, 0.85);
-        border-color: rgba(148, 163, 184, 0.28);
+        border: 1px solid rgba(148, 163, 184, 0.24) !important;
+        color: #e2e8f0 !important;
+        box-shadow: none !important;
+      }
+      #lobbyOverlay #btnOnlineOpen { order: 2; }
+      #lobbyOverlay #btnStoryOpen { order: 3; }
+      #lobbyOverlay #btnOnlineOpen:hover,
+      #lobbyOverlay #btnStoryOpen:hover {
+        border-color: rgba(250, 204, 21, 0.65) !important;
+        color: #ffffff !important;
       }
       #lobbyOverlay .lobby-mode-desktop {
         order: 4;
@@ -831,7 +832,8 @@
         border-radius: 6px;
         padding: 10px 14px;
         background: rgba(15, 21, 32, 0.85);
-        border: 1px solid rgba(148, 163, 184, 0.25);
+        border: 1px solid rgba(148, 163, 184, 0.24);
+        box-shadow: none !important;
       }
       #lobbyOverlay .lobby-icons-group .dock-btn:hover {
         border-color: rgba(250, 204, 21, 0.65);
@@ -8160,14 +8162,36 @@
     ctx.fillStyle = '#050811';
     ctx.fillRect(0, 0, width, height);
 
+    if (gameState === 'lobby' && typeof Image !== 'undefined') {
+      if (!window.__lobbyNoirImg) {
+        const img = new Image();
+        img.src = 'assets/bg/lobby_noir.jpg';
+        window.__lobbyNoirImg = img;
+      }
+      const bgImg = window.__lobbyNoirImg;
+      if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+        const ir = bgImg.naturalWidth / bgImg.naturalHeight;
+        const cr = width / height;
+        let dw = width, dh = height, dx = 0, dy = 0;
+        if (cr > ir) { dh = width / ir; dy = (height - dh) * 0.5; }
+        else { dw = height * ir; dx = (width - dw) * 0.5; }
+        ctx.drawImage(bgImg, dx, dy, dw, dh);
+        ctx.fillStyle = 'rgba(3, 5, 10, 0.30)';
+        ctx.fillRect(0, 0, width, height);
+      }
+    }
+
     ctx.save();
     const allowShake = (gameState === 'playing' || gameState === 'gameover') && shakeMag > 0.15;
     const sx = (allowShake ? (Math.random() - 0.5) * shakeMag * 2 : 0) + (gameState === 'playing' || gameState === 'gameover' ? camKickX : 0);
     const sy = (allowShake ? (Math.random() - 0.5) * shakeMag * 2 : 0) + (gameState === 'playing' || gameState === 'gameover' ? camKickY : 0);
-    ctx.translate(offsetX + sx, offsetY + sy);
+    const pcRailShift = (gameState === 'lobby' && width >= 900 && height >= 540) ? 134 : 0;
+    ctx.translate(offsetX + pcRailShift + sx, offsetY + sy);
     ctx.scale(scale, scale);
 
-    drawBackground(camCenterX);
+    if (!(gameState === 'lobby' && window.__lobbyNoirImg && window.__lobbyNoirImg.complete && window.__lobbyNoirImg.naturalWidth > 0)) {
+      drawBackground(camCenterX);
+    }
     drawArena();
     // Ring-out vertical light beams (zero per-frame gradient allocation)
     for (const bm of ringBeams) {
