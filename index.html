@@ -5606,10 +5606,11 @@
         const wasAlive = !!ff.alive;
         ff.alive = !!(flags & 1);
         if (ff.alive && !wasAlive) {
-          ff.x = Number(row[1]) || 0;
-          ff.y = Number(row[2]) || 0;
+          ff.x = ff.prevX = Number(row[1]) || 0;
+          ff.y = ff.prevY = Number(row[2]) || 0;
           ff.vx = Number(row[3]) || 0;
           ff.vy = Number(row[4]) || 0;
+          if (typeof resetTrailChain === 'function') resetTrailChain(ff, row[5] || ff.facing);
         }
         ff.tripleRang = !!(flags & 2048);
 
@@ -5640,13 +5641,17 @@
           const gravityScale = Math.abs(ff.vy) < 95 && !ff.grounded ? 0.78 :
             ff.vy > 0 ? (keys.down ? 1.85 : 1.36) : 1;
           ff.vy += GRAVITY * gravityScale * dt;
+          const prevY = ff.y;
           ff.x += ff.vx * dt;
           ff.y += ff.vy * dt;
-          if (ff.y >= ARENA_Y && ff.x >= arenaLeft - 14 && ff.x <= arenaRight + 14) {
+          const onLedge = ff.x >= arenaLeft - 14 && ff.x <= arenaRight + 14;
+          if (onLedge && ff.y >= ARENA_Y && prevY <= ARENA_Y + 26 && ff.vy >= 0) {
             ff.y = ARENA_Y;
             ff.jumpsLeft = 2;
             ff.vy = 0;
             ff.grounded = true;
+          } else if (ff.grounded && (!onLedge || ff.y < ARENA_Y - 1)) {
+            ff.grounded = false;
           }
           ff.animPhase = (ff.animPhase || 0) + (ff.grounded ? Math.abs(ff.vx) * dt * 0.042 : dt * 4.5);
           if (isNewSnap) {
