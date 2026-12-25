@@ -746,6 +746,98 @@
       background: radial-gradient(ellipse at 50% 42%, rgba(3,4,8,0.22) 0%, rgba(3,4,8,0.62) 72%, rgba(2,3,6,0.88) 100%), url('assets/bg/lobby_noir.jpg') center/cover no-repeat;
     }
 
+    /* Sprint 26 (PC Priority): Arkham Noir Left-Rail Art Deco Lobby (>=900px) */
+    @media (min-width: 900px) and (min-height: 540px) {
+      #lobbyOverlay .lobby-top-bar {
+        padding-left: 284px;
+        max-width: none;
+      }
+      #lobbyOverlay .lobby-center {
+        margin-left: 284px;
+        margin-right: auto;
+        padding-bottom: 24px;
+        transform: translateY(-28px) !important;
+      }
+      #lobbyOverlay .lobby-dock-wrap {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 268px;
+        max-width: 268px;
+        margin: 0;
+        padding: 28px 20px;
+        background: linear-gradient(180deg, rgba(6, 9, 15, 0.94) 0%, rgba(10, 14, 22, 0.90) 100%);
+        border-right: 1px solid rgba(201, 162, 39, 0.35);
+        justify-content: center;
+        z-index: 35;
+      }
+      #lobbyOverlay .lobby-dock-main {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+      #lobbyOverlay .lobby-cta-group {
+        order: 1;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+      #lobbyOverlay #btnStartGame {
+        order: 1;
+        width: 100%;
+        justify-content: center;
+        border-radius: 6px;
+        padding: 14px 18px;
+        letter-spacing: 0.06em;
+      }
+      #lobbyOverlay #btnOnlineOpen {
+        order: 2;
+        width: 100%;
+        justify-content: center;
+        border-radius: 6px;
+        padding: 11px 14px;
+        background: rgba(15, 21, 32, 0.85);
+        border-color: rgba(148, 163, 184, 0.28);
+      }
+      #lobbyOverlay #btnStoryOpen {
+        order: 3;
+        width: 100%;
+        justify-content: center;
+        border-radius: 6px;
+        padding: 11px 14px;
+        background: rgba(15, 21, 32, 0.85);
+        border-color: rgba(148, 163, 184, 0.28);
+      }
+      #lobbyOverlay .lobby-mode-desktop {
+        order: 4;
+        width: 100%;
+        display: grid !important;
+        grid-template-columns: 1fr 1fr;
+        border-radius: 6px;
+      }
+      #lobbyOverlay .lobby-icons-group {
+        order: 2;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(201, 162, 39, 0.2);
+      }
+      #lobbyOverlay .lobby-icons-group .dock-btn {
+        width: 100%;
+        flex-direction: row;
+        justify-content: center;
+        border-radius: 6px;
+        padding: 10px 14px;
+        background: rgba(15, 21, 32, 0.85);
+        border: 1px solid rgba(148, 163, 184, 0.25);
+      }
+      #lobbyOverlay .lobby-icons-group .dock-btn:hover {
+        border-color: rgba(250, 204, 21, 0.65);
+      }
+    }
+
     /* P0-2: Dedicated compact Mobile Landscape Lobby (<= 500px tall) */
     @media (max-height: 500px) and (orientation: landscape) {
       #lobbyOverlay {
