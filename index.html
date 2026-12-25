@@ -3308,9 +3308,9 @@
           : owned
           ? 'bg-emerald-500/20 border-emerald-400/70 text-emerald-200'
           : afford
-          ? 'bg-yellow-400 text-slate-950 border-yellow-300 hover:brightness-105'
+          ? 'bg-slate-900/90 text-slate-100 border-slate-700 hover:border-yellow-400/80 hover:text-yellow-300'
           : 'bg-slate-900 border-slate-700 text-slate-500 cursor-not-allowed');
-        btn.textContent = activeTrim ? `${fl.name} ★ Active` : owned ? `${fl.name} ✓` : `${fl.name} · ${fl.cost} 🪙`;
+        btn.textContent = activeTrim ? `${fl.name} ★ Active` : owned ? `${fl.name} ✓` : `${fl.name} · ${fl.cost}`;
         btn.addEventListener('click', () => {
           if (profile.flair.includes(fl.id)) {
             if (fl.trim) {
