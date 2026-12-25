@@ -7253,12 +7253,24 @@
       const fontSize = mobileLabel ? Math.min(20, Math.ceil(11 / viewScale)) : 12;
       const fillColor = f.isPlayer ? '#facc15' : '#e2e8f0';
       const sprite = getNameplateSprite(f.name, fillColor, fontSize, mobileLabel);
-      ctx.drawImage(sprite.canvas, rx - sprite.halfW, topY - sprite.baselineY, sprite.w, sprite.h);
+      let plateTopY = topY;
+      if (typeof fighters !== 'undefined' && Array.isArray(fighters)) {
+        const myIdx = fighters.indexOf(f);
+        if (myIdx > 0) {
+          let stackCount = 0;
+          for (let i = 0; i < myIdx; i++) {
+            const o = fighters[i];
+            if (o && o !== f && o.hp > 0 && Math.abs(o.x - f.x) < 42 && Math.abs(o.y - f.y) < 30) stackCount++;
+          }
+          if (stackCount > 0) plateTopY = topY - stackCount * (fontSize + 4);
+        }
+      }
+      ctx.drawImage(sprite.canvas, rx - sprite.halfW, plateTopY - sprite.baselineY, sprite.w, sprite.h);
       if (f.isPlayer && gameState === 'playing' && !f.isBoss && !(f.attackWindup > 0) && !(f.speechTimer > 0)) {
         const bob = Math.sin(nowMs * 0.008) * 3;
         ctx.fillStyle = '#facc15';
         ctx.beginPath();
-        const markerY = topY - fontSize + bob;
+        const markerY = plateTopY - fontSize + bob;
         ctx.moveTo(rx, markerY);
         ctx.lineTo(rx - 5.5, markerY - 9);
         ctx.lineTo(rx + 5.5, markerY - 9);
