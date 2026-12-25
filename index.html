@@ -4746,12 +4746,14 @@
       attacker.comboStep = 0;
       attacker.comboChainTimer = 0;
       attacker.damage = Math.min(280, attacker.damage + 18);
-      const dir = attacker.x >= victim.x ? 1 : -1;
-      attacker.knockVx = dir * 560;
-      attacker.vx = 0;
-      attacker.vy = -255;
-      attacker.flashWhite = 0.22;
-      attacker.lastHitBy = victim.id;
+      const dir = attacker.x > victim.x ? 1 : (attacker.x < victim.x ? -1 : (attacker.facing || 1));
+      if (attacker !== victim) {
+        attacker.knockVx = dir * 560;
+        attacker.vx = 0;
+        attacker.vy = -255;
+        attacker.flashWhite = 0.22;
+        attacker.lastHitBy = victim.id;
+      }
       if (typeof victim.surge === 'number') victim.surge = Math.min(100, victim.surge + 28);
       if (victim.isPlayer) {
         playerStats.parries++;
