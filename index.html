@@ -9093,7 +9093,6 @@
             const leftPid = msg.pid || 'p2';
             const rec = remoteInputs[leftPid];
             if (rec) rec.disconnected = true;
-            if (leftPid === 'p2') onlineGuestDisconnected = true;
             const anyLiveGuest = Object.values(remoteInputs).some(r => !r.disconnected);
             if (!anyLiveGuest) onlineGuestDisconnected = true;
             showBanner(`${leftPid.toUpperCase()} disconnected — Bot took over`, 2.6, 'sky');
@@ -9105,7 +9104,7 @@
           }
         } else {
           if (msg.pid && remoteInputs[msg.pid]) remoteInputs[msg.pid].disconnected = true;
-          if (!msg.pid || msg.pid === 'p2') onlineGuestDisconnected = true;
+          if (!Object.values(remoteInputs).some(r => !r.disconnected)) onlineGuestDisconnected = true;
           if (onlineStatus) onlineStatus.textContent = msg.role === 'host'
             ? (onlineRole === 'host' ? 'Host left — you are now the Host. Share the code to invite fighters!' : 'Host left — a new Host took over.')
             : 'A fighter left the room.';
