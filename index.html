@@ -5072,10 +5072,11 @@
         const matchRivals = fighters.filter(f => !f.isPlayer);
         for (const rival of matchRivals) {
           const r = getRivalry(rival.name);
-          if (r.last === 'bot') revengeBonus = 15;
+          if (r.last === 'bot') avenged = 15;
           r.w++;
           r.last = 'player';
         }
+        if (avenged > 0) revengeBonus = 15;
       }
     }
 
