@@ -2708,7 +2708,7 @@
   }
 
   // Detect touch vs desktop pointer automatically
-  const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || window.matchMedia('(pointer: coarse)').matches;
+  const isTouchDevice = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   if (!isTouchDevice) document.body.classList.add('desktop-mode');
   window.addEventListener('touchstart', () => {
     document.body.classList.remove('desktop-mode');
