@@ -8562,7 +8562,7 @@
   btnStartGame.addEventListener('click', () => { storyActive = false; storyBossPhase2 = false; lastWasStory = false; if (btnPause) btnPause.classList.remove('hidden'); startMatch(1); });
   btnStartFinal.addEventListener('click', () => startMatch(2));
   btnPlayAgain.addEventListener('click', () => {
-    if (onlineMode && onlineWs && onlineWs.readyState === 1 && onlinePlayers.length === 2 && !onlineGuestDisconnected) {
+    if (onlineMode && onlineWs && onlineWs.readyState === 1 && onlinePlayers.length >= 2 && onlinePlayers.length <= 4 && !onlineGuestDisconnected) {
       if (onlineRole === 'host') {
         onlineWs.send(JSON.stringify({ type: 'start', arena: getActiveArena().id, seed: Date.now() % 100000 }));
       } else {
