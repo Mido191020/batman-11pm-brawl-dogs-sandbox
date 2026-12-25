@@ -5458,23 +5458,67 @@
     f.aiThink -= dt;
     if (f.aiThink <= 0) {
       f.aiThink = (arch === 'boss' ? 0.14 : 0.18) + Math.random() * 0.14;
-      const others = fighters.filter(o => o.id !== f.id && o.alive);
-      if (others.length === 0) return;
       let target = null;
-      if (selectedMode === 'boss' && !f.isBoss) target = others.find(o => o.isBoss);
-      else if (arch === 'menace') {
-        target = others.sort((a, b) => Math.min(a.x - arenaLeft, arenaRight - a.x) - Math.min(b.x - arenaLeft, arenaRight - b.x))[0];
+      let anyOther = false;
+      if (selectedMode === 'boss' && !f.isBoss) {
+        // 1 vs All: non-boss bots always prioritize the Crown holder
+        for (let i = 0; i < fighters.length; i++) {
+          const o = fighters[i];
+          if (o.id === f.id || !o.alive) continue;
+          anyOther = true;
+          if (o.isBoss) { target = o; break; }
+        }
       }
-      if (!target) target = others.sort((a, b) => Math.abs(a.x - f.x) - Math.abs(b.x - f.x))[0];
+      if (!anyOther) {
+        let bestEdge = Infinity;
+        for (let i = 0; i < fighters.length; i++) {
+          const o = fighters[i];
+          if (o.id === f.id || !o.alive) continue;
+          anyOther = true;
+          if (arch === 'menace') {
+            const edgeDist = Math.min(o.x - arenaLeft, arenaRight - o.x);
+            if (edgeDist < bestEdge) { bestEdge = edgeDist; target = o; }
+          }
+        }
+      }
+      if (!anyOther) return;
+      if (!target) {
+        let bestD = Infinity;
+        for (let i = 0; i < fighters.length; i++) {
+          const o = fighters[i];
+          if (o.id === f.id || !o.alive) continue;
+          const d = Math.abs(o.x - f.x);
+          if (d < bestD) { bestD = d; target = o; }
+        }
+        if (!target) return;
+      }
       f.aiTargetId = target.id;
     }
 
-    let target = fighters.find(o => o.id === f.aiTargetId && o.alive);
+    let target = null;
+    for (let i = 0; i < fighters.length; i++) {
+      const o = fighters[i];
+      if (o.id === f.aiTargetId && o.alive) { target = o; break; }
+    }
     if (!target) {
       f.aiThink = 0;
-      const others = fighters.filter(o => o.id !== f.id && o.alive);
-      if (others.length === 0) return;
-      target = others.sort((a, b) => Math.abs(a.x - f.x) - Math.abs(b.x - f.x))[0];
+      let bestD = Infinity;
+      if (selectedMode === 'boss' && !f.isBoss) {
+        for (let i = 0; i < fighters.length; i++) {
+          const o = fighters[i];
+          if (o.id === f.id || !o.alive) continue;
+          if (o.isBoss) { target = o; break; }
+        }
+      }
+      if (!target) {
+        for (let i = 0; i < fighters.length; i++) {
+          const o = fighters[i];
+          if (o.id === f.id || !o.alive) continue;
+          const d = Math.abs(o.x - f.x);
+          if (d < bestD) { bestD = d; target = o; }
+        }
+      }
+      if (!target) return;
       f.aiTargetId = target.id;
     }
 
@@ -5555,7 +5599,7 @@
       const targetNearEdge = target.x < arenaLeft + 105 || target.x > arenaRight - 105;
       if (arch === 'menace' && targetNearEdge && dist < 210) {
         f.aiState = 'EDGEGUARD';
-      } else if (arch === 'skirmisher' && dist < 115 && f.damage > 75 && Math.random() < 0.45) {
+      } else if (arch === 'skirmisher' && dist <= 160 && dist < 115 && f.damage > 75 && Math.random() < 0.45) {
         f.aiState = 'EVADE';
       } else if (dist <= 92 * f.scale) {
         f.aiState = 'PRESSURE';
@@ -5565,7 +5609,7 @@
     }
 
     // 6. Execute Committed FSM State per Rival Archetype
-    if (f.aiState === 'EVADE') {
+    if (f.aiState === 'EVADE' && dist <= 160) {
       f.vx -= f.facing * spd * 5.0 * dt;
       if (dist > 130 && f.batarangCooldown <= 0 && Math.random() < 0.08) throwBatarang(f);
       if (f.grounded && Math.random() < 0.05) tryJump(f);
@@ -5586,9 +5630,12 @@
         if (tryBotDash(f, f.facing)) startAttack(f);
       }
     } else {
-      // APPROACH
-      f.vx += f.facing * spd * (arch === 'menace' ? 5.2 : 4.8) * dt;
-      if (arch === 'skirmisher' && dist > 145 && dist < 440 && Math.random() < 0.065) throwBatarang(f);
+      // APPROACH — aggressive chase: boosted accel + dash-to-close from range (1 vs All hunts the Crown)
+      f.vx += f.facing * spd * 5.8 * dt;
+      const chasingCrown = selectedMode === 'boss' && (f.isBoss || (target && target.isBoss));
+      if (dist > 140 && f.dashCooldown <= 0 && (chasingCrown || f.isBoss || arch === 'boss')) {
+        tryBotDash(f, f.facing);
+      } else if (arch === 'skirmisher' && dist > 145 && dist < 440 && Math.random() < 0.065) throwBatarang(f);
       else if (arch === 'boss' && dist > 175 && dist < 440 && Math.random() < 0.045) throwBatarang(f);
       else if (arch === 'wildcard' && dist > 95 && dist < 175 && f.dashCooldown <= 0 && Math.random() < 0.03) {
         tryBotDash(f, f.facing);
