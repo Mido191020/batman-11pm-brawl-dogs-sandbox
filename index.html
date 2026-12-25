@@ -5084,8 +5084,10 @@
 
     if (stage === 1 || storyActive) {
       playerStats = { hits: 0, parries: 0, kos: 0 };
-      spectators = [];
     }
+    // Always clear spectators on match start so eliminated Semi-Final rivals never
+    // linger in the Grand Final (stage 2) or any other match background.
+    spectators = [];
 
     const roster = getMatchRoster(pName);
     const transBossEl = document.getElementById('transBossName');
@@ -5389,24 +5391,33 @@
           const bossMeta = roster.boss;
           const br = getRivalry(bossMeta.name);
           const stakeEl = document.getElementById('transStakeBadge');
-          document.getElementById('transPlayerImg').src = eq.img;
-          document.getElementById('transPlayerName').textContent = profile.name || getDefaultSuitName(eq);
-          document.getElementById('transBossImg').src = bossMeta.costume.img;
-          document.getElementById('transBossName').textContent = bossMeta.name;
-          if (br.last === 'bot') {
-            stakeEl.textContent = `REVENGE (${br.w}-${br.l})`;
-            stakeEl.className = 'mt-0.5 rounded-full bg-red-600/80 border border-red-300/60 px-2 py-0.5 text-[9px] font-black text-white whitespace-nowrap';
-          } else if (br.w > br.l) {
-            stakeEl.textContent = `DEFEND (${br.w}-${br.l})`;
-            stakeEl.className = 'mt-0.5 rounded-full bg-emerald-600/80 border border-emerald-300/60 px-2 py-0.5 text-[9px] font-black text-white whitespace-nowrap';
-          } else {
-            stakeEl.textContent = br.w + br.l > 0 ? `REMATCH (${br.w}-${br.l})` : 'FIRST SHOWDOWN';
-            stakeEl.className = 'mt-0.5 rounded-full bg-slate-800 border border-slate-600 px-2 py-0.5 text-[9px] font-black text-sky-300 whitespace-nowrap';
+          const transPlayerImgEl = document.getElementById('transPlayerImg');
+          if (transPlayerImgEl) transPlayerImgEl.src = eq.img;
+          const transPlayerNameEl = document.getElementById('transPlayerName');
+          if (transPlayerNameEl) transPlayerNameEl.textContent = profile.name || getDefaultSuitName(eq);
+          const transBossImgEl = document.getElementById('transBossImg');
+          if (transBossImgEl) transBossImgEl.src = bossMeta.costume.img;
+          const transBossNameEl = document.getElementById('transBossName');
+          if (transBossNameEl) transBossNameEl.textContent = bossMeta.name;
+          if (stakeEl) {
+            if (br.last === 'bot') {
+              stakeEl.textContent = `REVENGE (${br.w}-${br.l})`;
+              stakeEl.className = 'mt-0.5 rounded-full bg-red-600/80 border border-red-300/60 px-2 py-0.5 text-[9px] font-black text-white whitespace-nowrap';
+            } else if (br.w > br.l) {
+              stakeEl.textContent = `DEFEND (${br.w}-${br.l})`;
+              stakeEl.className = 'mt-0.5 rounded-full bg-emerald-600/80 border border-emerald-300/60 px-2 py-0.5 text-[9px] font-black text-white whitespace-nowrap';
+            } else {
+              stakeEl.textContent = br.w + br.l > 0 ? `REMATCH (${br.w}-${br.l})` : 'FIRST SHOWDOWN';
+              stakeEl.className = 'mt-0.5 rounded-full bg-slate-800 border border-slate-600 px-2 py-0.5 text-[9px] font-black text-sky-300 whitespace-nowrap';
+            }
           }
-          document.getElementById('transEyebrow').textContent = 'Semi-Final Cleared!';
-          document.getElementById('transTitle').textContent = '1v1 Grand Final';
-          document.getElementById('transSubtitle').textContent = `"${getOpeningLine(bossMeta)}"`;
-          transitionOverlay.classList.remove('hidden');
+          const transEyebrowEl = document.getElementById('transEyebrow');
+          if (transEyebrowEl) transEyebrowEl.textContent = 'Semi-Final Cleared!';
+          const transTitleEl = document.getElementById('transTitle');
+          if (transTitleEl) transTitleEl.textContent = '1v1 Grand Final';
+          const transSubtitleEl = document.getElementById('transSubtitle');
+          if (transSubtitleEl) transSubtitleEl.textContent = `"${getOpeningLine(bossMeta)}"`;
+          if (transitionOverlay) transitionOverlay.classList.remove('hidden');
         } else {
           finishMatch(winner, 'Knocked you out in the Semi-Final.');
         }
