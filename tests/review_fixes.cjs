@@ -112,6 +112,10 @@ async function checkWorker() {
 
 // 4. sw.js activate cleans all non-current caches (and falls back when caches.keys is absent)
 async function checkSw() {
+  const cacheMatch = swSrc.match(/CACHE_NAME\s*=\s*['"]([^'"]+)['"]/);
+  const curCache = cacheMatch ? cacheMatch[1] : 'batman-11pm-v2';
+  const allKeys = ['batman-11pm-v1', 'batman-11pm-v2', 'batman-11pm-old'];
+  const expectedDynamic = allKeys.filter((k) => k !== curCache).sort();
   const runActivate = async (withKeys) => {
     const handlers = {};
     const deleted = [];
@@ -144,7 +148,7 @@ async function checkSw() {
 
   const dynamic = await runActivate(true);
   assert(dynamic.claimed);
-  assert.deepEqual(dynamic.deleted.sort(), ['batman-11pm-old', 'batman-11pm-v1']);
+  assert.deepEqual(dynamic.deleted.sort(), expectedDynamic);
 
   const fallback = await runActivate(false);
   assert(fallback.claimed);
