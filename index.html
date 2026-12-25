@@ -742,6 +742,10 @@
       }
     }
 
+    #lobbyOverlay {
+      background: radial-gradient(ellipse at 50% 42%, rgba(3,4,8,0.22) 0%, rgba(3,4,8,0.62) 72%, rgba(2,3,6,0.88) 100%), url('assets/bg/lobby_noir.jpg') center/cover no-repeat;
+    }
+
     /* P0-2: Dedicated compact Mobile Landscape Lobby (<= 500px tall) */
     @media (max-height: 500px) and (orientation: landscape) {
       #lobbyOverlay {
@@ -3051,7 +3055,7 @@
     const titleAccent = document.getElementById('heroTitleAccent');
     const ritualLabel = document.getElementById('heroRitualLabel');
     if (titleAccent) titleAccent.textContent = cw ? 'CATWOMAN' : 'BATMAN';
-    if (ritualLabel) ritualLabel.textContent = cw ? 'Catwoman · 11:00 PM Ritual' : '11:00 PM Rooftop Ritual';
+    if (ritualLabel) ritualLabel.textContent = cw ? 'Catwoman · 12:00 AM Midnight Ritual' : '12:00 AM Midnight Ritual';
     if (rebuild && typeof rebuildArenaVisuals === 'function' && ctx) rebuildArenaVisuals();
   }
   playerNameInput.value = profile.name;
