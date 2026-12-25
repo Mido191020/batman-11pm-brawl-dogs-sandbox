@@ -642,6 +642,7 @@
 
     .touch-only-pad { display: flex; }
     body.desktop-mode:not(.force-touch) .touch-only-pad { display: none !important; }
+    body.desktop-mode:not(.force-touch) .lobby-controls-row { display: none !important; }
     #rotateHint { display: none; }
     @media (max-width: 640px) and (orientation: portrait) {
       #rotateHint { display: inline-flex; }
@@ -1142,11 +1143,11 @@
             <span class="font-display text-[10px] sm:text-xs font-bold text-slate-200">Suits</span>
           </button>
           <button id="dockRivals" type="button" class="dock-btn relative rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 flex flex-col items-center justify-center min-w-[62px] sm:min-w-[74px]">
-            <span id="rivalsDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500 animate-pulse shadow-[0_0_8px_#ef4444]"></span>
+            <span id="rivalsDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500"></span>
             <span class="font-display text-[10px] sm:text-xs font-bold text-slate-200">Rivals</span>
           </button>
           <button id="dockMissions" type="button" class="dock-btn relative rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 flex flex-col items-center justify-center min-w-[62px] sm:min-w-[74px]">
-            <span id="missionsDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399]"></span>
+            <span id="missionsDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400"></span>
             <span class="font-display text-[10px] sm:text-xs font-bold text-slate-200">Quests</span>
           </button>
         </div>

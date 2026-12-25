@@ -28,46 +28,46 @@ flowchart LR
 ## 1. File Footprint
 | File | Lines | Role |
 |---|---:|---|
-| `index.html` | 9539 | Single-file zero-CDN client (CSS `1-365`, HTML `366-1454`, JS `1455-9536`) |
-| `worker/src/index.js` | 340 | Cloudflare Durable Object relay (`BrawlRoom`, 2-4P, zero timers) |
+| `index.html` | 9552 | Single-file zero-CDN client (CSS `1-365`, HTML `366-1455`, JS `1456-9549`) |
+| `worker/src/index.js` | 344 | Cloudflare Durable Object relay (`BrawlRoom`, 2-4P, zero timers) |
 | `sw.js` | 58 | Service Worker (3500ms timeout, invite query stripped from cache keys) |
 
 ## 2. Key Client Entry Points (`index.html`)
 | Function | Line |
 |---|---:|
-| `capePortrait()` | L1511 |
-| `scheduleNoirBeat()` | L2068 |
-| `updateRitualClock()` | L3461 |
-| `paintLandmarks()` | L3511 |
-| `buildParallaxLayers()` | L3928 |
-| `resizeCanvas()` | L4014 |
-| `resetInputs()` | L4049 |
-| `releaseJumpCut()` | L4352 |
-| `applyMovementDrag()` | L4601 |
-| `tryJump()` | L4611 |
-| `finishMatch()` | L5059 |
-| `checkMatchEnd()` | L5211 |
-| `updateAI()` | L5332 |
-| `syncOnlineGuest()` | L5501 |
-| `sendOnlineHostSnapshot()` | L5788 |
-| `update()` | L5875 |
-| `updateHudPills()` | L6497 |
-| `getNameplateSprite()` | L6885 |
-| `drawMidnightRose()` | L6940 |
-| `drawFighter()` | L7020 |
-| `getSuitLayers()` | L7301 |
-| `paintTorso()` | L7353 |
-| `paintHead()` | L7509 |
-| `drawCapeFighter()` | L7672 |
-| `draw()` | L8043 |
-| `loop()` | L8323 |
-| `adaptResolution()` | L8382 |
-| `renderStoryModal()` | L8617 |
-| `closeOnlineRoom()` | L8772 |
-| `renderOnlineRoster()` | L8801 |
-| `resetOnlineRound()` | L8834 |
-| `startOnlineMatch()` | L8867 |
-| `connectOnlineRoom()` | L8952 |
+| `capePortrait()` | L1512 |
+| `scheduleNoirBeat()` | L2069 |
+| `updateRitualClock()` | L3462 |
+| `paintLandmarks()` | L3512 |
+| `buildParallaxLayers()` | L3929 |
+| `resizeCanvas()` | L4015 |
+| `resetInputs()` | L4050 |
+| `releaseJumpCut()` | L4353 |
+| `applyMovementDrag()` | L4602 |
+| `tryJump()` | L4612 |
+| `finishMatch()` | L5060 |
+| `checkMatchEnd()` | L5212 |
+| `updateAI()` | L5333 |
+| `syncOnlineGuest()` | L5502 |
+| `sendOnlineHostSnapshot()` | L5794 |
+| `update()` | L5881 |
+| `updateHudPills()` | L6503 |
+| `getNameplateSprite()` | L6891 |
+| `drawMidnightRose()` | L6946 |
+| `drawFighter()` | L7026 |
+| `getSuitLayers()` | L7307 |
+| `paintTorso()` | L7359 |
+| `paintHead()` | L7515 |
+| `drawCapeFighter()` | L7678 |
+| `draw()` | L8049 |
+| `loop()` | L8329 |
+| `adaptResolution()` | L8388 |
+| `renderStoryModal()` | L8623 |
+| `closeOnlineRoom()` | L8778 |
+| `renderOnlineRoster()` | L8807 |
+| `resetOnlineRound()` | L8840 |
+| `startOnlineMatch()` | L8873 |
+| `connectOnlineRoom()` | L8958 |
 
 ## 3. Worker Entry Points (`worker/src/index.js`)
 | Function / Method | Line |
@@ -79,9 +79,9 @@ flowchart LR
 | `broadcastRoomState()` | L111 |
 | `findByRole()` | L119 |
 | `webSocketMessage()` | L127 |
-| `handleDisconnect()` | L260 |
-| `webSocketClose()` | L301 |
-| `webSocketError()` | L305 |
+| `handleDisconnect()` | L264 |
+| `webSocketClose()` | L305 |
+| `webSocketError()` | L309 |
 
 ## 4. Network Protocol Surface
 - **Message types:** `error`, `event`, `input`, `join`, `peer_left`, `ping`, `pong`, `room_state`, `start`, `state`, `welcome`
