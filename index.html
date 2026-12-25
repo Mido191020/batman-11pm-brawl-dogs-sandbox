@@ -5175,7 +5175,7 @@
     if (winner.isPlayer || playerStats.kos > 0 || playerStats.parries > 0) {
       profile.leaderboard.push({
         name: winner.isPlayer ? winner.name : playerFighter.name,
-        suit: winner.isPlayer ? getEquippedCostume().name : (playerFighter.costume || getEquippedCostume()).name,
+        suit: (winSuitObj || getEquippedCostume()).name,
         parries: playerStats.parries,
         kos: playerStats.kos,
         you: winner.isPlayer
