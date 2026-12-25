@@ -5812,7 +5812,7 @@
         ff.id,
         Math.round(ff.x),
         Math.round(ff.y),
-        Math.round(ff.vx),
+        Math.round((ff.vx || 0) + (ff.knockVx || 0)),
         Math.round(ff.vy),
         ff.facing,
         Math.round(ff.damage),
