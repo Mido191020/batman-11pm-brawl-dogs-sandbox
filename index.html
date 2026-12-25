@@ -9079,6 +9079,9 @@
           spawnBurst(fxX, fxY, '#facc15', 8, 160);
           addPopup(fxX, fxY - 46, fxLabel || 'LEDGE SAVE!', '#facc15', 14);
         }
+      } else if (msg.type === 'event' && msg.kind === 'emote' && gameState === 'playing') {
+        const sender = fighters.find(ff => ff.id === msg.pid && ff.alive);
+        if (sender) setSpeech(sender, EMOTE_TEXT[msg.emote] || '🦇', 1.8);
       } else if (msg.type === 'event' && msg.kind === 'rematch_req' && onlineRole === 'host') {
         if (msg.pid) onlineRematchVotes.add(msg.pid);
         const rb = document.getElementById('endRewardBanner');
@@ -9214,6 +9217,10 @@
       const p = fighters.find(f => f.isPlayer);
       if (!p || !p.alive) return;
       setSpeech(p, EMOTE_TEXT[key] || '🦇', 1.8);
+      if (onlineMode && onlineWs && onlineWs.readyState === 1) {
+        try { onlineWs.send(JSON.stringify({ type: 'event', kind: 'emote', emote: key })); } catch (_) {}
+        return;
+      }
       // Rival auto-reply ~70% of the time
       const aliveBots = fighters.filter(f => !f.isPlayer && f.alive);
       if (aliveBots.length > 0 && Math.random() < 0.7) {

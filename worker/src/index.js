@@ -241,6 +241,9 @@ export class BrawlRoom extends DurableObject {
         from: meta.role,
         pid: meta.pid
       };
+      if (msg.kind === "emote" && (msg.emote === "laugh" || msg.emote === "batman" || msg.emote === "shock")) {
+        eventPayload.emote = msg.emote;
+      }
       if (meta.role === "host") {
         if (msg.kind === "fx") {
           eventPayload.fx = String(msg.fx || "").slice(0, 16);
