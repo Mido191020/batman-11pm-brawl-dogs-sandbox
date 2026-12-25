@@ -8986,6 +8986,7 @@
         if (onlineStatus) onlineStatus.textContent = msg.role === 'host' ? 'Waiting for fighters to join (2-4)...' : 'Connected! Waiting for host to start.';
       } else if (msg.type === 'room_state') {
         onlinePlayers = Array.isArray(msg.players) ? msg.players : [];
+        onlineGuestDisconnected = onlinePlayers.length < 2;
         renderOnlineRoster();
         if (onlineStatus && gameState === 'lobby') {
           onlineStatus.textContent = onlinePlayers.length >= 2 ? `${onlinePlayers.length}/4 fighters ready!` : 'Share the invite link to bring in players (2-4).';

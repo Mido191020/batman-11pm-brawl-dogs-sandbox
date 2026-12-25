@@ -168,6 +168,7 @@ export class BrawlRoom extends DurableObject {
 
     if (msg.type === "start") {
       if (meta.role !== "host") return;
+      if (meta.inMatch) return;
       const liveSockets = this.ctx.getWebSockets().filter((s) => {
         const m = s.deserializeAttachment();
         return m && !m.disconnected;
