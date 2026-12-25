@@ -8245,7 +8245,7 @@
           ctx.lineTo(pt.x + uy * halfWidth, pt.y - ux * halfWidth);
           ctx.fill();
         }
-        if (pt.shape) ctx.setTransform(baseT);
+        ctx.setTransform(baseT);
       }
       ctx.restore();
     }
