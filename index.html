@@ -4322,6 +4322,7 @@
     if (gameState === 'playing' && ['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'AltLeft', 'AltRight'].includes(code)) {
       e.preventDefault();
     }
+    if (e.repeat) return;
     if ((code === 'ControlLeft' || code === 'ControlRight') && !e.repeat) { queueInput('parry'); }
     if ((code === 'AltLeft' || code === 'AltRight') && !e.repeat) { queueInput('batarang'); }
     if (code === 'Escape' && !e.repeat && (gameState === 'playing' || gameState === 'paused')) {
