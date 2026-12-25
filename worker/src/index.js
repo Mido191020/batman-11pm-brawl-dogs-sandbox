@@ -136,17 +136,16 @@ export class BrawlRoom extends DurableObject {
     if (!meta || meta.disconnected || !msg || !msg.type) return;
 
     const now = Date.now();
-    const rateStart = Number.isFinite(meta.rateStart) ? meta.rateStart : now;
+    const rateMap = this._rateMap || (this._rateMap = new WeakMap());
+    const rate = rateMap.get(ws) || { rateStart: now, rateCount: 0 };
+    const rateStart = Number.isFinite(rate.rateStart) ? rate.rateStart : now;
     const inSameWindow = (now - rateStart) < BrawlRoom.RATE_WINDOW_MS;
-    const rateCount = inSameWindow ? (Number(meta.rateCount) || 0) + 1 : 1;
+    const rateCount = inSameWindow ? (Number(rate.rateCount) || 0) + 1 : 1;
     const nextRateStart = inSameWindow ? rateStart : now;
-    const nextMeta = { ...meta, rateStart: nextRateStart, rateCount };
+    rateMap.set(ws, { rateStart: nextRateStart, rateCount });
     if (rateCount > BrawlRoom.RATE_MAX_MSGS) {
-      ws.serializeAttachment(nextMeta);
       return;
     }
-    meta = nextMeta;
-    ws.serializeAttachment(meta);
 
     if (msg.type === "join") {
       if (meta.inMatch === true) return;
@@ -169,6 +168,7 @@ export class BrawlRoom extends DurableObject {
 
     if (msg.type === "start") {
       if (meta.role !== "host") return;
+      if (meta.inMatch) return;
       const liveSockets = this.ctx.getWebSockets().filter((s) => {
         const m = s.deserializeAttachment();
         return m && !m.disconnected;

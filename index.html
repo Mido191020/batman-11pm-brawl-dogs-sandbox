@@ -8562,7 +8562,7 @@
   btnStartGame.addEventListener('click', () => { storyActive = false; storyBossPhase2 = false; lastWasStory = false; if (btnPause) btnPause.classList.remove('hidden'); startMatch(1); });
   btnStartFinal.addEventListener('click', () => startMatch(2));
   btnPlayAgain.addEventListener('click', () => {
-    if (onlineMode && onlineWs && onlineWs.readyState === 1 && onlinePlayers.length === 2 && !onlineGuestDisconnected) {
+    if (onlineMode && onlineWs && onlineWs.readyState === 1 && onlinePlayers.length >= 2 && onlinePlayers.length <= 4 && !onlineGuestDisconnected) {
       if (onlineRole === 'host') {
         onlineWs.send(JSON.stringify({ type: 'start', arena: getActiveArena().id, seed: Date.now() % 100000 }));
       } else {
@@ -8986,6 +8986,7 @@
         if (onlineStatus) onlineStatus.textContent = msg.role === 'host' ? 'Waiting for fighters to join (2-4)...' : 'Connected! Waiting for host to start.';
       } else if (msg.type === 'room_state') {
         onlinePlayers = Array.isArray(msg.players) ? msg.players : [];
+        onlineGuestDisconnected = onlinePlayers.length < 2;
         renderOnlineRoster();
         if (onlineStatus && gameState === 'lobby') {
           onlineStatus.textContent = onlinePlayers.length >= 2 ? `${onlinePlayers.length}/4 fighters ready!` : 'Share the invite link to bring in players (2-4).';
@@ -9092,7 +9093,6 @@
             const leftPid = msg.pid || 'p2';
             const rec = remoteInputs[leftPid];
             if (rec) rec.disconnected = true;
-            if (leftPid === 'p2') onlineGuestDisconnected = true;
             const anyLiveGuest = Object.values(remoteInputs).some(r => !r.disconnected);
             if (!anyLiveGuest) onlineGuestDisconnected = true;
             showBanner(`${leftPid.toUpperCase()} disconnected — Bot took over`, 2.6, 'sky');
@@ -9104,7 +9104,7 @@
           }
         } else {
           if (msg.pid && remoteInputs[msg.pid]) remoteInputs[msg.pid].disconnected = true;
-          if (!msg.pid || msg.pid === 'p2') onlineGuestDisconnected = true;
+          if (!Object.values(remoteInputs).some(r => !r.disconnected)) onlineGuestDisconnected = true;
           if (onlineStatus) onlineStatus.textContent = msg.role === 'host'
             ? (onlineRole === 'host' ? 'Host left — you are now the Host. Share the code to invite fighters!' : 'Host left — a new Host took over.')
             : 'A fighter left the room.';
@@ -9125,6 +9125,7 @@
           goToLobby();
         } else {
           onlineGuestDisconnected = true;
+          for (const rec of Object.values(remoteInputs)) rec.disconnected = true;
           onlineWs = null;
           showBanner('Connection lost — Bot took over', 2.6, 'sky');
         }
