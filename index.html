@@ -2769,7 +2769,7 @@
   const GRAVITY = 1540;
   const INPUT_BUFFER_WINDOW = 0.12; // 120 ms input buffer!
   const COYOTE_WINDOW = 0.10;       // 100 ms coyote time!
-  const IS_COARSE_POINTER = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  const IS_COARSE_POINTER = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   const MAX_PARTICLES = IS_COARSE_POINTER ? 48 : 90;
   const MAX_TRAILS = IS_COARSE_POINTER ? 12 : 24;
 
