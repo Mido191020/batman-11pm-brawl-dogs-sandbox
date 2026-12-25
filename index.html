@@ -9125,6 +9125,7 @@
           goToLobby();
         } else {
           onlineGuestDisconnected = true;
+          for (const rec of Object.values(remoteInputs)) rec.disconnected = true;
           onlineWs = null;
           showBanner('Connection lost — Bot took over', 2.6, 'sky');
         }

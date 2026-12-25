@@ -28,7 +28,7 @@ flowchart LR
 ## 1. File Footprint
 | File | Lines | Role |
 |---|---:|---|
-| `index.html` | 9538 | Single-file zero-CDN client (CSS `1-365`, HTML `366-1454`, JS `1455-9535`) |
+| `index.html` | 9539 | Single-file zero-CDN client (CSS `1-365`, HTML `366-1454`, JS `1455-9536`) |
 | `worker/src/index.js` | 341 | Cloudflare Durable Object relay (`BrawlRoom`, 2-4P, zero timers) |
 | `sw.js` | 58 | Service Worker (3500ms timeout, invite query stripped from cache keys) |
 
