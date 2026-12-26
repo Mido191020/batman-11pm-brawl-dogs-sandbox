@@ -152,6 +152,50 @@ const MUTANTS = [
     }
   },
   {
+    id: 'ROOM_LOSES_SEAT', file: 'worker/src/index.js', suite: 'tests/online_rooms.cjs',
+    mutate: src => src.replaceAll('\r', '').replace('const resumePid = match && sid', 'const resumePid = false && sid')
+  },
+  {
+    id: 'ROOM_WATCHER_HEARS_FX', file: 'worker/src/index.js', suite: 'tests/online_rooms.cjs',
+    mutate: src => src.replaceAll('\r', '').replace('if (onlyPlaying && !(meta && meta.inMatch)) continue;', '')
+  },
+  {
+    id: 'ROOM_KEEPS_GHOSTS', file: 'worker/src/index.js', suite: 'tests/online_rooms.cjs',
+    mutate: src => src.replaceAll('\r', '').replace('now - last > BrawlRoom.GHOST_MS', 'false')
+  },
+  {
+    id: 'ROOM_WATCHER_AS_RIVAL', file: 'worker/src/index.js', suite: 'tests/online_rooms.cjs',
+    mutate: src => src.replaceAll('\r', '').replace('stillPlaying < 2', 'remaining.length < 2')
+  },
+  {
+    id: 'GUEST_RIVAL_STEPS', file: 'index.html', suite: 'tests/online_rooms.cjs',
+    mutate: src => src.replaceAll('\r', '').replace('const k = (t - before.t) / (after.t - before.t);', 'const k = 1;')
+  },
+  {
+    id: 'OFFLINE_WIN_CRASH', file: 'index.html', suite: 'tests/online_rooms.cjs',
+    mutate: src => src.replaceAll('\r', '').replace('    let avenged = 0;\n', '')
+  },
+  {
+    id: 'PAUSE_GONE_AFTER_LOBBY', file: 'index.html', suite: 'tests/ui_shell.cjs',
+    mutate: src => src.replaceAll('\r', '').replace("    lobbyOverlay.classList.remove('hidden');\n    syncLobbyUI();", "    btnPause.classList.add('hidden');\n    lobbyOverlay.classList.remove('hidden');\n    syncLobbyUI();")
+  },
+  {
+    id: 'MATCH_PICK_FORGOTTEN', file: 'index.html', suite: 'tests/ui_shell.cjs',
+    mutate: src => src.replaceAll('\r', '').replace('selectedMode = lobbyMode; ', '')
+  },
+  {
+    id: 'WRONG_KEY_LABEL', file: 'index.html', suite: 'tests/ui_shell.cjs',
+    mutate: src => src.replaceAll('\r', '').replace('<kbd>Q</kbd>Surge', '<kbd>J</kbd>Surge')
+  },
+  {
+    id: 'ROUND_GOAL_HIDDEN', file: 'index.html', suite: 'tests/ui_shell.cjs',
+    mutate: src => src.replaceAll('\r', '').replace("showBanner(roundGoal || 'FIGHT!'", "showBanner('FIGHT!'")
+  },
+  {
+    id: 'SCENE_PER_FRAME', file: 'index.html', suite: 'tests/online_rooms.cjs',
+    mutate: src => src.replaceAll('\r', '').replace('old.scale === scale', 'false')
+  },
+  {
     id: 'M8_SAFARI_DECK_CROP_UNCLAMPED',
     file: 'index.html',
     suite: 'tests/fuzz_real_code.cjs',

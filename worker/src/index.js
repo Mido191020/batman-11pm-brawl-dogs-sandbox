@@ -12,6 +12,13 @@ function sanitizeRoomCode(raw) {
   return cleaned;
 }
 
+// Random per-tab id. It lets a dropped player reclaim the same seat, and it is
+// never sent to the other players.
+function sanitizeSid(raw) {
+  const sid = String(raw || "");
+  return /^[A-Za-z0-9]{8,32}$/.test(sid) ? sid : null;
+}
+
 export class BrawlRoom extends DurableObject {
   static MAX_ROOM_PLAYERS = 4;
   static SEAT_PIDS = ["p1", "p2", "p3", "p4"];
@@ -19,6 +26,9 @@ export class BrawlRoom extends DurableObject {
   static HOST_EVENT_KINDS = new Set(["fx", "match_end", "emote", "rematch_req"]);
   static RATE_WINDOW_MS = 1000;
   static RATE_MAX_MSGS = 400;
+  // Current clients ping every 2-5s. A socket silent for this long is a dead phone.
+  static GHOST_MS = 30000;
+  static GHOST_SWEEP_MS = 5000;
 
   static formatPlayer(meta) {
     return {
@@ -26,8 +36,48 @@ export class BrawlRoom extends DurableObject {
       role: meta.role,
       name: meta.name || meta.role,
       suit: meta.suit || "vigilante",
-      batStyle: meta.batStyle || null
+      batStyle: meta.batStyle || null,
+      playing: !!meta.inMatch
     };
+  }
+
+  liveSockets() {
+    return this.ctx.getWebSockets().filter((s) => {
+      const m = s.deserializeAttachment();
+      return m && !m.disconnected;
+    });
+  }
+
+  // Runs on traffic, never on a timer, so an idle room can still hibernate.
+  dropGhosts(now) {
+    if (now - (this._sweptAt || 0) < BrawlRoom.GHOST_SWEEP_MS) return;
+    this._sweptAt = now;
+    const seen = this._seen || (this._seen = new WeakMap());
+    for (const s of this.liveSockets()) {
+      const m = s.deserializeAttachment();
+      // Older clients do not ping in the lobby, so silence proves nothing there.
+      if (!m || m.disconnected || !m.sid) continue;
+      const last = seen.get(s);
+      if (last === undefined) {
+        seen.set(s, now);
+      } else if (now - last > BrawlRoom.GHOST_MS) {
+        this.handleDisconnect(s);
+        try { s.close(1001, "Timed out"); } catch (_) {}
+      }
+    }
+  }
+
+  // The same browser tab came back before the server noticed the old socket die.
+  dropStaleTwin(sid) {
+    for (const s of this.liveSockets()) {
+      const m = s.deserializeAttachment();
+      if (!m || m.disconnected || m.sid !== sid) continue;
+      this.handleDisconnect(s);
+      try {
+        s.send(JSON.stringify({ type: "error", message: "This seat was opened in another tab" }));
+        s.close(1008, "Replaced");
+      } catch (_) {}
+    }
   }
 
   async fetch(request) {
@@ -44,13 +94,14 @@ export class BrawlRoom extends DurableObject {
         headers: { "content-type": "application/json" },
       });
     }
-    const existing = this.ctx.getWebSockets().filter((s) => {
-      const m = s.deserializeAttachment();
-      return m && !m.disconnected;
-    });
-    const inActiveMatch = existing.some((s) => !!s.deserializeAttachment()?.inMatch);
-    if (existing.length >= BrawlRoom.MAX_ROOM_PLAYERS || inActiveMatch) {
-      const reason = inActiveMatch ? "Match already in progress" : "Room is full";
+    const now = Date.now();
+    const sid = sanitizeSid(url.searchParams?.get("sid"));
+    this.dropGhosts(now);
+    if (sid) this.dropStaleTwin(sid);
+
+    const existing = this.liveSockets();
+    if (existing.length >= BrawlRoom.MAX_ROOM_PLAYERS) {
+      const reason = "Room is full";
       const pair = new WebSocketPair();
       const [client, server] = Object.values(pair);
       server.accept();
@@ -60,11 +111,23 @@ export class BrawlRoom extends DurableObject {
     }
 
     const usedPids = new Set(existing.map((s) => s.deserializeAttachment()?.pid));
-    const hasHost = existing.some((s) => s.deserializeAttachment()?.role === "host");
-    const role = hasHost ? "guest" : "host";
-    const pid = !hasHost && !usedPids.has("p1")
-      ? "p1"
-      : (BrawlRoom.SEAT_PIDS.find((id) => !usedPids.has(id)) || `p${existing.length + 1}`);
+    const hostWs = this.findByRole("host");
+    const hostMeta = hostWs ? hostWs.deserializeAttachment() : null;
+    // Only the host socket carries the running match: losing the host ends it.
+    const match = (hostMeta && hostMeta.match) || null;
+    const isFree = (id) => !usedPids.has(id);
+    const resumePid = match && sid
+      ? BrawlRoom.SEAT_PIDS.find((id) => match.sids[id] === sid && isFree(id)) || null
+      : null;
+
+    const role = hostWs ? "guest" : "host";
+    // A late joiner avoids seats a dropped fighter may still come back to.
+    const pid = resumePid
+      || (!hostWs && isFree("p1") ? "p1" : null)
+      || (match && BrawlRoom.SEAT_PIDS.find((id) => isFree(id) && !match.sids[id]))
+      || BrawlRoom.SEAT_PIDS.find(isFree)
+      || `p${existing.length + 1}`;
+    const seat = resumePid ? match.players.find((p) => p.pid === resumePid) : null;
 
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
@@ -73,14 +136,24 @@ export class BrawlRoom extends DurableObject {
       pid,
       role,
       code,
-      name: role === "host" ? "Host" : pid.toUpperCase(),
-      suit: "vigilante",
-      batStyle: null,
-      inMatch: false,
+      sid,
+      name: seat ? seat.name : (role === "host" ? "Host" : pid.toUpperCase()),
+      suit: seat ? seat.suit : "vigilante",
+      batStyle: seat ? seat.batStyle : null,
+      inMatch: !!resumePid,
       disconnected: false
     });
+    (this._seen || (this._seen = new WeakMap())).set(server, now);
 
     server.send(JSON.stringify({ type: "welcome", pid, role, code }));
+    if (resumePid) {
+      hostWs.serializeAttachment({ ...hostMeta, inMatch: true });
+      server.send(JSON.stringify({ type: "resume", arena: match.arena, seed: match.seed, players: match.players }));
+      this.broadcast({ type: "peer_back", pid }, server);
+    } else if (match && match.sids[pid]) {
+      // The dropped fighter's seat now belongs to someone else.
+      hostWs.serializeAttachment({ ...hostMeta, match: { ...match, sids: { ...match.sids, [pid]: "" } } });
+    }
     this.broadcastRoomState(code);
 
     return new Response(null, { status: 101, webSocket: client });
@@ -96,12 +169,13 @@ export class BrawlRoom extends DurableObject {
     return players;
   }
 
-  broadcast(payload, excludeWs = null) {
+  broadcast(payload, excludeWs = null, onlyPlaying = false) {
     const raw = JSON.stringify(payload);
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === excludeWs) continue;
       const meta = ws.deserializeAttachment();
       if (meta && meta.disconnected) continue;
+      if (onlyPlaying && !(meta && meta.inMatch)) continue;
       try {
         ws.send(raw);
       } catch (_) {}
@@ -146,6 +220,7 @@ export class BrawlRoom extends DurableObject {
     if (rateCount > BrawlRoom.RATE_MAX_MSGS) {
       return;
     }
+    (this._seen || (this._seen = new WeakMap())).set(ws, now);
 
     if (msg.type === "join") {
       if (meta.inMatch === true) return;
@@ -169,26 +244,30 @@ export class BrawlRoom extends DurableObject {
     if (msg.type === "start") {
       if (meta.role !== "host") return;
       if (meta.inMatch) return;
-      const liveSockets = this.ctx.getWebSockets().filter((s) => {
-        const m = s.deserializeAttachment();
-        return m && !m.disconnected;
-      });
+      this.dropGhosts(now);
+      const liveSockets = this.liveSockets();
       if (liveSockets.length < 2 || liveSockets.length > BrawlRoom.MAX_ROOM_PLAYERS) return;
       for (const s of liveSockets) {
         const m = s.deserializeAttachment();
         if (m && !m.disconnected) s.serializeAttachment({ ...m, inMatch: true });
       }
-      this.broadcast({
-        type: "start",
-        arena: String(msg.arena || "gotham_tower"),
+      const match = {
+        arena: String(msg.arena || "gotham_tower").slice(0, 24),
         seed: Number(msg.seed) || 1,
         players: this.getRoomPlayers()
-      });
+      };
+      const sids = {};
+      for (const s of liveSockets) {
+        const m = s.deserializeAttachment();
+        if (m && m.role === "guest") sids[m.pid] = m.sid || "";
+      }
+      ws.serializeAttachment({ ...ws.deserializeAttachment(), match: { ...match, sids } });
+      this.broadcast({ type: "start", ...match });
       return;
     }
 
     if (msg.type === "input") {
-      if (meta.role !== "guest") return;
+      if (meta.role !== "guest" || !meta.inMatch) return;
       const hostWs = this.findByRole("host");
       if (hostWs) {
         try {
@@ -203,7 +282,7 @@ export class BrawlRoom extends DurableObject {
       if (meta.role !== "host") return;
       const liveGuests = this.ctx.getWebSockets().filter((s) => {
         const m = s.deserializeAttachment();
-        return m && !m.disconnected && m.role === "guest";
+        return m && !m.disconnected && m.role === "guest" && m.inMatch;
       });
       for (const s of liveGuests) {
         try {
@@ -214,6 +293,7 @@ export class BrawlRoom extends DurableObject {
     }
 
     if (msg.type === "ping") {
+      this.dropGhosts(now);
       try {
         ws.send(JSON.stringify({ type: "pong", t: Number(msg.t) || 0 }));
       } catch (_) {}
@@ -225,14 +305,14 @@ export class BrawlRoom extends DurableObject {
       if ((msg.kind === "match_end" || msg.kind === "fx") && meta.role !== "host") return;
       if (meta.role !== "host" && !BrawlRoom.GUEST_EVENT_KINDS.has(msg.kind)) return;
       if (msg.kind === "match_end") {
-        if (!meta.inMatch) return;
-        const liveSockets = this.ctx.getWebSockets().filter((s) => {
+        if (!meta.inMatch) {
+          // The last rival had already gone. Nobody can come back to a finished match.
+          if (meta.match) ws.serializeAttachment({ ...meta, match: null });
+          return;
+        }
+        for (const s of this.liveSockets()) {
           const m = s.deserializeAttachment();
-          return m && !m.disconnected;
-        });
-        for (const s of liveSockets) {
-          const m = s.deserializeAttachment();
-          s.serializeAttachment({ ...m, inMatch: false });
+          s.serializeAttachment({ ...m, inMatch: false, match: null });
         }
       }
       const eventPayload = {
@@ -257,7 +337,8 @@ export class BrawlRoom extends DurableObject {
           if (msg.reason !== undefined) eventPayload.reason = String(msg.reason).slice(0, 80);
         }
       }
-      this.broadcast(eventPayload, ws);
+      // People waiting for the next round must not hear hits from this one.
+      this.broadcast(eventPayload, ws, msg.kind === "fx");
     }
   }
 
@@ -268,14 +349,11 @@ export class BrawlRoom extends DurableObject {
     ws.serializeAttachment({ ...meta, disconnected: true });
     const wasInMatch = !!meta.inMatch;
     // The closing socket is already marked disconnected above, so live sockets exclude it.
-    const remaining = this.ctx.getWebSockets()
-      .filter((s) => {
-        const m = s.deserializeAttachment();
-        return m && !m.disconnected;
-      })
+    const remaining = this.liveSockets()
       .map((s) => ({ ws: s, meta: s.deserializeAttachment() }));
     remaining.sort((a, b) => BrawlRoom.SEAT_PIDS.indexOf(a.meta.pid) - BrawlRoom.SEAT_PIDS.indexOf(b.meta.pid));
-    const endMatchForAll = meta.role === "host" || remaining.length < 2;
+    const stillPlaying = remaining.filter((entry) => entry.meta.inMatch).length;
+    const endMatchForAll = meta.role === "host" || stillPlaying < 2;
     if (endMatchForAll) {
       for (const entry of remaining) {
         if (entry.meta.inMatch) {
@@ -294,7 +372,7 @@ export class BrawlRoom extends DurableObject {
         survivor.ws.send(JSON.stringify({ type: "welcome", pid: "p1", role: "host", code: meta.code }));
       } catch (_) {}
     }
-    this.broadcast({ type: "peer_left", role: meta.role, pid: meta.pid }, ws);
+    this.broadcast({ type: "peer_left", role: meta.role, pid: meta.pid, playing: wasInMatch }, ws);
     this.broadcast({
       type: "room_state",
       code: meta.code,

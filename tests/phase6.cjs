@@ -23,7 +23,7 @@ const peers = new Set(), errors = [], timers = new Set();
 room.ctx = { getWebSockets: () => [...peers] };
 let delay = 0, stallUntil = 0, states = 0, highest = 0, cuts = 0, requests = 0;
 function connect(ws) {
-  assert.match(ws.url(), /^ws:\/\/127\.0\.0\.1:8787\/room\/TEST$/);
+  assert.match(ws.url(), /^ws:\/\/127\.0\.0\.1:8787\/room\/TEST(\?sid=\w+)?$/);
   const host = !room.findByRole('host');
   let meta = { role: host ? 'host' : 'guest', pid: host ? 'p1' : 'p2', code: 'TEST', inMatch: false };
   let lastDelivery = 0;

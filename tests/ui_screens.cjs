@@ -1,0 +1,147 @@
+'use strict';
+
+/**
+ * Opens every screen at five sizes and checks what a player needs from it:
+ * buttons big enough for a thumb, text big enough to read, nothing cut off,
+ * and in an online room the title, Close and Start all on screen without scrolling.
+ * The room is a stand-in inside the page. No network is used.
+ */
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8')
+  .replace('window.__BATMAN_ENGINE__ = {', "window.testUi = {win() { finishMatch(fighters[0], 'Last one standing'); }, semi() { for (const f of fighters.slice(1)) { f.alive = false; f.stocks = 0; } checkMatchEnd(); }}; window.__BATMAN_ENGINE__ = {");
+const SIZES = [[1280, 720, false], [844, 390, true], [667, 375, true], [390, 844, true], [375, 667, true], [360, 640, true]];
+
+function fakeRoom() {
+  window.WebSocket = class {
+    constructor() { this.readyState = 0; setTimeout(() => { this.readyState = 1; this.onopen(); }, 5); }
+    say(msg) { setTimeout(() => this.onmessage && this.onmessage({ data: JSON.stringify(msg) }), 5); }
+    send(raw) {
+      if (JSON.parse(raw).type !== 'join') return;
+      this.say({ type: 'welcome', pid: 'p1', role: 'host', code: 'ABCD' });
+      this.say({ type: 'room_state', players: ['Mido', 'Malak', 'Omar', 'Salma'].map((name, i) => ({ pid: `p${i + 1}`, role: i ? 'guest' : 'host', name, suit: ['vigilante', 'catwoman', 'cyber', 'rose_shadow'][i] })) });
+    }
+    close() { this.readyState = 3; }
+  };
+}
+
+function inspect() {
+  const shown = el => {
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2 || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+    const x = r.x + r.width / 2, y = r.y + r.height / 2;
+    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return false;
+    // The clock and the fighter cards let clicks through to the game, so nothing can be hit there.
+    if (getComputedStyle(el).pointerEvents === 'none') return document.querySelectorAll('.layer:not(.hidden)').length === 0;
+    const hit = document.elementFromPoint(x, y);
+    return !!hit && (el.contains(hit) || hit.contains(el));
+  };
+  const small = [...document.querySelectorAll('button, input')].filter(shown).filter(el => {
+    const r = el.getBoundingClientRect();
+    return Math.min(r.width, r.height) < 40;
+  }).map(el => el.id || el.textContent.trim());
+  const tiny = [];
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const el = walk.currentNode.parentElement;
+    if (!walk.currentNode.data.trim() || /SCRIPT|STYLE/.test(el.tagName) || !shown(el)) continue;
+    if (parseFloat(getComputedStyle(el).fontSize) < 12) tiny.push(walk.currentNode.data.trim().slice(0, 24));
+  }
+  const cut = [...document.querySelectorAll('.sheet, .card')].filter(el => el.checkVisibility()).filter(el => {
+    const r = el.getBoundingClientRect();
+    return r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5;
+  }).map(el => el.id || el.className);
+  return { small, tiny, cut, wide: document.documentElement.scrollWidth - innerWidth };
+}
+
+async function check(browser, width, height, touch) {
+  const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch, serviceWorkers: 'block' });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.route('**/*', route => route.request().url() === 'https://ui.invalid/'
+    ? route.fulfill({ contentType: 'text/html', body: html }) : route.abort());
+  await page.addInitScript(fakeRoom);
+  await page.goto('https://ui.invalid/');
+  const click = sel => page.evaluate(s => document.querySelector(s).click(), sel);
+  const look = async name => {
+    await page.waitForTimeout(260);
+    assert.deepEqual(await page.evaluate(inspect), { small: [], tiny: [], cut: [], wide: 0 }, `${name} at ${width}x${height}`);
+  };
+  const inView = async (name, selectors) => {
+    const missing = await page.evaluate(list => list.filter(sel => {
+      const el = document.querySelector(sel), r = el.getBoundingClientRect();
+      if (r.width < 2 || r.top < 0 || r.left < 0 || r.right > innerWidth || r.bottom > innerHeight) return true;
+      return getComputedStyle(el).pointerEvents !== 'none' && !el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }), selectors);
+    assert.deepEqual(missing, [], `${name} at ${width}x${height}: must be on screen without scrolling`);
+  };
+
+  await look('lobby');
+  await inView('lobby', ['#btnStartGame', '#btnOnlineOpen', '#btnStoryOpen', '#dockSuits', '#dockHelp', '#btnSettings', '#playerNameInput']);
+  for (const opener of ['#dockSuits', '#dockRivals', '#dockMissions', '#dockHelp', '#btnSettings', '#btnMatchSetup']) {
+    if (!await page.locator(opener).isVisible()) continue;
+    await click(opener);
+    await look(opener);
+    await inView(opener, ['#btnCloseSheet']);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#sheetBackdrop').isVisible(), false, 'Esc must close the sheet');
+  }
+  await click('#btnStoryOpen');
+  await look('story');
+  await click('#btnStoryClose');
+
+  await click('#btnOnlineOpen');
+  await look('online');
+  assert.equal(await page.locator('#btnOnlineJoin').isDisabled(), true, 'Join must wait for a code');
+  await page.fill('#onlineCodeInput', 'ab12');
+  assert.equal(await page.locator('#btnOnlineJoin').isDisabled(), false, 'four characters are enough to join');
+  await click('#btnOnlineCreate');
+  await page.waitForFunction(() => /Start · 4 players/.test(document.querySelector('#btnOnlineStart').textContent));
+  await look('room');
+  await inView('room', ['#onlineTitle', '#btnOnlineClose', '#onlineCodeDisplay', '#btnOnlineCopy', '#btnOnlineStart', '#btnOnlineLeave']);
+  await click('#btnOnlineClose');
+  assert.match(await page.locator('#onlineOpenNote').innerText(), /In room ABCD · 4 players/, 'the lobby must say you are still in a room');
+  await click('#btnOnlineOpen');
+  await click('#btnOnlineLeave');
+  await click('#btnOnlineClose');
+
+  await click('#btnStartGame');
+  await page.waitForTimeout(1500);
+  await look('match');
+  await inView('match', ['#btnPause', '#hudTimer', '.hud-card.me']);
+  await click('#btnPause');
+  await look('pause');
+  await inView('pause', ['#btnResume', '#btnPauseExit']);
+  await click('#btnResume');
+  await page.evaluate(() => window.testUi.semi());
+  await look('final');
+  await inView('final', ['#btnStartFinal']);
+  await click('#btnStartFinal');
+  await page.waitForSelector('#coach:not(.hidden)');
+  const covered = await page.evaluate(() => {
+    const box = id => document.getElementById(id).getBoundingClientRect();
+    const pause = box('btnPause');
+    return ['eventBannerText', 'coach', 'hudTimer'].filter(id => {
+      const r = box(id);
+      return r.width && r.left < pause.right && r.right > pause.left && r.top < pause.bottom && r.bottom > pause.top;
+    });
+  });
+  assert.deepEqual(covered, [], `final match at ${width}x${height}: nothing may lie on the Pause button`);
+  await page.evaluate(() => window.testUi.win());
+  await look('result');
+  await inView('result', ['#endResult', '#btnPlayAgain', '#btnEndToLobby']);
+  assert.deepEqual(errors, []);
+  await page.close();
+  console.log(`PASS every screen at ${width}x${height}`);
+}
+
+(async () => {
+  const browser = await chromium.launch({ channel: 'chrome', args: ['--disable-background-networking'] });
+  try {
+    for (let i = 0; i < SIZES.length; i += 2) await Promise.all(SIZES.slice(i, i + 2).map(size => check(browser, ...size)));
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

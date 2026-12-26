@@ -1,5 +1,21 @@
 # Current handoff
 
+**2026-12-26 · New interface, online 2–4P rooms, painted scenery and new suits · branch `feat/online-4p-suits`**
+
+**Next action** Deploy the Worker (`cd worker && npx wrangler deploy`), then publish the page, then play one private room with four real phones. Deploy the Worker first: the new page also works with the older server, but late join and seat resume need the new one.
+
+- **Rooms:** players may join during a match and wait for the next round. A dropped player or page reload gets the same fighter back. Silent phones free their seat. If the host leaves, the others return to the room and one becomes host. Details: [NETCODE](docs/NETCODE.md).
+- **Guest play, 60 ms each way plus 25 ms jitter, local Chromium:** own direction flips `95 → 0`, own punch shows after `177 → 14 ms`, rival speed jump P95 `184 → 108`.
+- **Offline fix:** an ordinary offline win threw `avenged is not defined` and froze before the end screen.
+- **Rendering:** sky, city and vignette are painted once per screen size, arena and persona (`getScenePlate`). Median software-raster frame with four fighters: desktop `14.2 → 7.6 ms` (Clocktower), `14.4 → 5.8 ms` (Helipad); phone landscape `7.6–9.0 → 3.3 ms`. These are CPU raster numbers, not phone FPS.
+- **Suits:** all nine redrawn. Art is 16% larger than before; hit boxes are unchanged.
+- **Interface:** new lobby, sheets, room, pause, round card, result and match cards. Every button is at least 40 px and every text at least 12 px on every screen at six sizes (`tests/ui_screens.cjs`). The lobby shows the chosen rooftop live, so `assets/bg/lobby_noir.jpg` is no longer used. Chakra Petch (SIL OFL, Latin subset) is embedded. A first fight shows six short tips (`COACH_STEPS`), saved as `profile.coached`.
+- **Interface bugs fixed:** Pause was missing in Story after a trip to the lobby; Story and online matches silently changed the match picked in the lobby; the key bar said Z is Surge but Z is Hit; the goal of each round was replaced by the countdown after one frame; the online room was cut off on phones held sideways.
+- **Verification:** see `tests/online_rooms.cjs`, `tests/ui_shell.cjs` and eleven new mutants (`34/34` killed). The five browser suites also passed locally, in a scratch copy using Playwright's Chromium in place of Chrome.
+- **Not verified:** physical phones, WAN quality, and which Worker version is live.
+
+# Earlier handoff
+
 **2026-12-24 · PR #22 Issues #1–#6 Fixed (Uncommitted) · Sprint 11B open**
 
 **Next action** Human review of uncommitted PR #22 Batch A+B fixes (`git diff --stat`), then decide commit/push and run single-variable `adaptResolution()` paired experiment for Sprint 11B.

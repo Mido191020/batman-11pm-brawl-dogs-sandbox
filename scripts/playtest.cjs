@@ -31,7 +31,7 @@ async function open(browser,seed,suit,arena,errors,code) {
   p.setDefaultTimeout(16000);
   p.on('pageerror',()=>errors.push('uncaught page exception'));
   p.on('websocket',ws=>{
-    if(!live||ws.url()!==endpoint+'/room/'+code) errors.push('unexpected socket');
+    if(!live||ws.url().split('?')[0]!==endpoint+'/room/'+code) errors.push('unexpected socket');
     ws.on('socketerror',()=>errors.push('WebSocket error'));
   });
   await p.route('**/*',r=>r.request().url()==='http://127.0.0.1/'?
@@ -44,7 +44,7 @@ async function open(browser,seed,suit,arena,errors,code) {
   await p.fill('#playerNameInput','QA'+seed);
   await p.evaluate(({suit,arena,female})=>{
     const click=s=>document.querySelector(s).click();
-    if(document.querySelector('#btnMuteLobby').textContent.includes('🔊')) click('#btnMuteLobby');
+    if(document.querySelector('#btnMuteLobby').getAttribute('aria-pressed')==='true') click('#btnMuteLobby');
     click('#dockSuits');
     click('[data-locker-tab='+ (female?'female':'male')+']');
     click('[data-costume='+suit+']');
