@@ -104,7 +104,7 @@ function createSimRelay() {
   return {
     attach(page, errors) {
       return page.routeWebSocket(/.*/, ws => {
-        const m = ws.url().match(/\/room\/([A-Z0-9]{4,8})$/i);
+        const m = ws.url().match(/\/room\/([A-Z0-9]{4,8})(?:\?sid=\w+)?$/i);
         const code = m ? m[1].toUpperCase() : 'TEST';
         const { room, roomPeers } = getRoom(code);
         const usedPids = new Set([...roomPeers].map(p => p.deserializeAttachment()?.pid).filter(Boolean));

@@ -16,6 +16,16 @@ Use [the command guide](docs/OPENCODE_QA.md). Require an observed playing state 
 - Six sustained 30s samples (`1280×720` @ 1× CPU, `390×844` @ 4× CPU), environment record, and 10s mobile Chrome trace completed (`Handoff.md`).
 - **PR #22 Batch A+B verification:** `node scripts/verify_all.cjs --repeat 3` (`19 passed, 0 failed, 1 skipped`, `flaky=0`, `23/23` mutants killed, `P0=0, P1=0`) + `node tests/playtest_bots.cjs --mode=all --players=4 --duration=16` (`PLAYTEST_BOTS_PASS`, 0 errors).
 
+## Online 2–4P rooms
+
+- **Automated:** `node tests/online_rooms.cjs` covers late join, next round, seat resume, stranger, page reload, watcher, dead phone, glide under jitter, offline win and painted scenery.
+- **Four phones (open):** join one room, start, let one phone lock its screen for 10 s, let another reload the page, then let the host leave. Expect every player back in the room and able to start again.
+
+## Interface
+
+- **Automated:** `node tests/ui_shell.cjs` covers Pause after a trip to the lobby, the match picked in the lobby, key labels against real keys, and the round goal. `node tests/ui_screens.cjs` (Playwright) opens every screen at 1280×720, 844×390, 667×375, 390×844, 375×667 and 360×640 and checks button size, text size, nothing cut off, and Start visible in a room of four.
+- **By hand on a real phone:** reach every fight button with one thumb, type a name with the keyboard open, and send an invite from the share menu.
+
 ## Future checks
 
 | ID | Action | Expected observation |

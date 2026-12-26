@@ -6,10 +6,13 @@
   1. Sends directional + edge-triggered `input` packets immediately with monotonic `seq`.
   2. Runs **hybrid local movement prediction** on its own fighter (`ff.isPlayer`) for 0-frame responsiveness.
   3. Reconciles against Host `state` snapshots (`ackByPid[pid]` / `ack`, teleport snap guard, smooth blend).
-  4. Interpolates/extrapolates remote fighters, ID-matched `projectiles`, ID-matched `crates`, and Verlet `trailChain`.
+  4. Draws rivals a short, jitter-sized moment in the past, between two host snapshots (`guestSnaps`, `stepGuestPlayback`, `guestRemotePose`). Playback speed changes by at most 12%, so late packets cost delay and not jumps.
+  5. Compares each snapshot with its **own past position** (`guestPastSelf`, using `ageByPid`) and eases the difference in. Its own punch and dash show at once.
+  6. Extrapolates ID-matched `projectiles`, ID-matched `crates`, and Verlet `trailChain`.
 
 ## WebSocket Endpoint
 - Production: `wss://batman-11pm-rooms.at744245.workers.dev/room/<CODE>`
+- `?sid=<8-32 letters or digits>` is a random per-tab id. It lets a dropped player reclaim a seat. The Worker never sends it to other players. It is optional: older clients omit it.
 - Local override: append `?ws=ws://127.0.0.1:<PORT>` to `index.html`.
 - Max payload length enforced by Worker: `4096` bytes.
 
@@ -17,10 +20,12 @@
 
 ### Server → Client
 - `welcome`: `{ type: "welcome", pid: "p1"|"p2", role: "host"|"guest", code: string }`
-- `room_state`: `{ type: "room_state", code: string, players: Array<{ pid, role, name, suit, batStyle }> }`
-- `start`: `{ type: "start", arena: string, seed: number }`
+- `room_state`: `{ type: "room_state", code: string, players: Array<{ pid, role, name, suit, batStyle, playing }> }`
+- `start`: `{ type: "start", arena: string, seed: number, players }`
+- `resume`: `{ type: "resume", arena, seed, players }` to a guest that came back to its own running match
+- `peer_back`: `{ type: "peer_back", pid }` to the others when that happens
 - `pong`: `{ type: "pong", t: number }`
-- `peer_left`: `{ type: "peer_left", role: "host"|"guest" }`
+- `peer_left`: `{ type: "peer_left", role: "host"|"guest", pid, playing }`
 - `error`: `{ type: "error", message: string }`
 
 ### Guest → Host (`input`, fast-relayed raw without re-serialization)
@@ -41,6 +46,8 @@
 {
   "type": "state",
   "ack": 42,
+  "t": 5683.3,
+  "ageByPid": { "p2": 16 },
   "matchTime": 54.32,
   "arenaLeft": 110,
   "arenaRight": 890,
@@ -61,7 +68,7 @@
 | Index | Field | Notes |
 | --- | --- | --- |
 | 0 | `id` | `'p1'` or `'p2'` |
-| 1–2 | `x`, `y` | Rounded integer position |
+| 1–2 | `x`, `y` | 1-decimal position |
 | 3–4 | `vx`, `vy` | Rounded integer velocity |
 | 5 | `facing` | `1` or `-1` |
 | 6 | `damage` | Rounded percentage |
@@ -103,7 +110,14 @@
    - If Host disconnects while `!inMatch` (lobby/post-match): Worker promotes surviving Guest to `host`/`p1` and sends `welcome` **before** `peer_left` + `room_state`.
    - If Host disconnects while `inMatch === true`: Worker does **not** promote; Guest receives `peer_left` and exits cleanly to lobby.
    - Client checks `msg.role === 'host'` (not `onlineRole === 'host'`) for lobby disconnect messaging.
-5. **Ping Pill Quality Colors (`#hudPingPill`)**:
+5. **2–4P room life cycle**:
+   - Joining is allowed during a match. The new player waits (`playing: false`), receives no `state` or `fx`, cannot send `input`, and takes part in the next `start`. Only a fourth live player makes the room full.
+   - The running match is stored on the **host socket** (`match`), so losing the host always ends it. The remaining players reopen the room, and the first one back is the new host.
+   - A guest that returns with the same `sid` gets its `pid` back. A late joiner avoids seats that a dropped player may still reclaim.
+   - `dropGhosts` runs on traffic, never on a timer. It removes a socket that has a `sid` and has been silent for 30 s. Sockets without a `sid` are never timed out.
+   - The host covers a guest with a bot after 4 s of silence, and hands the fighter back on the next input.
+   - A hidden host tab keeps simulating through a Blob Worker clock (`syncHiddenHostClock`).
+6. **Ping Pill Quality Colors (`#hudPingPill`)**:
    - `< 60ms` → emerald (`text-emerald-300`)
    - `60–129ms` → amber (`text-amber-300`)
    - `>= 130ms` → red (`text-red-400`)
