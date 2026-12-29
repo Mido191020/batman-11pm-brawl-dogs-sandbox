@@ -188,7 +188,7 @@ function winChecks() {
     getRivalry: name => rivalry[name] || (rivalry[name] = { w: 0, l: 0, last: 'bot' }),
     getActiveArena: () => ({ id: 'gotham_tower', name: 'Clocktower' }), getEquippedCostume: () => suit,
     resetInputs: noop, sfxCrown: noop, sfxVictory: noop, sfxDefeat: noop, saveProfile: noop, syncLobbyUI: noop,
-    renderMissions: noop, rebuildArenaVisuals: noop
+    renderMissions: noop, rebuildArenaVisuals: noop, syncOnlineEndScreen: noop
   };
   const finish = vm.runInNewContext(`${code}\nfinishMatch`, env);
   // An ordinary win first: this is the case that used to freeze the game.

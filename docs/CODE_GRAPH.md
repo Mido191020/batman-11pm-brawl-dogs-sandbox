@@ -7,11 +7,14 @@ Refresh with `node scripts/gen_graph.cjs` and include this file with code change
 
 ```mermaid
 flowchart LR
-  Input --> update --> applyMovementDrag
-  Input --> syncOnlineGuest --> applyMovementDrag
+  Input --> update --> stepFighter --> steerFighter & updateAI & stepStrike & moveFighter
+  Input --> syncOnlineGuest --> stepGuestFighter --> predictOwnFighter
+  steerFighter & predictOwnFighter --> runToward
+  Relay --> ROOM_MESSAGES --> syncOnlineGuest
   update --> sendOnlineHostSnapshot --> Relay --> syncOnlineGuest
   update --> updateHudPills
-  draw --> drawFighter --> drawCapeFighter --> getSuitLayers
+  draw --> aimView & drawFighters
+  drawFighters --> drawFighter --> drawCapeFighter --> getSuitLayers
   drawFighter --> drawMidnightRose & getNameplateSprite
   getSuitLayers --> paintTorso & paintHead
 ```
@@ -28,46 +31,67 @@ flowchart LR
 ## 1. File Footprint
 | File | Lines | Role |
 |---|---:|---|
-| `index.html` | 10007 | Single-file zero-CDN client (CSS `1-51`, HTML `52-1035`, JS `1036-10004`) |
+| `index.html` | 9894 | Single-file zero-CDN client (CSS `1-51`, HTML `52-1035`, JS `1036-9891`) |
 | `worker/src/index.js` | 433 | Cloudflare Durable Object relay (`BrawlRoom`, 2-4P, zero timers) |
 | `sw.js` | 58 | Service Worker (3500ms timeout, invite query stripped from cache keys) |
 
 ## 2. Key Client Entry Points (`index.html`)
 | Function | Line |
 |---|---:|
-| `capePortrait()` | L1112 |
-| `scheduleNoirBeat()` | L1694 |
-| `updateRitualClock()` | L2998 |
-| `paintLandmarks()` | L3049 |
-| `buildParallaxLayers()` | L3481 |
-| `resizeCanvas()` | L3582 |
-| `resetInputs()` | L3622 |
-| `releaseJumpCut()` | L3928 |
-| `applyMovementDrag()` | L4177 |
-| `tryJump()` | L4187 |
-| `finishMatch()` | L4653 |
-| `checkMatchEnd()` | L4816 |
-| `updateAI()` | L4948 |
-| `syncOnlineGuest()` | L5250 |
-| `sendOnlineHostSnapshot()` | L5669 |
-| `update()` | L5768 |
-| `updateHudPills()` | L6386 |
-| `getNameplateSprite()` | L6998 |
-| `drawMidnightRose()` | L7053 |
-| `drawFighter()` | L7135 |
-| `getSuitLayers()` | L7369 |
-| `paintTorso()` | L7547 |
-| `paintHead()` | L7598 |
-| `drawCapeFighter()` | L7955 |
-| `draw()` | L8049 |
-| `loop()` | L8343 |
-| `adaptResolution()` | L8402 |
-| `renderStoryModal()` | L8691 |
-| `closeOnlineRoom()` | L8898 |
-| `renderOnlineRoster()` | L9001 |
-| `resetOnlineRound()` | L9045 |
-| `startOnlineMatch()` | L9108 |
-| `connectOnlineRoom()` | L9197 |
+| `capePortrait()` | L1114 |
+| `scheduleNoirBeat()` | L1682 |
+| `updateRitualClock()` | L2976 |
+| `paintLandmarks()` | L3027 |
+| `buildParallaxLayers()` | L3459 |
+| `resizeCanvas()` | L3560 |
+| `resetInputs()` | L3600 |
+| `releaseJumpCut()` | L3903 |
+| `applyMovementDrag()` | L4152 |
+| `tryJump()` | L4162 |
+| `finishMatch()` | L4628 |
+| `showEndCard()` | L4748 |
+| `checkMatchEnd()` | L4791 |
+| `openFinal()` | L4849 |
+| `updateAI()` | L4903 |
+| `chooseRival()` | L4950 |
+| `syncOnlineGuest()` | L5168 |
+| `sendGuestInput()` | L5210 |
+| `stepGuestFighter()` | L5262 |
+| `predictOwnFighter()` | L5365 |
+| `correctOwnFighter()` | L5410 |
+| `followHost()` | L5455 |
+| `sendOnlineHostSnapshot()` | L5575 |
+| `update()` | L5661 |
+| `stepFighter()` | L5835 |
+| `runToward()` | L5878 |
+| `steerFighter()` | L5900 |
+| `stepStrike()` | L5925 |
+| `moveFighter()` | L5993 |
+| `stepCrates()` | L6058 |
+| `stepProjectiles()` | L6110 |
+| `stepCamera()` | L6201 |
+| `updateHudPills()` | L6300 |
+| `getNameplateSprite()` | L6829 |
+| `drawMidnightRose()` | L6884 |
+| `drawFighter()` | L6966 |
+| `drawNameplate()` | L7147 |
+| `getSuitLayers()` | L7194 |
+| `paintTorso()` | L7372 |
+| `paintHead()` | L7423 |
+| `drawCapeFighter()` | L7780 |
+| `aimView()` | L7877 |
+| `draw()` | L7907 |
+| `drawFighters()` | L8009 |
+| `loop()` | L8194 |
+| `adaptResolution()` | L8253 |
+| `renderStoryModal()` | L8542 |
+| `closeOnlineRoom()` | L8749 |
+| `renderOnlineRoster()` | L8852 |
+| `resetOnlineRound()` | L8896 |
+| `startOnlineMatch()` | L8959 |
+| `connectOnlineRoom()` | L9048 |
+| `takeGuestInput()` | L9244 |
+| `openOnlineSocket()` | L9299 |
 
 ## 3. Worker Entry Points (`worker/src/index.js`)
 | Function / Method | Line |

@@ -17,7 +17,7 @@ function engine(nativeDpr) {
     const canvas={clientWidth:1280,clientHeight:720,get width(){return this.w},set width(v){this.w=v;resets++;intact=false},
       get height(){return this.h},set height(v){this.h=v;resets++;intact=false}};
     const grad=()=>({addColorStop(){}}), ctx={createLinearGradient:grad,createRadialGradient:grad,setTransform(){}};
-    const arena={id:'one',sky:[],roof:[]},getActiveArena=()=>arena;
+    const arena={id:'one',sky:[],roof:[]},getActiveArena=()=>arena,isCatwomanPov=()=>false;
     const buildParallaxLayers=()=>{builds++;farSkylineCanvas={};midSkylineCanvas={}};
     const WORLD_H=560,ARENA_Y=420,FIXED_DT=1/60;
     let width=1280,height=720,dpr=1,gameState='playing',accumulator=0,totalFixedTicks=0,lastTime=1,rafId=0;
@@ -71,7 +71,7 @@ assert.equal(focus('frames(1,170); longFrameCount'),1,'visible stall after resum
 // Role changes can reuse the same name, costume and id. Refresh the local charge meter.
 const hud = vm.createContext({
   fighters:[{id:'p2',name:'Twin',costume:{id:'one'},alive:true,stocks:2,damage:0,surge:50,isPlayer:false}],
-  selectedMode:'quick',roundStage:2,
+  selectedMode:'quick',roundStage:2,onlineMode:false,
   hudFighters:{appendChild(){}},
   document:{createElement:()=>({style:{},classList:{toggle(){}},appendChild(){}})}
 });
@@ -87,11 +87,11 @@ hudRun('fighters[0].damage=101; updateHudPills()');
 assert.equal(hudRun('hudCardRefs[0].lastDmgTier'),2);
 
 const drawCalls = [];
-const fightBlock=section('      const nowDraw = performance.now()', '\n    }\n\n    // Render 11 PM');
+const fightBlock=section('function drawFighters(alpha)', 'function drawCrate(') + '\ndrawFighters(.5)';
 
 vm.runInNewContext(fightBlock,{
-  isPortrait:true, gameState:'playing',width:390,scale:390/620,camCenterX:310,sx:0,
-  alpha:.5,performance:{now:()=>1},drawFighter:f=>drawCalls.push(f.id),
+  view:{roaming:true,scale:390/620,camX:310,shakeX:0},width:390,
+  performance:{now:()=>1},drawFighter:f=>drawCalls.push(f.id),
   fighters:[{id:'visible',x:300},{id:'offscreen',x:950},{id:'entering',x:860,prevX:550},
     {id:'edge',x:655},{id:'speech',x:950,speechTimer:1}]
 });

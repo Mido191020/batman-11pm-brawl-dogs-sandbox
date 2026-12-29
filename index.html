@@ -1050,6 +1050,8 @@
   const onlineRematchVotes = new Set();
   const remoteKeys = { left: false, right: false, down: false };
   const remoteBuffer = { jump: 0, cut: 0, punch: 0, parry: 0, dash: 0, batarang: 0, surge: 0 };
+  // What steers seat p2 until its first packet has made a record in remoteInputs.
+  const firstGuestSeat = { keys: remoteKeys, buffer: remoteBuffer };
   let lastNetSnapshotAt = 0;
   let lastNetInputAt = 0;
   let lastSentInputSig = '';
@@ -1503,7 +1505,8 @@
     saveProfile();
   }
 
-  // Module 3: Data-Driven Rooftop Arenas (sky palettes, platforms, hazards, rim lighting)
+  // Module 3: Data-Driven Rooftop Arenas (sky palettes, rim lighting). Every roof is one flat deck:
+  // platforms and vents stay empty, and the review script refuses anything else.
   const ARENAS = [
     {
       id: 'gotham_tower',
@@ -1554,21 +1557,6 @@
 
   function getActiveArena() {
     return ARENAS.find(a => a.id === profile.arena) || ARENAS[0];
-  }
-
-  // P0-1 Fix: Clip elevated platforms to active shrunken rooftop bounds [arenaLeft+12, arenaRight-12]
-  function getActivePlatforms(arena = getActiveArena()) {
-    const minX = arenaLeft + 12;
-    const maxX = arenaRight - 12;
-    const out = [];
-    for (const pl of arena.platforms) {
-      const x1 = Math.max(pl.x, minX);
-      const x2 = Math.min(pl.x + pl.w, maxX);
-      if (x2 - x1 >= 48) {
-        out.push({ x: x1, y: pl.y, w: x2 - x1 });
-      }
-    }
-    return out;
   }
 
   // Module 4: Deterministic Achievements & Dynamic Title Progression
@@ -1880,9 +1868,7 @@
       }
       if (lobbyPlaylistFailed || localBgmFailed) return null;
       if (!lobbyPlaylistEl) {
-        const playlist = (typeof LOBBY_PLAYLIST !== 'undefined' && LOBBY_PLAYLIST && LOBBY_PLAYLIST.length) ? LOBBY_PLAYLIST : null;
-        if (!playlist) { lobbyPlaylistFailed = true; localBgmFailed = true; return null; }
-        const el = new Audio(playlist[0]);
+        const el = new Audio(LOBBY_PLAYLIST[0]);
         if (!el || typeof el.play !== 'function') { lobbyPlaylistFailed = true; localBgmFailed = true; return null; }
         el.loop = false;
         el.volume = 0;
@@ -1893,18 +1879,13 @@
         });
         el.addEventListener('ended', () => {
           try {
-            if (playlist.length <= 1) return;
-            if (typeof lobbyPlaylistIdx !== 'number') return;
-            lobbyPlaylistIdx = (lobbyPlaylistIdx + 1) % playlist.length;
-            el.src = playlist[lobbyPlaylistIdx];
-            if (typeof el.play === 'function') {
-              const p = el.play();
-              if (p && typeof p.catch === 'function') { p.catch(() => {}); }
-            }
+            lobbyPlaylistIdx = (lobbyPlaylistIdx + 1) % LOBBY_PLAYLIST.length;
+            el.src = LOBBY_PLAYLIST[lobbyPlaylistIdx];
+            const p = el.play();
+            if (p && typeof p.catch === 'function') { p.catch(() => {}); }
           } catch (e) {}
         });
         lobbyPlaylistEl = el;
-        try { lobbyPlaylistIdx = 0; } catch (e) {}
       }
       return lobbyPlaylistEl;
     } catch (e) {
@@ -1941,7 +1922,7 @@
     try {
       const step = Math.max(0, dtSec || 0) / LOCAL_BGM_FADE_SEC;
       const wantFight = localBgmMode === 'fight';
-      const el = (typeof lobbyPlaylistEl !== 'undefined' && lobbyPlaylistEl) ? lobbyPlaylistEl : localBgm;
+      const el = lobbyPlaylistEl;
       const fe = localBgmFight;
       if (el) {
         const target = wantFight ? 0 : LOCAL_BGM_LOBBY_VOL;
@@ -1959,11 +1940,8 @@
   }
 
   function stopLocalBgm() {
-    try {
-      if (typeof lobbyPlaylistEl !== 'undefined' && lobbyPlaylistEl) { lobbyPlaylistEl.pause(); }
-      if (typeof localBgm !== 'undefined' && localBgm) { localBgm.pause(); }
-      if (typeof localBgmFight !== 'undefined' && localBgmFight) { localBgmFight.pause(); }
-    } catch (e) {}
+    if (lobbyPlaylistEl) lobbyPlaylistEl.pause();
+    if (localBgmFight) localBgmFight.pause();
   }
 
   function startAmbienceIfNeeded() {
@@ -2656,7 +2634,7 @@
     document.body.classList.toggle('catwoman-pov', cw);
     const titleAccent = document.getElementById('heroTitleAccent');
     if (titleAccent) titleAccent.textContent = cw ? 'Catwoman' : 'Batman';
-    if (rebuild && changed && typeof rebuildArenaVisuals === 'function' && ctx) rebuildArenaVisuals();
+    if (rebuild && changed && ctx) rebuildArenaVisuals();
   }
   playerNameInput.value = profile.name;
   syncNamePresetUI();
@@ -3557,7 +3535,7 @@
 
   function rebuildArenaVisuals() {
     const arena = getActiveArena();
-    const cwPov = (typeof isCatwomanPov === 'function') && isCatwomanPov();
+    const cwPov = isCatwomanPov();
     /* DOG-QUEUE T3/T4 */
     cachedSkyGrad = ctx.createLinearGradient(0, 0, 0, WORLD_H);
     cachedSkyGrad.addColorStop(0, cwPov ? '#090410' : arena.sky[0]);
@@ -3680,10 +3658,9 @@
       else break;
     }
     if (popups.length >= 24) {
-      const old = popups.shift();
-      if (typeof popupPool !== 'undefined') popupPool.push(old);
+      popupPool.push(popups.shift());
     }
-    const p = (typeof popupPool !== 'undefined' && popupPool.pop()) || {};
+    const p = popupPool.pop() || {};
     p.x = x; p.y = py; p.vy = -78; p.text = text; p.color = color; p.size = size;
     p.life = 0.72; p.maxLife = 0.72; p.t = now;
     popups.push(p);
@@ -3762,7 +3739,7 @@
   }
 
   function spawnBurst(x, y, color, count = 10, speed = 250, effect = '', direction = 1) {
-    if (typeof IS_COARSE_POINTER !== 'undefined' && IS_COARSE_POINTER && typeof particleCount !== 'undefined' && typeof MAX_PARTICLES !== 'undefined' && particleCount > MAX_PARTICLES * 0.6) return;
+    if (IS_COARSE_POINTER && particleCount > MAX_PARTICLES * 0.6) return;
     const n = perfLowMode ? Math.max(1, Math.ceil(count * 0.5)) : count;
     for (let i = 0; i < n; i++) {
       let pt;
@@ -3830,7 +3807,6 @@
       facing: opts.facing || 1,
       jumpsLeft: 2,
       coyoteTimer: 0,
-      dropTimer: 0,
       grounded: true,
       damage: 0,
       stocks: opts.stocks || 1,
@@ -3858,7 +3834,6 @@
       surgeTimer: 0,
       titanTimer: 0,
       tripleRang: false,
-      ventCooldown: 0,
       hasCustomStyle: !!opts.batStyle,
       batEars: (opts.batStyle && opts.batStyle.ears) ? opts.batStyle.ears : (opts.isPlayer ? ((profile.batStyle && profile.batStyle.ears) || 'classic') : (['classic', 'arkham', 'tactical', 'beyond'][Math.floor(Math.random() * 4)])),
       batEmblem: (opts.batStyle && opts.batStyle.emblem) ? opts.batStyle.emblem : (opts.isPlayer ? ((profile.batStyle && profile.batStyle.emblem) || 'wing') : (['wing', 'oval', 'neon'][Math.floor(Math.random() * 3)])),
@@ -4667,48 +4642,78 @@
     hudTop.classList.add('hidden');
     touchControls.classList.add('hidden');
 
-    // Update persistent head-to-head rivalry & check Revenge bonus (offline matches only)
-    let revengeBonus = 0;
-    let avenged = 0;
-    if (!onlineMode) {
-      if (!winner.isPlayer) {
-        const r = getRivalry(winner.name);
-        r.l++;
-        r.last = 'bot';
-      } else {
-        const matchRivals = fighters.filter(f => !f.isPlayer);
-        for (const rival of matchRivals) {
-          const r = getRivalry(rival.name);
-          if (r.last === 'bot') avenged = 15;
-          r.w++;
-          r.last = 'player';
-        }
-        if (avenged > 0) revengeBonus = 15;
-      }
-    }
+    const revengeBonus = onlineMode ? 0 : settleRivalries(winner);
+    const chapter = storyActive ? storyCurrentChapter : 0;
+    lastWasStory = storyActive;
+    lastStoryChapter = storyCurrentChapter;
+    if (chapter) advanceStory(chapter, winner.isPlayer);
+    payMatch(winner, revengeBonus);
 
-    // Reward economy
-    const wasStory = storyActive;
-    const clearedCh = storyCurrentChapter;
-    lastWasStory = wasStory;
-    lastStoryChapter = clearedCh;
-    if (wasStory) {
-      if (winner.isPlayer) {
-        storyLostLast[clearedCh] = false;
-        if (clearedCh >= (profile.storyChapter || 1) && clearedCh < 5) {
-          profile.storyChapter = clearedCh + 1;
-        }
-        if (clearedCh === 5) {
-          profile.storyCleared = true;
-        }
-      } else {
-        storyLostLast[clearedCh] = true;
-      }
+    const label = matchLabel(chapter);
+    const storyCleared = chapter === 5 && winner.isPlayer;
+    const suit = winner.isPlayer && !onlineMode ? getEquippedCostume() : winner.costume;
+    lastWinnerName = winner.name;
+    lastWinnerLine = reason;
+    lastVictory = {
+      winnerName: winner.name,
+      reason,
+      suitName: suit.name,
+      arenaName: getActiveArena().name,
+      modeLabel: (storyCleared ? 'Story cleared' : label).toUpperCase(),
+      isPlayer: !!winner.isPlayer,
+      hits: playerStats.hits,
+      parries: playerStats.parries,
+      kos: playerStats.kos,
+      crowns: profile.crowns,
+      streak: profile.streak,
+    };
+    if (chapter) returnArena();
+    storyActive = false;
+    storyBossPhase2 = false;
+    if (onlineMode && onlineRole === 'host' && onlineWs && onlineWs.readyState === 1) {
+      try {
+        onlineWs.send(JSON.stringify({ type: 'event', kind: 'match_end', winnerId: winner.id, reason }));
+      } catch (_) {}
     }
-    const diffCfg = onlineMode ? DIFFICULTY_SETTINGS.normal : (DIFFICULTY_SETTINGS[profile.difficulty] || DIFFICULTY_SETTINGS.normal);
-    const baseReward = winner.isPlayer ? 55 : 20;
+    recordRun(winner, suit, label);
+    saveProfile();
+    renderMissions();
+
+    const round = onlineMode || chapter || selectedMode !== 'tournament' ? '' : roundStage === 1 ? 'Semi-final · ' : 'Final · ';
+    showEndCard(winner, suit, storyCleared ? '👑 Midnight Legend · Story cleared!' : label, round + reason, revengeBonus);
+  }
+
+  // Head-to-head scores against the rivals of an offline match. Returns the coins for a revenge.
+  function settleRivalries(winner) {
+    let avenged = 0;
+    if (!winner.isPlayer) {
+      const r = getRivalry(winner.name);
+      r.l++;
+      r.last = 'bot';
+      return avenged;
+    }
+    for (const rival of fighters) {
+      if (rival.isPlayer) continue;
+      const r = getRivalry(rival.name);
+      if (r.last === 'bot') avenged = 15;
+      r.w++;
+      r.last = 'player';
+    }
+    return avenged;
+  }
+
+  function advanceStory(chapter, won) {
+    storyLostLast[chapter] = !won;
+    if (!won) return;
+    if (chapter === 5) profile.storyCleared = true;
+    else if (chapter >= (profile.storyChapter || 1)) profile.storyChapter = chapter + 1;
+  }
+
+  // Coins for everyone, and for a win the crown and its counters.
+  function payMatch(winner, revengeBonus) {
+    const level = onlineMode ? DIFFICULTY_SETTINGS.normal : (DIFFICULTY_SETTINGS[profile.difficulty] || DIFFICULTY_SETTINGS.normal);
     const bonus = playerStats.parries * 8 + playerStats.kos * 12 + revengeBonus;
-    lastMatchCoins = Math.round((baseReward + bonus) * diffCfg.coinMult);
+    lastMatchCoins = Math.round(((winner.isPlayer ? 55 : 20) + bonus) * level.coinMult);
     profile.coins += lastMatchCoins;
     profile.crownHolder = winner.name;
     if (winner.isPlayer) {
@@ -4723,62 +4728,32 @@
     }
     saveProfile();
     syncLobbyUI();
+  }
 
-    lastWinnerName = winner.name;
-    lastWinnerLine = reason;
-
-    const eq = getEquippedCostume();
-    const winSuitObj = winner.isPlayer && !onlineMode ? eq : winner.costume;
-    const label = matchLabel(wasStory ? clearedCh : 0);
-    const wonStory = wasStory && clearedCh === 5 && winner.isPlayer;
-    lastVictory = {
-      winnerName: winner.name,
-      reason,
-      suitName: winSuitObj.name,
-      arenaName: getActiveArena().name,
-      modeLabel: (wonStory ? 'Story cleared' : label).toUpperCase(),
-      isPlayer: !!winner.isPlayer,
-      hits: playerStats.hits,
+  // Track top 5 leaderboard runs locally (never attribute player stats to a bot winner or log 0/0 bot wins)
+  function recordRun(winner, suit, label) {
+    if (!winner.isPlayer && !(playerStats.kos > 0) && !(playerStats.parries > 0)) return;
+    profile.leaderboard.push({
+      name: (fighters.find(f => f.isPlayer) || winner).name,
+      suit: suit.name,
+      mode: label,
       parries: playerStats.parries,
       kos: playerStats.kos,
-      crowns: profile.crowns,
-      streak: profile.streak,
-    };
-    document.getElementById('endCostumeImg').src = winSuitObj.img;
-    document.getElementById('endBadge').textContent = wonStory ? '👑 Midnight Legend · Story cleared!' : label;
-    if (wasStory) returnArena();
-    storyActive = false;
-    storyBossPhase2 = false;
-    if (onlineMode && onlineRole === 'host' && onlineWs && onlineWs.readyState === 1) {
-      try {
-        onlineWs.send(JSON.stringify({ type: 'event', kind: 'match_end', winnerId: winner.id, reason }));
-      } catch (_) {}
-    }
+      you: winner.isPlayer
+    });
+    profile.leaderboard.sort((a, b) => (b.kos * 10 + b.parries * 8) - (a.kos * 10 + a.parries * 8));
+    profile.leaderboard = profile.leaderboard.slice(0, 5);
+  }
+
+  function showEndCard(winner, suit, badge, line, revengeBonus) {
     const om = document.getElementById('onlineModal');
     if (om) om.classList.add('hidden');
+    document.getElementById('endCostumeImg').src = suit.img;
+    document.getElementById('endBadge').textContent = badge;
     document.getElementById('endResult').textContent = winner.isPlayer ? 'You won!' : 'You lost';
     endOverlay.classList.toggle('won', !!winner.isPlayer);
     document.getElementById('endWinnerName').textContent = winner.isPlayer ? winner.name : `${winner.name} wins`;
-    const round = onlineMode || wasStory || selectedMode !== 'tournament' ? '' : roundStage === 1 ? 'Semi-final · ' : 'Final · ';
-    const ownedTitle = profile.flair.includes('title_night') ? 'Night Watch · ' : '';
-    document.getElementById('endTitleLine').textContent = `${ownedTitle}${round}${reason}`;
-    // Track top 5 leaderboard runs locally (never attribute player stats to a bot winner or log 0/0 bot wins)
-    const playerFighter = fighters.find(f => f.isPlayer) || winner;
-    if (winner.isPlayer || playerStats.kos > 0 || playerStats.parries > 0) {
-      profile.leaderboard.push({
-        name: winner.isPlayer ? winner.name : playerFighter.name,
-        suit: (winSuitObj || getEquippedCostume()).name,
-        mode: label,
-        parries: playerStats.parries,
-        kos: playerStats.kos,
-        you: winner.isPlayer
-      });
-      profile.leaderboard.sort((a, b) => (b.kos * 10 + b.parries * 8) - (a.kos * 10 + a.parries * 8));
-      profile.leaderboard = profile.leaderboard.slice(0, 5);
-    }
-    saveProfile();
-    renderMissions();
-
+    document.getElementById('endTitleLine').textContent = (profile.flair.includes('title_night') ? 'Night Watch · ' : '') + line;
     setEndNote(`+${lastMatchCoins} Goth-Coins${revengeBonus > 0 ? ' · REVENGE +15 ⚔️' : ''}${winner.isPlayer ? ' · +1 Crown 👑' : ''}`);
     syncEndGoal();
     document.getElementById('statHits').textContent = String(playerStats.hits);
@@ -4786,7 +4761,7 @@
     document.getElementById('statKOs').textContent = String(playerStats.kos);
     copyToast.classList.add('hidden');
     endOverlay.classList.remove('hidden');
-    if (typeof syncOnlineEndScreen === 'function') syncOnlineEndScreen();
+    syncOnlineEndScreen();
   }
 
   // One name for a match, on the HUD, the end card, the picture and the best runs.
@@ -4826,106 +4801,86 @@
       return;
     }
 
-    const aliveList = fighters.filter(f => f.alive || f.stocks > 0);
-    if (aliveList.length <= 1 || matchTime <= 0) {
-      let winner = aliveList[0];
-      if (!winner || aliveList.length > 1) {
-        const sorted = [...aliveList].sort((a, b) => (b.stocks - a.stocks) || (a.damage - b.damage));
-        const topStocks = sorted[0] ? sorted[0].stocks : 0;
-        const topDamage = sorted[0] ? sorted[0].damage : 0;
-        const tiedLeaders = [];
-        for (let i = 0; i < sorted.length && tiedLeaders.length < 4; i++) {
-          const f = sorted[i];
-          if (f.stocks === topStocks && Math.round(f.damage) === Math.round(topDamage)) tiedLeaders.push(f);
-        }
-        // If 2-4 top leaders are tied on both stocks and lowest damage -> Sudden Death with only tied leaders!
-        if (roundStage >= 2 && sorted.length >= 2 && tiedLeaders.length >= 2 && !suddenDeath) {
-          suddenDeath = true;
-          matchTime = 10;
-          arenaLeft = BASE_ARENA_LEFT + 140;
-          arenaRight = BASE_ARENA_RIGHT - 140;
-          const leaderSet = new Set(tiedLeaders);
-          for (const f of fighters) {
-            if (leaderSet.has(f) && f.stocks > 0) {
-              f.alive = true;
-              f.damage = 160;
-            } else {
-              // Non-tied lower-ranked fighters remain out; already-eliminated fighters are never resurrected.
-              f.alive = false;
-              f.stocks = 0;
-            }
-          }
-          sfxClash();
-          showBanner('⚡ SUDDEN DEATH — NEXT HIT WINS!', 2.4, 'red');
-          return;
-        }
-        winner = sorted[0] || fighters[0];
-      }
+    let standing = 0;
+    for (const f of fighters) if (f.alive || f.stocks > 0) standing++;
+    if (standing > 1 && matchTime > 0) return;
 
-      if (roundStage === 1 && !storyActive) {
-        if (winner.isPlayer) {
-          gameState = 'transition';
-          resetInputs();
-          shakeMag = 0;
-          camKickX = 0;
-          camKickY = 0;
-          hudTop.classList.add('hidden');
-          touchControls.classList.add('hidden');
-          sfxCrown();
-          // Record Semi-Final wins against the actual semi-final rivals
-          const roster = getMatchRoster(profile.name);
-          for (const b of roster.semi) {
-            const r = getRivalry(b.name);
-            r.w++;
-            r.last = 'player';
-          }
-          saveProfile();
-          const eq = getEquippedCostume();
-          const bossMeta = roster.boss;
-          const br = getRivalry(bossMeta.name);
-          const stakeEl = document.getElementById('transStakeBadge');
-          const transPlayerImgEl = document.getElementById('transPlayerImg');
-          if (transPlayerImgEl) transPlayerImgEl.src = eq.img;
-          const transPlayerNameEl = document.getElementById('transPlayerName');
-          if (transPlayerNameEl) transPlayerNameEl.textContent = profile.name || getDefaultSuitName(eq);
-          const transBossImgEl = document.getElementById('transBossImg');
-          if (transBossImgEl) transBossImgEl.src = bossMeta.costume.img;
-          const transBossNameEl = document.getElementById('transBossName');
-          if (transBossNameEl) transBossNameEl.textContent = bossMeta.name;
-          if (stakeEl) {
-            if (br.last === 'bot') {
-              stakeEl.textContent = `Revenge! They lead ${br.l}–${br.w}`;
-              stakeEl.className = 'stake revenge';
-            } else if (br.w > br.l) {
-              stakeEl.textContent = `You lead ${br.w}–${br.l}`;
-              stakeEl.className = 'stake defend';
-            } else {
-              stakeEl.textContent = br.w + br.l > 0 ? `Tied at ${br.w}–${br.l}` : 'First fight';
-              stakeEl.className = 'stake';
-            }
-          }
-          const transEyebrowEl = document.getElementById('transEyebrow');
-          if (transEyebrowEl) transEyebrowEl.textContent = 'You won the semi-final!';
-          const transTitleEl = document.getElementById('transTitle');
-          if (transTitleEl) transTitleEl.textContent = '1v1 Grand Final';
-          const transSubtitleEl = document.getElementById('transSubtitle');
-          if (transSubtitleEl) transSubtitleEl.textContent = `"${getOpeningLine(bossMeta)}"`;
-          if (transitionOverlay) transitionOverlay.classList.remove('hidden');
+    // Most lives first, then the least damage.
+    const sorted = fighters.filter(f => f.alive || f.stocks > 0).sort((a, b) => (b.stocks - a.stocks) || (a.damage - b.damage));
+    const topStocks = sorted[0] ? sorted[0].stocks : 0;
+    const topDamage = sorted[0] ? sorted[0].damage : 0;
+    const tiedLeaders = sorted.filter(f => f.stocks === topStocks && Math.round(f.damage) === Math.round(topDamage)).slice(0, 4);
+    // If 2-4 top leaders are tied on both stocks and lowest damage -> Sudden Death with only tied leaders!
+    if (roundStage >= 2 && sorted.length >= 2 && tiedLeaders.length >= 2 && !suddenDeath) {
+      suddenDeath = true;
+      matchTime = 10;
+      arenaLeft = BASE_ARENA_LEFT + 140;
+      arenaRight = BASE_ARENA_RIGHT - 140;
+      for (const f of fighters) {
+        if (tiedLeaders.includes(f) && f.stocks > 0) {
+          f.alive = true;
+          f.damage = 160;
         } else {
-          finishMatch(winner, 'Knocked you out in the Semi-Final.');
+          // Non-tied lower-ranked fighters remain out; already-eliminated fighters are never resurrected.
+          f.alive = false;
+          f.stocks = 0;
         }
-      } else {
-        if (storyActive && storyCurrentChapter === 3 && winner.isPlayer && playerStats.kos < 2) {
-          const fallbackRival = fighters.find(f => !f.isPlayer) || winner;
-          finishMatch(fallbackRival, 'Need 2 Ring-Outs to clear Ch.3 — try again!');
-          return;
-        }
-        const line = winner.isPlayer
-          ? (playerStats.parries >= 2 ? 'Real Batman — sealed it with Counters!' : 'Real Batman — ruled the rooftop!')
-          : 'Took the Crown tonight. Rematch?';
-        finishMatch(winner, line);
       }
+      sfxClash();
+      showBanner('⚡ SUDDEN DEATH — NEXT HIT WINS!', 2.4, 'red');
+      return;
     }
+
+    const winner = sorted[0] || fighters[0];
+    if (roundStage === 1 && !storyActive) {
+      if (winner.isPlayer) openFinal();
+      else finishMatch(winner, 'Knocked you out in the Semi-Final.');
+      return;
+    }
+    if (storyActive && storyCurrentChapter === 3 && winner.isPlayer && playerStats.kos < 2) {
+      finishMatch(fighters.find(f => !f.isPlayer) || winner, 'Need 2 Ring-Outs to clear Ch.3 — try again!');
+      return;
+    }
+    finishMatch(winner, !winner.isPlayer ? 'Took the Crown tonight. Rematch?'
+      : playerStats.parries >= 2 ? 'Real Batman — sealed it with Counters!' : 'Real Batman — ruled the rooftop!');
+  }
+
+  // The card between the semi-final and the final: who waits there, and how you stand against them.
+  function openFinal() {
+    gameState = 'transition';
+    resetInputs();
+    shakeMag = 0;
+    camKickX = 0;
+    camKickY = 0;
+    hudTop.classList.add('hidden');
+    touchControls.classList.add('hidden');
+    sfxCrown();
+    // Record Semi-Final wins against the actual semi-final rivals
+    const roster = getMatchRoster(profile.name);
+    for (const b of roster.semi) {
+      const r = getRivalry(b.name);
+      r.w++;
+      r.last = 'player';
+    }
+    saveProfile();
+
+    const { boss } = roster;
+    const suit = getEquippedCostume();
+    const score = getRivalry(boss.name);
+    const [stake, look] = score.last === 'bot' ? [`Revenge! They lead ${score.l}–${score.w}`, 'stake revenge']
+      : score.w > score.l ? [`You lead ${score.w}–${score.l}`, 'stake defend']
+      : [score.w + score.l > 0 ? `Tied at ${score.w}–${score.l}` : 'First fight', 'stake'];
+    const badge = document.getElementById('transStakeBadge');
+    badge.textContent = stake;
+    badge.className = look;
+    document.getElementById('transPlayerImg').src = suit.img;
+    document.getElementById('transPlayerName').textContent = profile.name || getDefaultSuitName(suit);
+    document.getElementById('transBossImg').src = boss.costume.img;
+    document.getElementById('transBossName').textContent = boss.name;
+    document.getElementById('transEyebrow').textContent = 'You won the semi-final!';
+    document.getElementById('transTitle').textContent = '1v1 Grand Final';
+    document.getElementById('transSubtitle').textContent = `"${getOpeningLine(boss)}"`;
+    transitionOverlay.classList.remove('hidden');
   }
 
   // --- Module 4: Finite-State-Machine AI (RECOVER, EVADE, EDGEGUARD, PRESSURE, APPROACH) ---
@@ -4946,108 +4901,76 @@
   let openingGraceTimer = 0;
   let initialCrownHolder = null;
   function updateAI(f, dt) {
-    if (!f.alive || f.stunTimer > 0) return;
-    if (openingGraceTimer > 0) {
-      // Opening 1.4s grace window: ticked ONCE per frame in update(dt)
-      return;
-    }
-
+    if (!f.alive || f.stunTimer > 0 || openingGraceTimer > 0) return;
     const arch = f.aiArchetype || 'skirmisher';
     // Boss (and occasionally other rivals) unleashes Bat-Surge when full
-    if (f.surge >= 100 && (arch === 'boss' || Math.random() < 0.025)) {
-      triggerSurge(f);
-    }
+    if (f.surge >= 100 && (arch === 'boss' || Math.random() < 0.025)) triggerSurge(f);
 
-    // Target acquisition with periodic re-evaluation
+    const target = trackRival(f, arch, dt);
+    if (!target) return;
+    const dx = target.x - f.x;
+    const dy = target.y - f.y;
+    const dist = Math.abs(dx);
+    f.facing = dx >= 0 ? 1 : -1;
+    const level = onlineMode ? DIFFICULTY_SETTINGS.normal : (DIFFICULTY_SETTINGS[profile.difficulty] || DIFFICULTY_SETTINGS.normal);
+    const speed = (f.isBoss ? 236 : 252) * f.costume.speedMult * (f.surgeTimer > 0 ? 1.12 : 1.0) * level.spdMult;
+
+    // Staying on the roof comes first, then batarangs, then the rival's own swing.
+    if (returnFromEdge(f, speed, dt) || dodgeShot(f, arch) || readSwing(f, target, arch, dist, dy, level, dt)) return;
+    if (target.y < f.y - 52 && f.jumpsLeft > 0 && dist < 210 && Math.random() < (arch === 'boss' ? 0.075 : 0.05)) tryJump(f);
+
+    // Short Commitment Timer (0.25s–0.52s stops boundary oscillation!)
+    f.aiStateTimer -= dt;
+    if (f.aiStateTimer <= 0 || f.aiState === 'RECOVER' || f.aiState === 'EVADE') {
+      f.aiStateTimer = 0.25 + Math.random() * 0.27;
+      f.aiState = choosePlan(f, target, arch, dist);
+    }
+    if (f.aiState === 'EVADE' && dist <= 160) backOff(f, speed, dist, dt);
+    else if (f.aiState === 'EDGEGUARD') guardEdge(f, target, speed, dist, dy, dt);
+    else if (f.aiState === 'PRESSURE') pressRival(f, target, arch, speed, dist, dy, level, dt);
+    else closeIn(f, target, arch, speed, dist, dt);
+  }
+
+  // Target acquisition with periodic re-evaluation
+  function trackRival(f, arch, dt) {
     f.aiThink -= dt;
+    let target = findFighter(f.aiTargetId);
     if (f.aiThink <= 0) {
       f.aiThink = (arch === 'boss' ? 0.14 : 0.18) + Math.random() * 0.14;
-      let target = null;
-      let anyOther = false;
-      if (selectedMode === 'boss' && !f.isBoss) {
-        // 1 vs All: non-boss bots always prioritize the Crown holder
-        for (let i = 0; i < fighters.length; i++) {
-          const o = fighters[i];
-          if (o.id === f.id || !o.alive) continue;
-          anyOther = true;
-          if (o.isBoss) { target = o; break; }
-        }
-      }
-      if (!anyOther) {
-        let bestEdge = Infinity;
-        for (let i = 0; i < fighters.length; i++) {
-          const o = fighters[i];
-          if (o.id === f.id || !o.alive) continue;
-          anyOther = true;
-          if (arch === 'menace') {
-            const edgeDist = Math.min(o.x - arenaLeft, arenaRight - o.x);
-            if (edgeDist < bestEdge) { bestEdge = edgeDist; target = o; }
-          }
-        }
-      }
-      if (!anyOther) return;
-      if (!target) {
-        let bestD = Infinity;
-        for (let i = 0; i < fighters.length; i++) {
-          const o = fighters[i];
-          if (o.id === f.id || !o.alive) continue;
-          const d = Math.abs(o.x - f.x);
-          if (d < bestD) { bestD = d; target = o; }
-        }
-        if (!target) return;
-      }
-      f.aiTargetId = target.id;
-    }
-
-    let target = null;
-    for (let i = 0; i < fighters.length; i++) {
-      const o = fighters[i];
-      if (o.id === f.aiTargetId && o.alive) { target = o; break; }
-    }
-    if (!target) {
+      target = chooseRival(f, arch === 'menace');
+    } else if (!target || !target.alive) {
       f.aiThink = 0;
-      let bestD = Infinity;
-      if (selectedMode === 'boss' && !f.isBoss) {
-        for (let i = 0; i < fighters.length; i++) {
-          const o = fighters[i];
-          if (o.id === f.id || !o.alive) continue;
-          if (o.isBoss) { target = o; break; }
-        }
-      }
-      if (!target) {
-        for (let i = 0; i < fighters.length; i++) {
-          const o = fighters[i];
-          if (o.id === f.id || !o.alive) continue;
-          const d = Math.abs(o.x - f.x);
-          if (d < bestD) { bestD = d; target = o; }
-        }
-      }
-      if (!target) return;
-      f.aiTargetId = target.id;
+      target = chooseRival(f, false);
     }
+    if (target) f.aiTargetId = target.id;
+    return target;
+  }
 
-    const dx = target.x - f.x;
-    const dist = Math.abs(dx);
-    const dy = target.y - f.y;
-    f.facing = dx >= 0 ? 1 : -1;
-    const aiDiff = onlineMode ? DIFFICULTY_SETTINGS.normal : (DIFFICULTY_SETTINGS[profile.difficulty] || DIFFICULTY_SETTINGS.normal);
-    const surgeSpd = f.surgeTimer > 0 ? 1.12 : 1.0;
-    const spd = (f.isBoss ? 236 : 252) * f.costume.speedMult * surgeSpd * aiDiff.spdMult;
-
-    // 1. Highest Priority: RECOVER (edge survival + mid-air double-jump return)
-    if (f.x < arenaLeft + 58 || f.x > arenaRight - 58) {
-      f.aiState = 'RECOVER';
-      const inward = f.x < (arenaLeft + arenaRight) / 2 ? 1 : -1;
-      f.vx += inward * spd * 5.9 * dt;
-      if (f.jumpsLeft > 0 && (f.grounded || ((f.x < arenaLeft + 14 || f.x > arenaRight - 14) && f.vy > -60))) {
-        tryJump(f);
-      }
-      return;
+  // 1 vs All hunts the crown holder. A menace hunts whoever stands closest to the edge. Everyone else, the nearest.
+  function chooseRival(f, huntsEdge) {
+    const huntsCrown = selectedMode === 'boss' && !f.isBoss;
+    let best = null, bestScore = Infinity;
+    for (const o of fighters) {
+      if (o.id === f.id || !o.alive) continue;
+      if (huntsCrown && o.isBoss) return o;
+      const score = huntsEdge && !huntsCrown ? Math.min(o.x - arenaLeft, arenaRight - o.x) : Math.abs(o.x - f.x);
+      if (score < bestScore) { bestScore = score; best = o; }
     }
+    return best;
+  }
 
-    // 2. Projectile Awareness: EVADE / Deflect incoming enemy Batarangs!
-    let threatProj = null;
-    let bestD = Infinity;
+  // RECOVER (edge survival + mid-air double-jump return)
+  function returnFromEdge(f, speed, dt) {
+    if (f.x >= arenaLeft + 58 && f.x <= arenaRight - 58) return false;
+    f.aiState = 'RECOVER';
+    f.vx += (f.x < (arenaLeft + arenaRight) / 2 ? 1 : -1) * speed * 5.9 * dt;
+    if (f.jumpsLeft > 0 && (f.grounded || ((f.x < arenaLeft + 14 || f.x > arenaRight - 14) && f.vy > -60))) tryJump(f);
+    return true;
+  }
+
+  // Projectile Awareness: jump over the nearest incoming Batarang, or parry it as the boss.
+  function dodgeShot(f, arch) {
+    let gap = 0, bestD = Infinity;
     for (const pr of projectiles) {
       if (pr.ownerId === f.id) continue;
       const pdx = pr.x - f.x;
@@ -5055,97 +4978,82 @@
       const d = Math.abs(pdx);
       if (movingToward && d < 165 && Math.abs(pr.y - (f.y - 32 * f.scale)) < 46 && d < bestD) {
         bestD = d;
-        threatProj = pr;
+        gap = pdx;
       }
     }
-    if (threatProj) {
-      f.aiState = 'EVADE';
-      const pdx = threatProj.x - f.x;
-      if (arch === 'boss' && Math.abs(pdx) < 76 && f.parryCooldown <= 0 && Math.random() < 0.24) {
-        f.facing = pdx >= 0 ? 1 : -1;
-        startParry(f);
-        return;
-      }
-      if (f.grounded && Math.random() < (arch === 'wildcard' ? 0.08 : 0.22)) {
-        tryJump(f);
-        return;
-      }
+    if (bestD === Infinity) return false;
+    f.aiState = 'EVADE';
+    if (arch === 'boss' && bestD < 76 && f.parryCooldown <= 0 && Math.random() < 0.24) {
+      f.facing = gap >= 0 ? 1 : -1;
+      startParry(f);
+      return true;
     }
-
-    // 3. Human-Fair Melee Parry Reaction
-    if (target.attackWindup > 0 && dist < 86 && Math.abs(dy) < 55) {
-      f.aiReactTimer += dt;
-      const parryChance = (arch === 'boss' ? 0.12 : arch === 'menace' ? 0.045 : arch === 'skirmisher' ? 0.038 : 0.005) * aiDiff.parryMult;
-      if (f.aiReactTimer >= 0.05 && Math.random() < parryChance) {
-        f.aiReactTimer = 0;
-        startParry(f);
-        return;
-      }
-    } else {
-      f.aiReactTimer = 0;
-    }
-
-    // 4. Vertical Platform Navigation (P1-2 Fix: climb up or drop through platforms to engage!)
-    if (f.grounded && f.y < ARENA_Y - 6 && target.y > f.y + 42 && dist < 190) {
-      if (Math.random() < (arch === 'menace' ? 0.14 : 0.09)) {
-        f.dropTimer = 0.22;
-        f.grounded = false;
-        f.vy = 95;
-      }
-    } else if (target.y < f.y - 52 && f.jumpsLeft > 0 && dist < 210 && Math.random() < (arch === 'boss' ? 0.075 : 0.05)) {
+    if (f.grounded && Math.random() < (arch === 'wildcard' ? 0.08 : 0.22)) {
       tryJump(f);
+      return true;
     }
+    return false;
+  }
 
-    // 5. FSM State Selection with Short Commitment Timer (0.25s–0.52s stops boundary oscillation!)
-    f.aiStateTimer -= dt;
-    if (f.aiStateTimer <= 0 || f.aiState === 'RECOVER' || f.aiState === 'EVADE') {
-      f.aiStateTimer = 0.25 + Math.random() * 0.27;
-      const targetNearEdge = target.x < arenaLeft + 105 || target.x > arenaRight - 105;
-      if (arch === 'menace' && targetNearEdge && dist < 210) {
-        f.aiState = 'EDGEGUARD';
-      } else if (arch === 'skirmisher' && dist <= 160 && dist < 115 && f.damage > 75 && Math.random() < 0.45) {
-        f.aiState = 'EVADE';
-      } else if (dist <= 92 * f.scale) {
-        f.aiState = 'PRESSURE';
-      } else {
-        f.aiState = 'APPROACH';
-      }
+  // Human-Fair Melee Parry Reaction: nobody reacts in the first 0.05 s.
+  function readSwing(f, target, arch, dist, dy, level, dt) {
+    if (!(target.attackWindup > 0 && dist < 86 && Math.abs(dy) < 55)) {
+      f.aiReactTimer = 0;
+      return false;
     }
+    f.aiReactTimer += dt;
+    const parryChance = (arch === 'boss' ? 0.12 : arch === 'menace' ? 0.045 : arch === 'skirmisher' ? 0.038 : 0.005) * level.parryMult;
+    if (f.aiReactTimer < 0.05 || Math.random() >= parryChance) return false;
+    f.aiReactTimer = 0;
+    startParry(f);
+    return true;
+  }
 
-    // 6. Execute Committed FSM State per Rival Archetype
-    if (f.aiState === 'EVADE' && dist <= 160) {
-      f.vx -= f.facing * spd * 5.0 * dt;
-      if (dist > 130 && f.batarangCooldown <= 0 && Math.random() < 0.08) throwBatarang(f);
-      if (f.grounded && Math.random() < 0.05) tryJump(f);
-    } else if (f.aiState === 'EDGEGUARD') {
-      // Raze hunts near the ledge and drops/strikes to force Ring-Outs
-      if (dist > 64 * f.scale) f.vx += f.facing * spd * 5.5 * dt;
-      if (dist <= 78 * f.scale && Math.abs(dy) < 55 && Math.random() < 0.15) startAttack(f);
-      if (f.grounded && target.y < f.y - 30 && Math.random() < 0.08) tryJump(f);
-    } else if (f.aiState === 'PRESSURE') {
-      if (dist > 62 * f.scale) f.vx += f.facing * spd * 4.4 * dt;
-      const atkRate = (arch === 'boss' ? (target.attackCooldown > 0.12 ? 0.20 : 0.12)
-        : arch === 'menace' ? 0.135
-        : arch === 'wildcard' ? 0.115
-        : 0.095) * aiDiff.atkMult;
-      if (Math.abs(dy) < 58 && Math.random() < atkRate) startAttack(f);
-      // Wildcard Kip occasionally throws a surprise Dash-Strike!
-      if (arch === 'wildcard' && dist > 68 && dist < 140 && f.dashCooldown <= 0 && Math.random() < 0.04) {
-        if (tryBotDash(f, f.facing)) startAttack(f);
-      }
-    } else {
-      // APPROACH — aggressive chase: boosted accel + dash-to-close from range (1 vs All hunts the Crown)
-      f.vx += f.facing * spd * 5.8 * dt;
-      const chasingCrown = selectedMode === 'boss' && (f.isBoss || (target && target.isBoss));
-      if (dist > 140 && f.dashCooldown <= 0 && (chasingCrown || f.isBoss || arch === 'boss')) {
-        tryBotDash(f, f.facing);
-      } else if (arch === 'skirmisher' && dist > 145 && dist < 440 && Math.random() < 0.065) throwBatarang(f);
-      else if (arch === 'boss' && dist > 175 && dist < 440 && Math.random() < 0.045) throwBatarang(f);
-      else if (arch === 'wildcard' && dist > 95 && dist < 175 && f.dashCooldown <= 0 && Math.random() < 0.03) {
-        tryBotDash(f, f.facing);
-      } else if (arch === 'wildcard' && f.grounded && Math.random() < 0.035) {
-        tryJump(f);
-      }
+  function choosePlan(f, target, arch, dist) {
+    const targetNearEdge = target.x < arenaLeft + 105 || target.x > arenaRight - 105;
+    if (arch === 'menace' && targetNearEdge && dist < 210) return 'EDGEGUARD';
+    if (arch === 'skirmisher' && dist < 115 && f.damage > 75 && Math.random() < 0.45) return 'EVADE';
+    return dist <= 92 * f.scale ? 'PRESSURE' : 'APPROACH';
+  }
+
+  function backOff(f, speed, dist, dt) {
+    f.vx -= f.facing * speed * 5.0 * dt;
+    if (dist > 130 && f.batarangCooldown <= 0 && Math.random() < 0.08) throwBatarang(f);
+    if (f.grounded && Math.random() < 0.05) tryJump(f);
+  }
+
+  // Raze hunts near the ledge and drops/strikes to force Ring-Outs
+  function guardEdge(f, target, speed, dist, dy, dt) {
+    if (dist > 64 * f.scale) f.vx += f.facing * speed * 5.5 * dt;
+    if (dist <= 78 * f.scale && Math.abs(dy) < 55 && Math.random() < 0.15) startAttack(f);
+    if (f.grounded && target.y < f.y - 30 && Math.random() < 0.08) tryJump(f);
+  }
+
+  function pressRival(f, target, arch, speed, dist, dy, level, dt) {
+    if (dist > 62 * f.scale) f.vx += f.facing * speed * 4.4 * dt;
+    const atkRate = (arch === 'boss' ? (target.attackCooldown > 0.12 ? 0.20 : 0.12)
+      : arch === 'menace' ? 0.135
+      : arch === 'wildcard' ? 0.115
+      : 0.095) * level.atkMult;
+    if (Math.abs(dy) < 58 && Math.random() < atkRate) startAttack(f);
+    // Wildcard Kip occasionally throws a surprise Dash-Strike!
+    if (arch === 'wildcard' && dist > 68 && dist < 140 && f.dashCooldown <= 0 && Math.random() < 0.04) {
+      if (tryBotDash(f, f.facing)) startAttack(f);
+    }
+  }
+
+  // APPROACH — aggressive chase: boosted accel + dash-to-close from range (1 vs All hunts the Crown)
+  function closeIn(f, target, arch, speed, dist, dt) {
+    f.vx += f.facing * speed * 5.8 * dt;
+    const chasingCrown = selectedMode === 'boss' && (f.isBoss || target.isBoss);
+    if (dist > 140 && f.dashCooldown <= 0 && (chasingCrown || f.isBoss || arch === 'boss')) {
+      tryBotDash(f, f.facing);
+    } else if (arch === 'skirmisher' && dist > 145 && dist < 440 && Math.random() < 0.065) throwBatarang(f);
+    else if (arch === 'boss' && dist > 175 && dist < 440 && Math.random() < 0.045) throwBatarang(f);
+    else if (arch === 'wildcard' && dist > 95 && dist < 175 && f.dashCooldown <= 0 && Math.random() < 0.03) {
+      tryBotDash(f, f.facing);
+    } else if (arch === 'wildcard' && f.grounded && Math.random() < 0.035) {
+      tryJump(f);
     }
   }
 
@@ -5247,362 +5155,345 @@
     for (const h of guestPosHistory) { h.x += dx; h.y += dy; h.vy += dvy; }
   }
 
+  // Bits of a fighter's pose in a snapshot row. The host writes them and the guests read them.
+  // Above bit 11 swingFlags() packs which strike it is and how long it still runs.
+  const POSE = {
+    alive: 1, grounded: 2, striking: 4, parrying: 8, dashing: 16, stunned: 32, safe: 64, flashing: 128,
+    windup: 256, titan: 512, surging: 1024, tripleRang: 2048
+  };
+  // What one step of a guest shares between the functions below. One object, reused on every step.
+  const guestStep = { now: 0, jump: false, shortHop: false, punch: false, dash: false, fresh: false, pendingJump: false, lead: 0, blend: 0 };
+
+  // A guest's step: send our keys, then show the host's match, with our own fighter a little ahead of it.
   function syncOnlineGuest(dt, frozen = false) {
     if (!(onlineMode && onlineRole === 'guest' && gameState === 'playing')) return;
-    const nowMs = performance.now();
-    const hadLocalJump = inputBuffer.jump > 0;
-    const shortHop = hadLocalJump && inputBuffer.cut;
-    let sentPunch = false;
-    let sentDash = false;
-    if (onlineWs && onlineWs.readyState === 1) {
-      const inputPayload = {
-        type: 'input',
-        l: !!keys.left,
-        r: !!keys.right,
-        d: !!keys.down,
-        j: hadLocalJump,
-        cut: !!inputBuffer.cut,
-        p: inputBuffer.punch > 0,
-        pa: inputBuffer.parry > 0,
-        da: inputBuffer.dash > 0,
-        b: inputBuffer.batarang > 0,
-        s: inputBuffer.surge > 0,
-        ka: 1
-      };
-      const hasEdge = !!(inputPayload.cut || inputPayload.j || inputPayload.p || inputPayload.pa || inputPayload.da || inputPayload.b || inputPayload.s);
-      // Track ONLY held directional keys so one-shot edge taps don't emit a redundant empty packet next frame
-      const heldSig = `${+inputPayload.l}${+inputPayload.r}${+inputPayload.d}`;
-      const moving = inputPayload.l || inputPayload.r || inputPayload.d;
-      if (hasEdge || heldSig !== lastSentInputSig || nowMs - lastNetInputAt >= (moving ? 30 : 1000)) {
-        // Commit history and consume edges only after the socket accepts the packet.
-        inputPayload.seq = guestInputSeq + 1;
-        try { onlineWs.send(JSON.stringify(inputPayload)); } catch (_) { return; }
-        guestInputSeq = inputPayload.seq;
-        lastSentInputSig = heldSig;
-        lastNetInputAt = nowMs;
-        sentPunch = inputPayload.p;
-        sentDash = inputPayload.da;
-        if (guestInputHistory.length >= 32) guestInputHistory.shift();
-        guestInputHistory.push({ at: nowMs, seq: inputPayload.seq, l: inputPayload.l, r: inputPayload.r, d: inputPayload.d, j: inputPayload.j, cut: inputPayload.cut, dt });
-        inputBuffer.jump = 0;
-        inputBuffer.cut = 0;
-        inputBuffer.punch = 0;
-        inputBuffer.parry = 0;
-        inputBuffer.dash = 0;
-        inputBuffer.batarang = 0;
-        inputBuffer.surge = 0;
-      }
-    }
+    const step = guestStep;
+    step.now = performance.now();
+    step.jump = inputBuffer.jump > 0;
+    step.shortHop = step.jump && !!inputBuffer.cut;
+    step.punch = step.dash = false;
+    if (!sendGuestInput(step, dt)) return;
     // Keep sending inputs during hitstop, but do not advance the frozen pose.
     if (frozen) return;
-    if (guestTargetState && Array.isArray(guestTargetState.fighters)) {
-      applyGuestAckFromSnapshot(guestTargetState);
-      if (typeof guestTargetState.arenaLeft === 'number') arenaLeft = guestTargetState.arenaLeft;
-      if (typeof guestTargetState.arenaRight === 'number') arenaRight = guestTargetState.arenaRight;
-      if (typeof guestTargetState.suddenDeath === 'number') {
-        const nextSD = !!guestTargetState.suddenDeath;
-        if (nextSD && !suddenDeath) {
-          sfxClash();
-          showBanner('⚡ SUDDEN DEATH — NEXT HIT WINS!', 2.4, 'red');
-        }
-        suddenDeath = nextSD;
-      }
-      const lead = lastGuestSnapAt > 0 ? Math.min(0.05, Math.max(0, (nowMs - lastGuestSnapAt) / 1000)) : 0;
-      // Sprint 20B: adaptive interpolation window — soften only on high-RTT WAN (>120ms), clamp to avoid rubber-banding.
-      const _rttForBlend = (typeof lastOnlineRttMs === 'number' && isFinite(lastOnlineRttMs)) ? lastOnlineRttMs : 0;
-      const _rttSoftT = Math.min(1, Math.max(0, (_rttForBlend - 120) / 180));
-      const blendRate = 22 - 10 * _rttSoftT;
-      const blend = 1 - Math.exp(-blendRate * dt);
-      const isNewSnap = guestSnapDirty;
-      stepGuestPlayback(nowMs, dt);
-      const pendingJump = isNewSnap && guestInputHistory.some(input => input.j);
-      for (const row of guestTargetState.fighters) {
-        const ff = fighters.find(x => x.id === row[0]);
-        if (!ff) continue;
-        const hostX = row[1];
-        const hostY = row[2];
-        const hostVx = row[3];
-        const hostVy = row[4];
-        const flags = row[10] || 0;
-        const prevFlags = ff._prevNetFlags || 0;
-        ff._prevNetFlags = flags;
+    const state = guestTargetState;
+    if (!state || !Array.isArray(state.fighters)) return;
 
-        // Smoothly decay local visual timers so 3-phase combat smear arcs & flashes animate properly
-        ff.attackTimer = Math.max(0, ff.attackTimer - dt);
-        ff.parryTimer = Math.max(0, ff.parryTimer - dt);
-        ff.dashTimer = Math.max(0, ff.dashTimer - dt);
-        ff.stunTimer = Math.max(0, ff.stunTimer - dt);
-        ff.invulnTimer = Math.max(0, ff.invulnTimer - dt);
-        ff.flashWhite = Math.max(0, ff.flashWhite - dt);
-        ff.attackWindup = Math.max(0, ff.attackWindup - dt);
-        ff.titanTimer = Math.max(0, ff.titanTimer - dt);
-        ff.surgeTimer = Math.max(0, ff.surgeTimer - dt);
+    applyGuestAckFromSnapshot(state);
+    takeHostArena(state);
+    step.lead = lastGuestSnapAt > 0 ? Math.min(0.05, Math.max(0, (step.now - lastGuestSnapAt) / 1000)) : 0;
+    // Sprint 20B: adaptive interpolation window — soften only on high-RTT WAN (>120ms), clamp to avoid rubber-banding.
+    const rtt = isFinite(lastOnlineRttMs) ? lastOnlineRttMs : 0;
+    step.blend = 1 - Math.exp(-(22 - 10 * Math.min(1, Math.max(0, (rtt - 120) / 180))) * dt);
+    step.fresh = guestSnapDirty;
+    stepGuestPlayback(step.now, dt);
+    step.pendingJump = step.fresh && guestInputHistory.some(input => input.j);
 
-        // Show our own punch and dash at once. The host still decides what lands.
-        const holdSwing = ff.isPlayer && stepGuestSwing(ff, flags, nowMs, sentPunch);
-        const freeToDash = ff.isPlayer && ff.alive && guestSnaps.length > 0 && !(flags & 32) && ff.stunTimer <= 0;
-        if (sentDash && freeToDash && ff.dashTimer <= 0 && !(ff.dashCooldown > 0) && !(nowMs < ff._dashReadyAt)) {
-          const dashDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || ff.facing || 1;
-          ff.facing = dashDir;
-          ff.knockVx = dashDir * 540;
-          ff.dashTimer = 0.145;
-          ff._dashReadyAt = nowMs + 680;
-          ff._dashShownUntil = nowMs + 400 + lastOnlineRttMs;
-          ff.sx = 1.24;
-          ff.sy = 0.84;
-          sfxDash();
-          spawnBurst(ff.x, ff.y, ff.accent, 7, 140, ff.grounded ? 'dash' : 'airDash', dashDir);
-        }
-        const ownDash = ff.isPlayer && nowMs < ff._dashShownUntil;
-
-        if (holdSwing) { /* the swing already on screen plays out */ }
-        else if ((flags & 4) && !(prevFlags & 4)) ff.attackTimer = 0.16;
-        else if (!(flags & 4)) ff.attackTimer = 0;
-        if ((flags & 8) && !(prevFlags & 8)) ff.parryTimer = 0.18;
-        else if (!(flags & 8)) ff.parryTimer = 0;
-        if (ownDash) { /* already shown */ }
-        else if ((flags & 16) && !(prevFlags & 16)) ff.dashTimer = 0.14;
-        else if (!(flags & 16)) ff.dashTimer = 0;
-        if ((flags & 32) && !(prevFlags & 32)) ff.stunTimer = 0.16;
-        else if (!(flags & 32)) ff.stunTimer = 0;
-        if ((flags & 64) && !(prevFlags & 64)) ff.invulnTimer = 0.6;
-        else if (!(flags & 64)) ff.invulnTimer = 0;
-        if ((flags & 128) && !(prevFlags & 128)) ff.flashWhite = 0.08;
-        else if (!(flags & 128)) ff.flashWhite = 0;
-        if (!holdSwing) {
-          if ((flags & 256) && !(prevFlags & 256)) ff.attackWindup = 0.05;
-          else if (!(flags & 256)) ff.attackWindup = 0;
-          if (isNewSnap) syncSwingCue(ff, flags);
-        }
-        if (flags & 512) ff.titanTimer = Math.max(ff.titanTimer, 0.12);
-        else ff.titanTimer = 0;
-        if (flags & 1024) ff.surgeTimer = Math.max(ff.surgeTimer, 0.12);
-        else ff.surgeTimer = 0;
-
-        const wasAlive = !!ff.alive;
-        ff.alive = !!(flags & 1);
-        if (ff.alive && !wasAlive) {
-          ff.x = ff.prevX = Number(row[1]) || 0;
-          ff.y = ff.prevY = Number(row[2]) || 0;
-          ff.vx = Number(row[3]) || 0;
-          ff.vy = Number(row[4]) || 0;
-          ff.knockVx = 0;
-          ff._netSince = guestTargetState.t || 0;
-          if (ff.isPlayer) guestPosHistory.length = 0;
-          if (typeof resetTrailChain === 'function') resetTrailChain(ff, row[5] || ff.facing);
-        }
-        ff.tripleRang = !!(flags & 2048);
-
-        const isPredictingLocal = ff.isPlayer && ff.alive && !(flags & 32) && ff.stunTimer <= 0 &&
-          (ownDash || (!(flags & 16) && ff.dashTimer <= 0));
-        if (isPredictingLocal) {
-          // Hybrid Local Movement Prediction for instant 0-frame Guest feel (do NOT overwrite ff.grounded every tick!)
-          const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-          if (dir !== 0) {
-            ff.facing = dir;
-            const turnBoost = (dir * ff.vx < 0) ? 30 : (ff.grounded ? 22 : 21);
-            const accelerationTarget = (ff.isBoss ? 320 : 368) * ff.costume.speedMult * (ff.surgeTimer > 0 ? 1.14 : 1);
-            ff.vx += (dir * accelerationTarget - ff.vx) * Math.min(1, dt * turnBoost);
-          } else {
-            ff.vx *= Math.pow(ff.grounded ? 0.00005 : 0.04, dt);
-            if (Math.abs(ff.vx) < 8) ff.vx = 0;
-          }
-          applyMovementDrag(ff, dt);
-          if (hadLocalJump && ff.jumpsLeft > 0) {
-            ff.vy = ff.isBoss ? -600 : -650;
-            ff.jumpsLeft--;
-            ff.grounded = false;
-            ff.pendingJumpCut = !!shortHop;
-          } else if (ff.pendingJumpCut) {
-            // Match the authority's one full tick of lift on a quick tap.
-            if (ff.vy < -210) ff.vy *= 0.85;
-            ff.pendingJumpCut = false;
-          }
-          const gravityScale = Math.abs(ff.vy) < 95 && !ff.grounded ? 0.78 :
-            ff.vy > 0 ? (keys.down ? 1.85 : 1.36) : 1;
-          ff.vy += GRAVITY * gravityScale * dt;
-          const prevY = ff.y;
-          ff.x += (ff.vx + (ff.knockVx || 0)) * dt;
-          ff.knockVx = (ff.knockVx || 0) * Math.pow(0.015, dt);
-          if (Math.abs(ff.knockVx) < 6) ff.knockVx = 0;
-          ff.y += ff.vy * dt;
-          const onLedge = ff.x >= arenaLeft - 14 && ff.x <= arenaRight + 14;
-          if (onLedge && ff.y >= ARENA_Y && prevY <= ARENA_Y + 26 && ff.vy >= 0) {
-            ff.y = ARENA_Y;
-            ff.jumpsLeft = 2;
-            ff.vy = 0;
-            ff.grounded = true;
-          } else if (ff.grounded && (!onLedge || ff.y < ARENA_Y - 1)) {
-            ff.grounded = false;
-          }
-          ff.animPhase = (ff.animPhase || 0) + (ff.grounded ? Math.abs(ff.vx) * dt * 0.042 : dt * 4.5);
-          // Ease known errors out over several steps, faster when we are far off.
-          if (ff._fixX || ff._fixY) {
-            const ease = Math.hypot(ff._fixX || 0, ff._fixY || 0) > 40 ? 0.2 : 0.09;
-            const dx = (ff._fixX || 0) * ease;
-            const dy = ff.grounded ? 0 : (ff._fixY || 0) * ease;
-            ff.x += dx;
-            ff.y += dy;
-            ff._fixX -= dx;
-            ff._fixY -= dy;
-            shiftGuestHistory(dx, dy, 0);
-          }
-          const past = isNewSnap ? guestPastSelf(guestTargetState) : null;
-          if (past) {
-            const errX = hostX - past.x;
-            const errY = hostY - past.y;
-            const distErr = Math.hypot(errX, errY);
-            const dvy = hostVy - past.vy;
-            if (distErr > 140) {
-              ff.x = ff.prevX = hostX;
-              ff.y = ff.prevY = hostY;
-              ff.vx = hostVx;
-              ff.vy = hostVy;
-              ff.knockVx = 0;
-              ff.grounded = !!(flags & 2);
-              guestPosHistory.length = 0;
-              resetTrailChain(ff, row[5] || ff.facing);
-            } else {
-              ff._fixX = Math.abs(errX) < 2.5 ? 0 : errX;
-              ff._fixY = Math.abs(errY) < 2.5 ? 0 : errY;
-              // The host launched us (surge blast, hit we did not see). Join that arc.
-              const kick = Math.abs(dvy) > 280 && !(flags & 2) ? dvy : 0;
-              if (kick) {
-                ff.vy += kick;
-                ff.grounded = false;
-                shiftGuestHistory(0, 0, kick);
-              }
-            }
-          } else if (isNewSnap && !guestTargetState.ageByPid) {
-            const errX = hostX - ff.x;
-            // A grounded snapshot sent before our jump cannot reject that jump.
-            const errY = pendingJump ? 0 : hostY - ff.y;
-            const distErr = Math.hypot(errX, errY);
-            if (distErr > 140) {
-              ff.x = ff.prevX = hostX;
-              ff.y = ff.prevY = hostY;
-              ff.vx = hostVx;
-              ff.vy = hostVy;
-              ff.grounded = !!(flags & 2);
-              resetTrailChain(ff, row[5] || ff.facing);
-            } else {
-              if (!pendingJump && ff.vy >= 0) ff.grounded = !!(flags & 2);
-              if (distErr > 6) {
-                ff.x += errX * 0.28;
-                ff.y += errY * 0.28;
-              }
-            }
-          }
-        } else {
-          ff.pendingJumpCut = false;
-          ff.knockVx = ff._fixX = ff._fixY = 0;
-          ff._dashShownUntil = 0;
-          const pose = ff.isPlayer ? null : guestRemotePose(row[0], ff._netSince);
-          // Authoritative snap on stun/KO/respawn, or smooth velocity-extrapolated interpolation for remote P1
-          ff.grounded = !!(flags & 2);
-          const targetX = hostX + hostVx * lead;
-          const targetY = hostY + hostVy * lead;
-          if (!ff.alive || Math.hypot(targetX - ff.x, targetY - ff.y) > 140) {
-            ff.x = ff.prevX = hostX;
-            ff.y = ff.prevY = hostY;
-            resetTrailChain(ff, row[5] || ff.facing);
-          } else if (pose) {
-            ff.x = pose.x;
-            ff.y = pose.y;
-          } else {
-            ff.x += (targetX - ff.x) * blend;
-            ff.y += (targetY - ff.y) * blend;
-          }
-          ff.vx = hostVx;
-          ff.vy = hostVy;
-          ff.facing = row[5];
-          ff.animPhase = row[9];
-        }
-        ff.sx += (1 - ff.sx) * Math.min(1, dt * 16);
-        ff.sy += (1 - ff.sy) * Math.min(1, dt * 16);
-        if (isNewSnap && Number.isInteger(row[14]) && !pendingJump) {
-          ff.jumpsLeft = row[14];
-        }
-        ff.damage = row[6];
-        ff.stocks = row[7];
-        ff.surge = row[8];
-        if (typeof row[11] === 'number') ff.batarangCooldown = row[11];
-        if (typeof row[12] === 'number') ff.dashCooldown = row[12];
-        if (typeof row[13] === 'number') ff.parryCooldown = row[13];
-        if (ff.isPlayer) {
-          guestPosHistory.push({ t: nowMs, x: ff.x, y: ff.y, vy: ff.vy });
-          if (guestPosHistory.length > 60) guestPosHistory.shift();
-        }
-        updateTrailChain(ff, dt);
-      }
-      if (guestSnapDirty) {
-        guestSnapDirty = false;
-        if (Array.isArray(guestTargetState.projectiles)) {
-          const prevProjs = projectiles;
-          projectiles = guestTargetState.projectiles.map(pr => {
-            const pid = pr[0];
-            const px = pr[1];
-            const py = pr[2];
-            let match = null;
-            for (let pi = 0; pi < prevProjs.length; pi++) {
-              if (prevProjs[pi].id === pid) { match = prevProjs[pi]; break; }
-            }
-            return {
-              id: pid,
-              x: px,
-              y: py,
-              prevX: match ? match.x : px,
-              prevY: match ? match.y : py,
-              vx: pr[3] || 0,
-              vy: pr[4] || 0,
-              angle: pr[5] || 0,
-              color: pr[6] || '#38bdf8',
-              life: 0.25,
-              age: 0,
-              ownerId: null
-            };
-          });
-        }
-        if (Array.isArray(guestTargetState.crates)) {
-          const prevCrates = crates;
-          crates = guestTargetState.crates.map(cr => {
-            const cid = cr[0];
-            const cx = cr[1];
-            const cy = cr[2];
-            let match = null;
-            for (let ci = 0; ci < prevCrates.length; ci++) {
-              if (prevCrates[ci].id === cid) { match = prevCrates[ci]; break; }
-            }
-            return {
-              id: cid,
-              x: cx,
-              y: cy,
-              prevX: match ? match.x : cx,
-              prevY: match ? match.y : cy,
-              vy: 0,
-              kind: cr[3] || 'surge',
-              grounded: !!cr[4],
-              life: 10
-            };
-          });
-        }
-      } else {
-        for (let i = 0; i < projectiles.length; i++) {
-          const pr = projectiles[i];
-          pr.x += (pr.vx || 0) * dt;
-          pr.y += (pr.vy || 0) * dt;
-          pr.angle += dt * 24;
-        }
-      }
-      if (typeof guestTargetState.matchTime === 'number') matchTime = guestTargetState.matchTime;
+    for (const row of state.fighters) {
+      const ff = findFighter(row[0]);
+      if (ff) stepGuestFighter(ff, row, state, step, dt);
     }
+    if (guestSnapDirty) {
+      guestSnapDirty = false;
+      if (Array.isArray(state.projectiles)) projectiles = takeHostRows(state.projectiles, projectiles, shotFromHost);
+      if (Array.isArray(state.crates)) crates = takeHostRows(state.crates, crates, crateFromHost);
+    } else {
+      for (const pr of projectiles) {
+        pr.x += (pr.vx || 0) * dt;
+        pr.y += (pr.vy || 0) * dt;
+        pr.angle += dt * 24;
+      }
+    }
+    if (typeof state.matchTime === 'number') matchTime = state.matchTime;
+  }
+
+  // False when the socket refused the packet. The presses then stay in the buffer for the next step.
+  function sendGuestInput(step, dt) {
+    if (!onlineWs || onlineWs.readyState !== 1) return true;
+    const inputPayload = {
+      type: 'input',
+      l: !!keys.left,
+      r: !!keys.right,
+      d: !!keys.down,
+      j: step.jump,
+      cut: !!inputBuffer.cut,
+      p: inputBuffer.punch > 0,
+      pa: inputBuffer.parry > 0,
+      da: inputBuffer.dash > 0,
+      b: inputBuffer.batarang > 0,
+      s: inputBuffer.surge > 0,
+      ka: 1
+    };
+    const hasEdge = inputPayload.cut || inputPayload.j || inputPayload.p || inputPayload.pa || inputPayload.da || inputPayload.b || inputPayload.s;
+    // Track ONLY held directional keys so one-shot edge taps don't emit a redundant empty packet next frame
+    const heldSig = `${+inputPayload.l}${+inputPayload.r}${+inputPayload.d}`;
+    const moving = inputPayload.l || inputPayload.r || inputPayload.d;
+    if (!hasEdge && heldSig === lastSentInputSig && step.now - lastNetInputAt < (moving ? 30 : 1000)) return true;
+    // Commit history and consume edges only after the socket accepts the packet.
+    inputPayload.seq = guestInputSeq + 1;
+    try { onlineWs.send(JSON.stringify(inputPayload)); } catch (_) { return false; }
+    guestInputSeq = inputPayload.seq;
+    lastSentInputSig = heldSig;
+    lastNetInputAt = step.now;
+    step.punch = inputPayload.p;
+    step.dash = inputPayload.da;
+    if (guestInputHistory.length >= 32) guestInputHistory.shift();
+    guestInputHistory.push({ at: step.now, seq: inputPayload.seq, l: inputPayload.l, r: inputPayload.r, d: inputPayload.d, j: inputPayload.j, cut: inputPayload.cut, dt });
+    inputBuffer.jump = 0;
+    inputBuffer.cut = 0;
+    inputBuffer.punch = 0;
+    inputBuffer.parry = 0;
+    inputBuffer.dash = 0;
+    inputBuffer.batarang = 0;
+    inputBuffer.surge = 0;
+    return true;
+  }
+
+  function takeHostArena(state) {
+    if (typeof state.arenaLeft === 'number') arenaLeft = state.arenaLeft;
+    if (typeof state.arenaRight === 'number') arenaRight = state.arenaRight;
+    if (typeof state.suddenDeath !== 'number') return;
+    if (state.suddenDeath && !suddenDeath) {
+      sfxClash();
+      showBanner('⚡ SUDDEN DEATH — NEXT HIT WINS!', 2.4, 'red');
+    }
+    suddenDeath = !!state.suddenDeath;
+  }
+
+  function stepGuestFighter(ff, row, state, step, dt) {
+    const flags = row[10] || 0;
+    const before = ff._prevNetFlags || 0;
+    ff._prevNetFlags = flags;
+
+    // Smoothly decay local visual timers so 3-phase combat smear arcs & flashes animate properly
+    ff.attackTimer = Math.max(0, ff.attackTimer - dt);
+    ff.parryTimer = Math.max(0, ff.parryTimer - dt);
+    ff.dashTimer = Math.max(0, ff.dashTimer - dt);
+    ff.stunTimer = Math.max(0, ff.stunTimer - dt);
+    ff.invulnTimer = Math.max(0, ff.invulnTimer - dt);
+    ff.flashWhite = Math.max(0, ff.flashWhite - dt);
+    ff.attackWindup = Math.max(0, ff.attackWindup - dt);
+    ff.titanTimer = Math.max(0, ff.titanTimer - dt);
+    ff.surgeTimer = Math.max(0, ff.surgeTimer - dt);
+
+    // Show our own punch and dash at once. The host still decides what lands.
+    const ownSwing = ff.isPlayer && stepGuestSwing(ff, flags, step.now, step.punch);
+    if (ff.isPlayer && step.dash) showOwnDash(ff, flags, step.now);
+    const ownDash = ff.isPlayer && step.now < ff._dashShownUntil;
+    followHostPose(ff, flags, before, ownSwing, ownDash);
+    const isNewSnap = step.fresh;
+    if (ownSwing) { /* the swing already on screen plays out */ }
+    else if (isNewSnap) syncSwingCue(ff, flags);
+
+    const wasAlive = ff.alive;
+    ff.alive = !!(flags & POSE.alive);
+    if (ff.alive && !wasAlive) {
+      snapToHost(ff, row);
+      ff.knockVx = 0;
+      ff._netSince = state.t || 0;
+      if (ff.isPlayer) guestPosHistory.length = 0;
+    }
+
+    const ourMove = ff.isPlayer && ff.alive && !(flags & POSE.stunned) && ff.stunTimer <= 0 &&
+      (ownDash || (!(flags & POSE.dashing) && ff.dashTimer <= 0));
+    if (ourMove) {
+      predictOwnFighter(ff, step, dt);
+      easeOwnError(ff);
+      if (isNewSnap) correctOwnFighter(ff, row, flags, state, step.pendingJump);
+    } else {
+      followHost(ff, row, flags, step);
+    }
+    ff.sx += (1 - ff.sx) * Math.min(1, dt * 16);
+    ff.sy += (1 - ff.sy) * Math.min(1, dt * 16);
+    if (isNewSnap && Number.isInteger(row[14]) && !step.pendingJump) ff.jumpsLeft = row[14];
+    ff.damage = row[6];
+    ff.stocks = row[7];
+    ff.surge = row[8];
+    if (typeof row[11] === 'number') ff.batarangCooldown = row[11];
+    if (typeof row[12] === 'number') ff.dashCooldown = row[12];
+    if (typeof row[13] === 'number') ff.parryCooldown = row[13];
+    if (ff.isPlayer) {
+      guestPosHistory.push({ t: step.now, x: ff.x, y: ff.y, vy: ff.vy });
+      if (guestPosHistory.length > 60) guestPosHistory.shift();
+    }
+    updateTrailChain(ff, dt);
+  }
+
+  function showOwnDash(ff, flags, nowMs) {
+    if (!ff.alive || !guestSnaps.length || (flags & POSE.stunned) || ff.stunTimer > 0) return;
+    if (ff.dashTimer > 0 || ff.dashCooldown > 0 || nowMs < ff._dashReadyAt) return;
+    const dashDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || ff.facing || 1;
+    ff.facing = dashDir;
+    ff.knockVx = dashDir * 540;
+    ff.dashTimer = 0.145;
+    ff._dashReadyAt = nowMs + 680;
+    ff._dashShownUntil = nowMs + 400 + lastOnlineRttMs;
+    ff.sx = 1.24;
+    ff.sy = 0.84;
+    sfxDash();
+    spawnBurst(ff.x, ff.y, ff.accent, 7, 140, ff.grounded ? 'dash' : 'airDash', dashDir);
+  }
+
+  // A pose starts when its bit appears and ends when the bit goes. In between, its timer runs down here.
+  function followBit(ff, timer, bit, flags, before, seconds) {
+    if (!(flags & bit)) ff[timer] = 0;
+    else if (!(before & bit)) ff[timer] = seconds;
+  }
+
+  // A swing or dash of our own that is already on screen plays out instead.
+  function followHostPose(ff, flags, before, ownSwing, ownDash) {
+    if (!ownSwing) followBit(ff, 'attackTimer', POSE.striking, flags, before, 0.16);
+    followBit(ff, 'parryTimer', POSE.parrying, flags, before, 0.18);
+    if (!ownDash) followBit(ff, 'dashTimer', POSE.dashing, flags, before, 0.14);
+    followBit(ff, 'stunTimer', POSE.stunned, flags, before, 0.16);
+    followBit(ff, 'invulnTimer', POSE.safe, flags, before, 0.6);
+    followBit(ff, 'flashWhite', POSE.flashing, flags, before, 0.08);
+    if (!ownSwing) followBit(ff, 'attackWindup', POSE.windup, flags, before, 0.05);
+    ff.titanTimer = flags & POSE.titan ? Math.max(ff.titanTimer, 0.12) : 0;
+    ff.surgeTimer = flags & POSE.surging ? Math.max(ff.surgeTimer, 0.12) : 0;
+    ff.tripleRang = !!(flags & POSE.tripleRang);
+  }
+
+  function snapToHost(ff, row) {
+    ff.x = ff.prevX = row[1];
+    ff.y = ff.prevY = row[2];
+    ff.vx = row[3];
+    ff.vy = row[4];
+    resetTrailChain(ff, row[5] || ff.facing);
+  }
+
+  // Hybrid Local Movement Prediction for instant 0-frame Guest feel (do NOT overwrite ff.grounded every tick!)
+  function predictOwnFighter(ff, step, dt) {
+    const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    runToward(ff, dir, 1, dt);
+    applyMovementDrag(ff, dt);
+    if (step.jump && ff.jumpsLeft > 0) {
+      ff.vy = ff.isBoss ? -600 : -650;
+      ff.jumpsLeft--;
+      ff.grounded = false;
+      ff.pendingJumpCut = step.shortHop;
+    } else if (ff.pendingJumpCut) {
+      // Match the authority's one full tick of lift on a quick tap.
+      if (ff.vy < -210) ff.vy *= 0.85;
+      ff.pendingJumpCut = false;
+    }
+    ff.vy += GRAVITY * gravityFor(ff, keys.down) * dt;
+    const prevY = ff.y;
+    ff.x += (ff.vx + (ff.knockVx || 0)) * dt;
+    ff.knockVx = (ff.knockVx || 0) * Math.pow(0.015, dt);
+    if (Math.abs(ff.knockVx) < 6) ff.knockVx = 0;
+    ff.y += ff.vy * dt;
+    if (overDeck(ff) && ff.y >= ARENA_Y && prevY <= ARENA_Y + 26 && ff.vy >= 0) {
+      ff.y = ARENA_Y;
+      ff.jumpsLeft = 2;
+      ff.vy = 0;
+      ff.grounded = true;
+    } else if (ff.grounded && (!overDeck(ff) || ff.y < ARENA_Y - 1)) {
+      ff.grounded = false;
+    }
+    ff.animPhase = (ff.animPhase || 0) + (ff.grounded ? Math.abs(ff.vx) * dt * 0.042 : dt * 4.5);
+  }
+
+  // Ease known errors out over several steps, faster when we are far off.
+  function easeOwnError(ff) {
+    if (!ff._fixX && !ff._fixY) return;
+    const ease = Math.hypot(ff._fixX || 0, ff._fixY || 0) > 40 ? 0.2 : 0.09;
+    const dx = (ff._fixX || 0) * ease;
+    const dy = ff.grounded ? 0 : (ff._fixY || 0) * ease;
+    ff.x += dx;
+    ff.y += dy;
+    ff._fixX -= dx;
+    ff._fixY -= dy;
+    shiftGuestHistory(dx, dy, 0);
+  }
+
+  // Compare the host's answer with where we were when it was true, not with where we are now.
+  function correctOwnFighter(ff, row, flags, state, pendingJump) {
+    const past = guestPastSelf(state);
+    if (!past) {
+      if (!state.ageByPid) correctWithoutHistory(ff, row, flags, pendingJump);
+      return;
+    }
+    const errX = row[1] - past.x;
+    const errY = row[2] - past.y;
+    if (Math.hypot(errX, errY) > 140) {
+      snapToHost(ff, row);
+      ff.knockVx = 0;
+      ff.grounded = !!(flags & POSE.grounded);
+      guestPosHistory.length = 0;
+      return;
+    }
+    ff._fixX = Math.abs(errX) < 2.5 ? 0 : errX;
+    ff._fixY = Math.abs(errY) < 2.5 ? 0 : errY;
+    // The host launched us (surge blast, hit we did not see). Join that arc.
+    const kick = row[4] - past.vy;
+    if (Math.abs(kick) > 280 && !(flags & POSE.grounded)) {
+      ff.vy += kick;
+      ff.grounded = false;
+      shiftGuestHistory(0, 0, kick);
+    }
+  }
+
+  // For a host whose snapshots do not say how old our input was.
+  function correctWithoutHistory(ff, row, flags, pendingJump) {
+    const errX = row[1] - ff.x;
+    // A grounded snapshot sent before our jump cannot reject that jump.
+    const errY = pendingJump ? 0 : row[2] - ff.y;
+    const distErr = Math.hypot(errX, errY);
+    if (distErr > 140) {
+      snapToHost(ff, row);
+      ff.grounded = !!(flags & POSE.grounded);
+      return;
+    }
+    if (!pendingJump && ff.vy >= 0) ff.grounded = !!(flags & POSE.grounded);
+    if (distErr > 6) {
+      ff.x += errX * 0.28;
+      ff.y += errY * 0.28;
+    }
+  }
+
+  // Rivals play from the jitter buffer. Without one, and for a stunned or fallen self, glide to the host's place.
+  function followHost(ff, row, flags, step) {
+    ff.pendingJumpCut = false;
+    ff.knockVx = ff._fixX = ff._fixY = 0;
+    ff._dashShownUntil = 0;
+    const pose = ff.isPlayer ? null : guestRemotePose(row[0], ff._netSince);
+    ff.grounded = !!(flags & POSE.grounded);
+    const targetX = row[1] + row[3] * step.lead;
+    const targetY = row[2] + row[4] * step.lead;
+    if (!ff.alive || Math.hypot(targetX - ff.x, targetY - ff.y) > 140) {
+      snapToHost(ff, row);
+    } else if (pose) {
+      ff.x = pose.x;
+      ff.y = pose.y;
+    } else {
+      ff.x += (targetX - ff.x) * step.blend;
+      ff.y += (targetY - ff.y) * step.blend;
+    }
+    ff.vx = row[3];
+    ff.vy = row[4];
+    ff.facing = row[5];
+    ff.animPhase = row[9];
+  }
+
+  // The host's list. Each thing keeps its last place, so drawing can blend to the new one.
+  function takeHostRows(rows, old, make) {
+    return rows.map(row => make(row, old.find(o => o.id === row[0])));
+  }
+  function shotFromHost([id, x, y, vx, vy, angle, color], was) {
+    return {
+      id, x, y, prevX: was ? was.x : x, prevY: was ? was.y : y,
+      vx: vx || 0, vy: vy || 0, angle: angle || 0, color: color || '#38bdf8', life: 0.25, age: 0, ownerId: null
+    };
+  }
+  function crateFromHost([id, x, y, kind, grounded], was) {
+    return { id, x, y, prevX: was ? was.x : x, prevY: was ? was.y : y, vy: 0, kind: kind || 'surge', grounded: !!grounded, life: 10 };
   }
 
   // Plays the guest's own punch without waiting for the host. Returns true while the
   // local swing owns the pose, so the host's copy of it is not shown a second time.
   function stepGuestSwing(ff, flags, nowMs, pressed) {
-    const hostSwing = !!(flags & (4 | 256));
-    if (flags & 32 || !ff.alive) { ff._swing = null; return false; }
+    const hostSwing = !!(flags & (POSE.striking | POSE.windup));
+    if (flags & POSE.stunned || !ff.alive) { ff._swing = null; return false; }
     if (pressed && !ff._swing && !hostSwing && guestSnaps.length > 0 && ff.stunTimer <= 0 && !(nowMs < ff._swingReadyAt)) {
       const dashing = ff.dashTimer > 0 && ff.grounded;
       ff._swing = { until: nowMs + 420 + Math.min(400, lastOnlineRttMs), seen: false };
@@ -5637,6 +5528,21 @@
     return f.isAirAttack || f.isDashAttack ? 2 : (f.activeSwingStep || 0);
   }
 
+  function poseFlags(f) {
+    return (f.alive ? POSE.alive : 0) |
+      (f.grounded ? POSE.grounded : 0) |
+      (f.attackTimer > 0 ? POSE.striking : 0) |
+      (f.parryTimer > 0 ? POSE.parrying : 0) |
+      (f.dashTimer > 0 ? POSE.dashing : 0) |
+      (f.stunTimer > 0 ? POSE.stunned : 0) |
+      (f.invulnTimer > 0 ? POSE.safe : 0) |
+      (f.flashWhite > 0 ? POSE.flashing : 0) |
+      (f.attackWindup > 0 ? POSE.windup : 0) |
+      (f.titanTimer > 0 ? POSE.titan : 0) |
+      (f.surgeTimer > 0 ? POSE.surging : 0) |
+      (f.tripleRang ? POSE.tripleRang : 0);
+  }
+
   // Preserve the legacy low 12 flags. Pack class and remaining ms above them.
   function swingFlags(f) {
     const time = Math.max(f.attackTimer, f.attackWindup);
@@ -5649,8 +5555,8 @@
     const ms = (flags >>> 14) & 255;
     f.activeSwingStep = Math.min(2, (flags >>> 12) & 3);
     if (!ms) return; // Legacy snapshots use the existing rising-edge timers.
-    if (flags & 4) f.attackTimer = Math.min(160, ms) / 1000;
-    if (flags & 256) f.attackWindup = Math.min(240, ms) / 1000;
+    if (flags & POSE.striking) f.attackTimer = Math.min(160, ms) / 1000;
+    if (flags & POSE.windup) f.attackWindup = Math.min(240, ms) / 1000;
   }
 
   // The host counts for everyone. Our own row carries our hits, counters and knock-outs.
@@ -5675,17 +5581,15 @@
     lastNetSnapshotAt = nowMs;
     const ackByPid = {};
     const ageByPid = {};
-    if (typeof remoteInputs === 'object' && remoteInputs) {
-      for (const pid of Object.keys(remoteInputs)) {
-        const rec = remoteInputs[pid];
-        ackByPid[pid] = rec.ackSeq || 0;
-        if (rec.lastAt) ageByPid[pid] = Math.round(nowMs - rec.lastAt);
-      }
+    for (const pid in remoteInputs) {
+      const rec = remoteInputs[pid];
+      ackByPid[pid] = rec.ackSeq || 0;
+      if (rec.lastAt) ageByPid[pid] = Math.round(nowMs - rec.lastAt);
     }
     onlineWs.send(JSON.stringify({
       type: 'state',
       // Simulation time, not wall time: rivals then move exactly one step per step.
-      t: typeof totalFixedTicks === 'number' ? Math.round(totalFixedTicks * 1000 / 60) : Math.round(nowMs),
+      t: Math.round(totalFixedTicks * 1000 / 60),
       ack: lastGuestAckSeq,
       ackByPid,
       ageByPid,
@@ -5704,18 +5608,7 @@
         ff.stocks,
         Math.round(ff.surge || 0),
         Number((ff.animPhase || 0).toFixed(2)),
-        (ff.alive ? 1 : 0) |
-        (ff.grounded ? 2 : 0) |
-        (ff.attackTimer > 0 ? 4 : 0) |
-        (ff.parryTimer > 0 ? 8 : 0) |
-        (ff.dashTimer > 0 ? 16 : 0) |
-        (ff.stunTimer > 0 ? 32 : 0) |
-        (ff.invulnTimer > 0 ? 64 : 0) |
-        (ff.flashWhite > 0 ? 128 : 0) |
-        (ff.attackWindup > 0 ? 256 : 0) |
-        (ff.titanTimer > 0 ? 512 : 0) |
-        (ff.surgeTimer > 0 ? 1024 : 0) |
-        (ff.tripleRang ? 2048 : 0) | swingFlags(ff),
+        poseFlags(ff) | swingFlags(ff),
         Number((ff.batarangCooldown || 0).toFixed(1)),
         Number((ff.dashCooldown || 0).toFixed(1)),
         Number((ff.parryCooldown || 0).toFixed(1)),
@@ -5761,67 +5654,15 @@
       pp.life -= dt;
       pp.y += pp.vy * dt;
       pp.vy *= 0.94;
-      if (pp.life <= 0) { if (typeof popupPool !== 'undefined' && popupPool.length < 32) popupPool.push(pp); popups[i] = popups[popups.length - 1]; popups.pop(); }
+      if (pp.life <= 0) { if (popupPool.length < 32) popupPool.push(pp); popups[i] = popups[popups.length - 1]; popups.pop(); }
     }
   }
 
   function update(dt) {
-    signalAngle += dt * 0.45;
-    // Tick rain streaks + Stormfront Spire atmospheric lightning
-    const curArena = getActiveArena();
-    const rainMul = curArena.hasLightning ? 1.35 : 1.0;
-    const activeRain = perfLowMode ? 16 : RAIN_COUNT;
-    for (let i = 0; i < activeRain; i++) {
-      const r = rainDrops[i];
-      r.y += r.spd * rainMul * dt;
-      r.x -= r.spd * rainMul * curArena.rainSlant * dt;
-      if (r.y > WORLD_H) { r.y = -20; r.x = Math.random() * (WORLD_W + 160); }
-    }
-    if (curArena.hasLightning) {
-      lightningTimer -= dt;
-      if (lightningTimer <= 0) {
-        lightningTimer = 8.5 + Math.random() * 5.5;
-        lightningFlash = 0.32;
-        const minLX = arenaLeft + 80;
-        const maxLX = Math.max(minLX + 40, arenaRight - 80);
-        const isPort = height > width * 1.05;
-        const rawLX = isPort
-          ? Math.max(minLX, Math.min(maxLX, smoothCamX + (Math.random() - 0.5) * 240))
-          : (minLX + Math.random() * (maxLX - minLX));
-        // Snap the strike to the nearest visible arena landmark so the flash never lands on empty sky
-        let snappedLX = rawLX;
-        if (typeof getArenaLandmarks === 'function') {
-          const lms = getArenaLandmarks();
-          if (lms && lms.length) {
-            let bestD = Infinity;
-            for (let li = 0; li < lms.length; li++) {
-              const lx = lms[li] && lms[li].x;
-              if (!isFinite(lx)) continue;
-              if (lx < minLX || lx > maxLX) continue;
-              const d = Math.abs(lx - rawLX);
-              if (d < bestD) { bestD = d; snappedLX = lx; }
-            }
-          }
-        }
-        lightningX = isFinite(snappedLX) ? snappedLX : rawLX;
-        if (gameState === 'playing') sfxThunder();
-      }
-    }
-    if (lightningFlash > 0) lightningFlash = Math.max(0, lightningFlash - dt);
+    const arena = getActiveArena();
+    stepWeather(arena, dt);
     if (gameState !== 'playing') {
-      // Smoothly finish active KO VFX & decay screen shake on gameover/transition; hard-zero in lobby/paused
-      if (gameState === 'gameover' || gameState === 'transition') {
-        shakeMag = Math.max(0, shakeMag - dt * 36);
-        camKickX *= Math.pow(0.0005, dt);
-        camKickY *= Math.pow(0.0005, dt);
-        impactFlash = Math.max(0, impactFlash - dt);
-        stepMatchEffects(dt);
-      } else {
-        shakeMag = 0;
-        camKickX = 0;
-        camKickY = 0;
-        impactFlash = 0;
-      }
+      settleEffects(dt);
       return;
     }
 
@@ -5848,19 +5689,9 @@
       }
     }
 
-    // Snapshot previous positions for smooth render interpolation
-    for (let i = 0; i < fighters.length; i++) {
-      fighters[i].prevX = fighters[i].x;
-      fighters[i].prevY = fighters[i].y;
-    }
-    for (let i = 0; i < projectiles.length; i++) {
-      projectiles[i].prevX = projectiles[i].x;
-      projectiles[i].prevY = projectiles[i].y;
-    }
-    for (let i = 0; i < crates.length; i++) {
-      crates[i].prevX = crates[i].x;
-      crates[i].prevY = crates[i].y;
-    }
+    rememberPlaces(fighters);
+    rememberPlaces(projectiles);
+    rememberPlaces(crates);
 
     if (hitstop > 0) {
       hitstop -= dt;
@@ -5876,9 +5707,89 @@
     tickInputBuffer(inputBuffer, dt);
     if (onlineMode && onlineRole === 'host') {
       tickInputBuffer(remoteBuffer, dt);
-      for (const pid of Object.keys(remoteInputs)) tickInputBuffer(remoteInputs[pid].buffer, dt);
+      for (const pid in remoteInputs) tickInputBuffer(remoteInputs[pid].buffer, dt);
     }
     matchTime = Math.max(0, matchTime - dt);
+    stepMatchClock(dt);
+
+    // A guest only shows what the host decided, so none of this runs there.
+    if (!onlineMode || onlineRole !== 'guest') {
+      for (const f of fighters) {
+        if (f.alive) stepFighter(f, arena, dt);
+        else stepRespawn(f, dt);
+      }
+      stepCrates(dt);
+      stepProjectiles(dt);
+    }
+
+    syncTouchHud();
+    stepMatchEffects(dt);
+
+    if (onlineMode && onlineRole === 'host') {
+      sendOnlineHostSnapshot();
+    } else if (onlineMode && onlineRole === 'guest') {
+      syncOnlineGuest(dt);
+    }
+
+    stepCamera(dt);
+    updateHudPills();
+    checkMatchEnd();
+  }
+
+  // Rain, the turning signal lamp and lightning. These run behind the menus too.
+  function stepWeather(arena, dt) {
+    signalAngle += dt * 0.45;
+    const rainMul = arena.hasLightning ? 1.35 : 1.0;
+    const activeRain = perfLowMode ? 16 : RAIN_COUNT;
+    for (let i = 0; i < activeRain; i++) {
+      const r = rainDrops[i];
+      r.y += r.spd * rainMul * dt;
+      r.x -= r.spd * rainMul * arena.rainSlant * dt;
+      if (r.y > WORLD_H) { r.y = -20; r.x = Math.random() * (WORLD_W + 160); }
+    }
+    if (arena.hasLightning) {
+      lightningTimer -= dt;
+      if (lightningTimer <= 0) {
+        lightningTimer = 8.5 + Math.random() * 5.5;
+        lightningFlash = 0.32;
+        const minX = arenaLeft + 80;
+        const maxX = Math.max(minX + 40, arenaRight - 80);
+        // On an upright phone the bolt lands inside the part of the roof on screen.
+        lightningX = height > width * 1.05
+          ? Math.max(minX, Math.min(maxX, smoothCamX + (Math.random() - 0.5) * 240))
+          : (minX + Math.random() * (maxX - minX));
+        if (gameState === 'playing') sfxThunder();
+      }
+    }
+    if (lightningFlash > 0) lightningFlash = Math.max(0, lightningFlash - dt);
+  }
+
+  // Outside a fight: let the last knock-out play out behind the end card, and keep every other screen still.
+  function settleEffects(dt) {
+    if (gameState === 'gameover' || gameState === 'transition') {
+      shakeMag = Math.max(0, shakeMag - dt * 36);
+      camKickX *= Math.pow(0.0005, dt);
+      camKickY *= Math.pow(0.0005, dt);
+      impactFlash = Math.max(0, impactFlash - dt);
+      stepMatchEffects(dt);
+    } else {
+      shakeMag = 0;
+      camKickX = 0;
+      camKickY = 0;
+      impactFlash = 0;
+    }
+  }
+
+  // Drawing blends between the last two steps, so every step starts by keeping the old place.
+  function rememberPlaces(list) {
+    for (let i = 0; i < list.length; i++) {
+      list[i].prevX = list[i].x;
+      list[i].prevY = list[i].y;
+    }
+  }
+
+  // The clock on screen, the shrinking roof of the last 15 seconds, and the banner.
+  function stepMatchClock(dt) {
     if (openingGraceTimer > 0) openingGraceTimer = Math.max(0, openingGraceTimer - dt);
     const curSec = Math.ceil(matchTime);
     if (curSec !== lastTimerSec) {
@@ -5902,267 +5813,253 @@
       bannerTimer -= dt;
       if (bannerTimer <= 0) eventBannerText.classList.add('hidden');
     }
+  }
 
-    const isOnlineGuest = onlineMode && onlineRole === 'guest';
-    if (!isOnlineGuest) {
-    for (const f of fighters) {
-      if (!f.alive) {
-        if (f.respawnTimer > 0) {
-          f.respawnTimer -= dt;
-          if (f.respawnTimer <= 0 && (selectedMode === 'boss' || f.stocks > 0)) {
-            f.alive = true;
-            f.x = (arenaLeft + arenaRight) / 2 + (Math.random() - 0.5) * 140;
-            f.y = ARENA_Y - 170;
-            f.prevX = f.x;
-            f.prevY = f.y;
-            if (f.trailChain) {
-              for (let ti = 0; ti < f.trailChain.length; ti++) {
-                f.trailChain[ti].x = f.trailChain[ti].ox = f.x - f.facing * (6 + ti * 9);
-                f.trailChain[ti].y = f.trailChain[ti].oy = f.y - 45 + ti * 6;
-              }
-            }
-            f.vx = 0;
-            f.knockVx = 0;
-            f.vy = 0;
-            f.damage = 0;
-            f.stunTimer = 0;
-            f.invulnTimer = 1.35;
-          }
-        }
-        continue;
-      }
+  function stepRespawn(f, dt) {
+    if (!(f.respawnTimer > 0)) return;
+    f.respawnTimer -= dt;
+    if (f.respawnTimer > 0 || !(selectedMode === 'boss' || f.stocks > 0)) return;
+    f.alive = true;
+    f.x = f.prevX = (arenaLeft + arenaRight) / 2 + (Math.random() - 0.5) * 140;
+    f.y = f.prevY = ARENA_Y - 170;
+    resetTrailChain(f, f.facing);
+    f.vx = 0;
+    f.knockVx = 0;
+    f.vy = 0;
+    f.damage = 0;
+    f.stunTimer = 0;
+    f.invulnTimer = 1.35;
+  }
 
+  // One living fighter for one step: timers, who steers, the strike, then where it all lands.
+  function stepFighter(f, arena, dt) {
+    tickFighterTimers(f, dt);
+    const seat = remoteSeat(f);
+    const controls = seat ? seat.keys : f.isPlayer ? keys : null;
+    if (controls) steerFighter(f, controls, seat ? seat.buffer : inputBuffer, dt);
+    else updateAI(f, dt);
+    stepStrike(f, dt);
+    moveFighter(f, arena, controls, dt);
+    leaveTrail(f);
+    if (controls) catchLedge(f, controls, !!seat);
+    if (f.y > WORLD_H + 65 || f.x < -90 || f.x > WORLD_W + 90) handleRingOut(f);
+    // Update 4-node Verlet spring chain for living hair / capes / whip / scarf
+    updateTrailChain(f, dt);
+  }
 
-      f.attackCooldown = Math.max(0, f.attackCooldown - dt);
-      f.parryCooldown = Math.max(0, f.parryCooldown - dt);
-      f.batarangCooldown = Math.max(0, f.batarangCooldown - dt);
-      f.parryTimer = Math.max(0, f.parryTimer - dt);
-      f.stunTimer = Math.max(0, f.stunTimer - dt);
-      f.invulnTimer = Math.max(0, f.invulnTimer - dt);
-      f.flashWhite = Math.max(0, f.flashWhite - dt);
-      f.coyoteTimer = Math.max(0, f.coyoteTimer - dt);
-      f.dropTimer = Math.max(0, f.dropTimer - dt);
-      const remoteRec = onlineMode && onlineRole === 'host' && f.id !== (typeof onlineSelfPid === 'string' && onlineSelfPid ? onlineSelfPid : 'p1') && typeof remoteInputs === 'object' && remoteInputs ? remoteInputs[f.id] : null;
-      const isOnlineP2 = onlineMode && onlineRole === 'host' && (remoteRec ? !(remoteRec.disconnected || remoteRec.silent) : (f.id === 'p2' && !onlineGuestDisconnected));
-      const controls = isOnlineP2 ? (remoteRec ? remoteRec.keys : remoteKeys) : f.isPlayer ? keys : null;
-      if (controls && controls.down && f.grounded && f.y < ARENA_Y - 6) {
-        f.dropTimer = 0.22;
-        f.grounded = false;
-        f.vy = 95;
-      }
-      f.dashCooldown = Math.max(0, f.dashCooldown - dt);
-      f.dashTimer = Math.max(0, f.dashTimer - dt);
-      f.comboChainTimer = Math.max(0, f.comboChainTimer - dt);
-      f.surgeTimer = Math.max(0, f.surgeTimer - dt);
-      f.titanTimer = Math.max(0, f.titanTimer - dt);
-      f.ventCooldown = Math.max(0, f.ventCooldown - dt);
-      f.speechTimer = Math.max(0, f.speechTimer - dt);
+  function tickFighterTimers(f, dt) {
+    f.attackCooldown = Math.max(0, f.attackCooldown - dt);
+    f.parryCooldown = Math.max(0, f.parryCooldown - dt);
+    f.batarangCooldown = Math.max(0, f.batarangCooldown - dt);
+    f.parryTimer = Math.max(0, f.parryTimer - dt);
+    f.stunTimer = Math.max(0, f.stunTimer - dt);
+    f.invulnTimer = Math.max(0, f.invulnTimer - dt);
+    f.flashWhite = Math.max(0, f.flashWhite - dt);
+    f.coyoteTimer = Math.max(0, f.coyoteTimer - dt);
+    f.dashCooldown = Math.max(0, f.dashCooldown - dt);
+    f.dashTimer = Math.max(0, f.dashTimer - dt);
+    f.comboChainTimer = Math.max(0, f.comboChainTimer - dt);
+    f.surgeTimer = Math.max(0, f.surgeTimer - dt);
+    f.titanTimer = Math.max(0, f.titanTimer - dt);
+    f.speechTimer = Math.max(0, f.speechTimer - dt);
+  }
 
-      if (controls) {
-        const buffer = isOnlineP2 ? (remoteRec ? remoteRec.buffer : remoteBuffer) : inputBuffer;
-        const dir = (controls.right ? 1 : 0) - (controls.left ? 1 : 0);
-        const speedWeight = !onlineMode && Math.abs(analogAxisX) > 0.05 ? Math.max(0.45, Math.abs(analogAxisX)) : 1.0;
-        if (f.stunTimer <= 0) {
-          const mv = (f.isBoss ? 320 : 368) * f.costume.speedMult * (f.surgeTimer > 0 ? 1.14 : 1.0);
-          if (dir !== 0) {
-            f.facing = dir;
-            // Snappy acceleration + instant turn-around boost (zero sluggishness on PC or mobile!)
-            const targetVx = dir * mv * speedWeight;
-            const turnBoost = (dir * f.vx < 0) ? 30 : (f.grounded ? 22 : 21);
-            f.vx += (targetVx - f.vx) * Math.min(1, dt * turnBoost);
-            if (f.isPlayer && f.grounded && Math.abs(f.vx) > 145) sfxStep();
-          } else {
-            // Instant crisp stop when released (zero ice-skating!)
-            f.vx *= Math.pow(f.grounded ? 0.00005 : 0.04, dt);
-            if (Math.abs(f.vx) < 8) f.vx = 0;
-          }
-        } else if (dir !== 0) {
-          // Directional Influence (DI): subtle air steering during knockback to save yourself at the ledge
-          f.knockVx += dir * 210 * dt;
-        }
-        // Consume buffered inputs!
-        if (buffer.surge > 0 && triggerSurge(f)) buffer.surge = 0;
-        if (buffer.dash > 0 && tryDash(f, dir)) buffer.dash = 0;
-        const jumpedThisTick = buffer.jump > 0 && tryJump(f);
-        if (jumpedThisTick) buffer.jump = 0;
-        if (buffer.cut && !buffer.jump && !jumpedThisTick) {
-          if (f.vy < -210) f.vy *= 0.85;
-          buffer.cut = 0;
-        }
-        if (buffer.punch > 0 && startAttack(f, controls)) buffer.punch = 0;
-        if (buffer.parry > 0 && startParry(f)) buffer.parry = 0;
-        if (buffer.batarang > 0 && throwBatarang(f, controls)) buffer.batarang = 0;
-      } else {
-        updateAI(f, dt);
-      }
+  // On the host: the keys and buffer a connected guest sends for this fighter. Otherwise null,
+  // and a guest who dropped out is played by the AI until they return.
+  function remoteSeat(f) {
+    if (!onlineMode || onlineRole !== 'host') return null;
+    const rec = f.id !== (onlineSelfPid || 'p1') ? remoteInputs[f.id] : null;
+    if (rec) return rec.disconnected || rec.silent ? null : rec;
+    return f.id === 'p2' && !onlineGuestDisconnected ? firstGuestSeat : null;
+  }
 
-      if (f.attackWindup > 0) {
-        f.attackWindup -= dt;
-        if (f.attackWindup <= 0) {
-          f.attackTimer = 0.16;
-          f.vx += f.facing * (f.isDashAttack ? 225 : (f.isAirAttack ? 165 : 125));
-          if (f.isAirAttack) f.vy = Math.max(f.vy, 110);
-          sfxWhoosh(f.comboStep === 2 || f.isAirAttack || f.isDashAttack);
-        }
-      } else if (f.attackTimer > 0) {
-        f.attackTimer -= dt;
-        if (!f.attackHitDone) {
-          const reach = (f.isDashAttack ? 88 : (f.comboStep === 2 ? 80 : 66)) * f.scale;
-          for (const o of fighters) {
-            if (o.id === f.id || !o.alive) continue;
-            const dx = o.x - f.x;
-            const dy = Math.abs((o.y - 28 * o.scale) - (f.y - 28 * f.scale));
-            // Allow close-overlap hits (|dx| <= 18) so zero-distance clashes never whiff
-            if ((Math.abs(dx) <= 18 || Math.sign(dx) === f.facing) && Math.abs(dx) <= reach && dy <= 52 * f.scale) {
-              // Simultaneous swing clash!
-              if (o.attackTimer > 0 && !o.attackHitDone) {
-                sfxClash();
-                hitstop = 0.08;
-                shakeMag = 10;
-                f.attackTimer = 0; o.attackTimer = 0;
-                f.isAirAttack = false; f.isDashAttack = false;
-                o.isAirAttack = false; o.isDashAttack = false;
-                f.attackHitDone = true; o.attackHitDone = true;
-                const pushDir = o.x >= f.x ? 1 : -1;
-                f.knockVx = -pushDir * 300;
-                o.knockVx = pushDir * 300;
-                spawnBurst((f.x + o.x) / 2, f.y - 34, '#fde047', 16, 300);
-                addPopup((f.x + o.x) / 2, f.y - 84, 'CLASH! ⚡', '#fde047', 23);
-                break;
-              } else {
-                const isHeavy = f.comboStep === 2 || f.isBoss || f.isDashAttack;
-                applyHit(
-                  f, o,
-                  suddenDeath ? 120 : (isHeavy ? 18 : 11),
-                  suddenDeath ? 920 : (isHeavy ? 320 : 210),
-                  isHeavy || suddenDeath,
-                  { isAir: f.isAirAttack, isDash: f.isDashAttack, isMelee: true, hitIds: f.strikeHits }
-                );
-                f.attackHitDone = true;
-                if (f.stunTimer > 0) break; // Parried — stop immediately!
-                const bm = BOT_POOL.find(b => b.name === f.name);
-                if (!f.isPlayer && bm && Math.random() < 0.32) {
-                  setSpeech(f, bm.hitLine, 1.1);
-                }
-                break;
-              }
-            }
-          }
-        }
-        if (f.attackTimer <= 0) {
-          f.isAirAttack = false;
-          f.isDashAttack = false;
-        }
-      }
-
-      applyMovementDrag(f, dt);
-
-      // Spring-back squash & stretch toward (1, 1)
-      f.sx += (1 - f.sx) * Math.min(1, dt * 16);
-      f.sy += (1 - f.sy) * Math.min(1, dt * 16);
-
-      const wasGrounded = f.grounded;
-      // Celeste/Smash Asymmetric Gravity: crisp apex hang-time + snappy fall + S/Down fast-fall
-      let gravMult = 1.0;
-      if (Math.abs(f.vy) < 95 && !f.grounded) gravMult = 0.78;
-      else if (f.vy > 0) gravMult = controls && controls.down ? 1.85 : 1.36;
-      f.vy += GRAVITY * gravMult * dt;
-      f.x += (f.vx + f.knockVx) * dt;
-      f.knockVx *= Math.pow(0.015, dt);
-      if (Math.abs(f.knockVx) < 6) f.knockVx = 0;
-      f.y += f.vy * dt;
-
-      const prevY = f.y - f.vy * dt;
-      let landedY = null;
-      // Check clipped elevated drop-through platforms first (P0-1 Fix!)
-      if (f.dropTimer <= 0 && f.vy >= 0) {
-        for (const pl of getActivePlatforms(curArena)) {
-          if (f.x >= pl.x - 10 && f.x <= pl.x + pl.w + 10 && f.y >= pl.y && prevY <= pl.y + 18) {
-            landedY = pl.y;
-            break;
-          }
-        }
-      }
-      // Main rooftop deck check
-      const onLedge = f.x >= arenaLeft - 14 && f.x <= arenaRight + 14;
-      if (landedY === null && onLedge && f.y >= ARENA_Y && prevY <= ARENA_Y + 26 && f.vy >= 0) {
-        landedY = ARENA_Y;
-      }
-      if (landedY !== null) {
-        if (!wasGrounded && f.vy > 240) {
-          f.sx = 1.22;
-          f.sy = 0.78;
-          spawnBurst(f.x, landedY, curArena.accent, 6, 95, 'dust');
-          if (f.isPlayer) sfxLand();
-        }
-        f.y = landedY;
-        f.vy = 0;
-        f.grounded = true;
-        if (!wasGrounded) {
-          f.sx = 1.18;
-          f.sy = 0.84;
-          spawnBurst(f.x, f.y - 2, '#cbd5e1', 5, 110, 'dust');
-        }
-        f.jumpsLeft = 2;
-        f.coyoteTimer = COYOTE_WINDOW;
-        f.animPhase = (f.animPhase || 0) + Math.abs(f.vx) * dt * 0.042;
-      } else {
-        f.grounded = false;
-        if (wasGrounded && f.vy >= 0) f.coyoteTimer = COYOTE_WINDOW;
-        f.animPhase = (f.animPhase || 0) + dt * 4.5;
-      }
-
-      // Heavy knockback afterimage trail
-      if (f.dashTimer > 0 || (f.stunTimer > 0 && Math.abs(f.knockVx) > 260) || (f.isBoss && f.attackTimer > 0) || ((f.costume.id === 'dark89' || f.costume.id === 'batgirl') && Math.abs(f.vx) > 250 && Math.random() < 0.25)) {
-        if (trails.length >= MAX_TRAILS) trails.shift();
-        trails.push({ x: f.x, y: f.y, facing: f.facing, scale: f.scale, color: f.accent, life: 0.16, maxLife: 0.16 });
-      }
-
-      // Both human slots can climb back onto a ledge.
-      if (controls && f.stunTimer <= 0 && f.y > ARENA_Y && f.y < ARENA_Y + 34 && f.vy > 0) {
-        if (Math.abs(f.x - arenaLeft) < 28 && controls.right) {
-          f.x = arenaLeft + 6; f.y = ARENA_Y; f.vy = -210; f.jumpsLeft = 1;
-          sfxLedgeSave();
-          spawnBurst(f.x, ARENA_Y, '#facc15', 8, 160);
-          addPopup(f.x, ARENA_Y - 46, 'LEDGE SAVE!', '#facc15', 14);
-          if (isOnlineP2) sendOnlineFx('ledge', f.x, ARENA_Y, '#facc15', 'LEDGE SAVE!');
-        } else if (Math.abs(f.x - arenaRight) < 28 && controls.left) {
-          f.x = arenaRight - 6; f.y = ARENA_Y; f.vy = -210; f.jumpsLeft = 1;
-          sfxLedgeSave();
-          spawnBurst(f.x, ARENA_Y, '#facc15', 8, 160);
-          addPopup(f.x, ARENA_Y - 46, 'LEDGE SAVE!', '#facc15', 14);
-          if (isOnlineP2) sendOnlineFx('ledge', f.x, ARENA_Y, '#facc15', 'LEDGE SAVE!');
-        }
-      }
-      // Interactive Rooftop Updraft AC Vents (launches fighter skyward for vertical aerial combat!)
-      if (f.ventCooldown <= 0 && curArena.vents && f.y >= ARENA_Y - 14 && f.y <= ARENA_Y + 8) {
-        for (const v of curArena.vents) {
-          if (v.x > arenaLeft + 24 && v.x < arenaRight - 24 && Math.abs(f.x - v.x) < v.w * 0.55) {
-            f.vy = -715;
-            f.grounded = false;
-            f.jumpsLeft = Math.max(1, f.jumpsLeft);
-            f.ventCooldown = 1.15;
-            f.sx = 0.80;
-            f.sy = 1.24;
-            sfxDash();
-            spawnBurst(v.x, ARENA_Y - 6, curArena.accent, 10, 175);
-            if (f.isPlayer) addPopup(f.x, f.y - 68, 'UPDRAFT! 💨', curArena.accent, 15);
-            break;
-          }
-        }
-      }
-      if (f.y > WORLD_H + 65 || f.x < -90 || f.x > WORLD_W + 90) handleRingOut(f);
-
-      // Update 4-node Verlet spring chain for living hair / capes / whip / scarf
-      updateTrailChain(f, dt);
+  // Speed up toward the held direction, or stop. The host and a guest's prediction both run
+  // this one function, so the two can never drift apart.
+  function runToward(f, dir, weight, dt) {
+    if (dir !== 0) {
+      f.facing = dir;
+      // Snappy acceleration + instant turn-around boost (zero sluggishness on PC or mobile!)
+      const top = (f.isBoss ? 320 : 368) * f.costume.speedMult * (f.surgeTimer > 0 ? 1.14 : 1.0);
+      const turnBoost = (dir * f.vx < 0) ? 30 : (f.grounded ? 22 : 21);
+      f.vx += (dir * top * weight - f.vx) * Math.min(1, dt * turnBoost);
+    } else {
+      // Instant crisp stop when released (zero ice-skating!)
+      f.vx *= Math.pow(f.grounded ? 0.00005 : 0.04, dt);
+      if (Math.abs(f.vx) < 8) f.vx = 0;
     }
+  }
 
-    // 11 PM Bat-Gadget Supply Crates (drop onto rooftop for dynamic mid-match powerups!)
+  // Celeste/Smash Asymmetric Gravity: crisp apex hang-time + snappy fall + S/Down fast-fall
+  function gravityFor(f, fastFall) {
+    if (Math.abs(f.vy) < 95 && !f.grounded) return 0.78;
+    if (f.vy > 0) return fastFall ? 1.85 : 1.36;
+    return 1;
+  }
+
+  // Held directions and buffered presses of a human, here or in the room.
+  function steerFighter(f, controls, buffer, dt) {
+    const dir = (controls.right ? 1 : 0) - (controls.left ? 1 : 0);
+    if (f.stunTimer <= 0) {
+      const weight = !onlineMode && Math.abs(analogAxisX) > 0.05 ? Math.max(0.45, Math.abs(analogAxisX)) : 1.0;
+      runToward(f, dir, weight, dt);
+      if (dir !== 0 && f.isPlayer && f.grounded && Math.abs(f.vx) > 145) sfxStep();
+    } else if (dir !== 0) {
+      // Directional Influence (DI): subtle air steering during knockback to save yourself at the ledge
+      f.knockVx += dir * 210 * dt;
+    }
+    // Consume buffered inputs!
+    if (buffer.surge > 0 && triggerSurge(f)) buffer.surge = 0;
+    if (buffer.dash > 0 && tryDash(f, dir)) buffer.dash = 0;
+    const jumpedThisTick = buffer.jump > 0 && tryJump(f);
+    if (jumpedThisTick) buffer.jump = 0;
+    if (buffer.cut && !buffer.jump && !jumpedThisTick) {
+      if (f.vy < -210) f.vy *= 0.85;
+      buffer.cut = 0;
+    }
+    if (buffer.punch > 0 && startAttack(f, controls)) buffer.punch = 0;
+    if (buffer.parry > 0 && startParry(f)) buffer.parry = 0;
+    if (buffer.batarang > 0 && throwBatarang(f, controls)) buffer.batarang = 0;
+  }
+
+  // Wind-up, then the 0.16 s in which the blow can land once.
+  function stepStrike(f, dt) {
+    if (f.attackWindup > 0) {
+      f.attackWindup -= dt;
+      if (f.attackWindup <= 0) {
+        f.attackTimer = 0.16;
+        f.vx += f.facing * (f.isDashAttack ? 225 : (f.isAirAttack ? 165 : 125));
+        if (f.isAirAttack) f.vy = Math.max(f.vy, 110);
+        sfxWhoosh(f.comboStep === 2 || f.isAirAttack || f.isDashAttack);
+      }
+    } else if (f.attackTimer > 0) {
+      f.attackTimer -= dt;
+      const rival = f.attackHitDone ? null : findStrikeTarget(f);
+      if (rival) landStrike(f, rival);
+      if (f.attackTimer <= 0) {
+        f.isAirAttack = false;
+        f.isDashAttack = false;
+      }
+    }
+  }
+
+  function findStrikeTarget(f) {
+    const reach = (f.isDashAttack ? 88 : (f.comboStep === 2 ? 80 : 66)) * f.scale;
+    for (const o of fighters) {
+      if (o.id === f.id || !o.alive) continue;
+      const dx = o.x - f.x;
+      const dy = Math.abs((o.y - 28 * o.scale) - (f.y - 28 * f.scale));
+      // Allow close-overlap hits (|dx| <= 18) so zero-distance clashes never whiff
+      if ((Math.abs(dx) <= 18 || Math.sign(dx) === f.facing) && Math.abs(dx) <= reach && dy <= 52 * f.scale) return o;
+    }
+    return null;
+  }
+
+  function landStrike(f, o) {
+    // Simultaneous swing clash!
+    if (o.attackTimer > 0 && !o.attackHitDone) {
+      sfxClash();
+      hitstop = 0.08;
+      shakeMag = 10;
+      const pushDir = o.x >= f.x ? 1 : -1;
+      endClash(f, -pushDir);
+      endClash(o, pushDir);
+      spawnBurst((f.x + o.x) / 2, f.y - 34, '#fde047', 16, 300);
+      addPopup((f.x + o.x) / 2, f.y - 84, 'CLASH! ⚡', '#fde047', 23);
+      return;
+    }
+    const isHeavy = f.comboStep === 2 || f.isBoss || f.isDashAttack;
+    applyHit(
+      f, o,
+      suddenDeath ? 120 : (isHeavy ? 18 : 11),
+      suddenDeath ? 920 : (isHeavy ? 320 : 210),
+      isHeavy || suddenDeath,
+      { isAir: f.isAirAttack, isDash: f.isDashAttack, isMelee: true, hitIds: f.strikeHits }
+    );
+    f.attackHitDone = true;
+    if (f.stunTimer > 0 || f.isPlayer) return; // Parried — stop immediately!
+    const bm = BOT_POOL.find(b => b.name === f.name);
+    if (bm && Math.random() < 0.32) setSpeech(f, bm.hitLine, 1.1);
+  }
+
+  function endClash(f, pushDir) {
+    f.attackTimer = 0;
+    f.isAirAttack = false;
+    f.isDashAttack = false;
+    f.attackHitDone = true;
+    f.knockVx = pushDir * 300;
+  }
+
+  // Gravity, knock-back and landing.
+  function moveFighter(f, arena, controls, dt) {
+    applyMovementDrag(f, dt);
+    // Spring-back squash & stretch toward (1, 1)
+    f.sx += (1 - f.sx) * Math.min(1, dt * 16);
+    f.sy += (1 - f.sy) * Math.min(1, dt * 16);
+
+    const wasGrounded = f.grounded;
+    f.vy += GRAVITY * gravityFor(f, controls && controls.down) * dt;
+    f.x += (f.vx + f.knockVx) * dt;
+    f.knockVx *= Math.pow(0.015, dt);
+    if (Math.abs(f.knockVx) < 6) f.knockVx = 0;
+    f.y += f.vy * dt;
+
+    if (f.vy >= 0 && f.y >= ARENA_Y && f.y - f.vy * dt <= ARENA_Y + 26 && overDeck(f)) {
+      if (!wasGrounded && f.vy > 240) {
+        spawnBurst(f.x, ARENA_Y, arena.accent, 6, 95, 'dust');
+        if (f.isPlayer) sfxLand();
+      }
+      f.y = ARENA_Y;
+      f.vy = 0;
+      f.grounded = true;
+      if (!wasGrounded) {
+        f.sx = 1.18;
+        f.sy = 0.84;
+        spawnBurst(f.x, f.y - 2, '#cbd5e1', 5, 110, 'dust');
+      }
+      f.jumpsLeft = 2;
+      f.coyoteTimer = COYOTE_WINDOW;
+      f.animPhase = (f.animPhase || 0) + Math.abs(f.vx) * dt * 0.042;
+    } else {
+      f.grounded = false;
+      if (wasGrounded && f.vy >= 0) f.coyoteTimer = COYOTE_WINDOW;
+      f.animPhase = (f.animPhase || 0) + dt * 4.5;
+    }
+  }
+
+  function overDeck(f) {
+    return f.x >= arenaLeft - 14 && f.x <= arenaRight + 14;
+  }
+
+  // Heavy knockback afterimage trail
+  function leaveTrail(f) {
+    const flutters = f.costume.id === 'dark89' || f.costume.id === 'batgirl';
+    if (f.dashTimer > 0 || (f.stunTimer > 0 && Math.abs(f.knockVx) > 260) || (f.isBoss && f.attackTimer > 0) ||
+        (flutters && Math.abs(f.vx) > 250 && Math.random() < 0.25)) {
+      if (trails.length >= MAX_TRAILS) trails.shift();
+      trails.push({ x: f.x, y: f.y, facing: f.facing, scale: f.scale, color: f.accent, life: 0.16, maxLife: 0.16 });
+    }
+  }
+
+  // Both human slots can climb back onto a ledge.
+  function catchLedge(f, controls, isRemote) {
+    if (f.stunTimer > 0 || f.y <= ARENA_Y || f.y >= ARENA_Y + 34 || f.vy <= 0) return;
+    if (Math.abs(f.x - arenaLeft) < 28 && controls.right) f.x = arenaLeft + 6;
+    else if (Math.abs(f.x - arenaRight) < 28 && controls.left) f.x = arenaRight - 6;
+    else return;
+    f.y = ARENA_Y; f.vy = -210; f.jumpsLeft = 1;
+    sfxLedgeSave();
+    spawnBurst(f.x, ARENA_Y, '#facc15', 8, 160);
+    addPopup(f.x, ARENA_Y - 46, 'LEDGE SAVE!', '#facc15', 14);
+    if (isRemote) sendOnlineFx('ledge', f.x, ARENA_Y, '#facc15', 'LEDGE SAVE!');
+  }
+
+  // 11 PM Bat-Gadget Supply Crates (drop onto rooftop for dynamic mid-match powerups!)
+  const CRATE_KINDS = ['surge', 'triple', 'titan'];
+  function stepCrates(dt) {
     crateTimer -= dt;
     if (crateTimer <= 0 && crates.length < 1 && !suddenDeath) {
       crateTimer = 13.5 + Math.random() * 4.5;
-      const types = ['surge', 'triple', 'titan'];
-      const kind = types[Math.floor(Math.random() * types.length)];
+      const kind = CRATE_KINDS[Math.floor(Math.random() * CRATE_KINDS.length)];
       const margin = 95;
       const cx = (arenaLeft + margin) + Math.random() * Math.max(40, (arenaRight - arenaLeft) - margin * 2);
       crates.push({ id: nextCrateId++, x: cx, y: 40, vy: 115, kind, grounded: false, life: 11.0 });
@@ -6184,117 +6081,124 @@
         if (!f.alive) continue;
         if (Math.abs(f.x - cr.x) < 34 * f.scale && Math.abs((f.y - 26 * f.scale) - (cr.y - 16)) < 42 * f.scale) {
           picked = true;
-          sfxUnlock();
-          if (f.isPlayer) haptic(20);
-          spawnBurst(cr.x, cr.y - 16, '#facc15', 16, 260);
-          if (cr.kind === 'surge') {
-            f.surge = Math.min(100, (f.surge || 0) + 50);
-            addPopup(f.x, f.y - 82, '⚡ +50% SURGE!', '#facc15', 20);
-          } else if (cr.kind === 'triple') {
-            f.tripleRang = true;
-            f.batarangCooldown = 0;
-            addPopup(f.x, f.y - 82, '🦇 TRIPLE-RANG READY!', '#38bdf8', 19);
-          } else {
-            f.titanTimer = 5.0;
-            addPopup(f.x, f.y - 82, '🛡 TITAN CAPE (5s)!', '#34d399', 19);
-          }
+          takeCrate(f, cr);
           break;
         }
       }
       if (picked || cr.life <= 0) crates.splice(i, 1);
     }
+  }
 
+  function takeCrate(f, cr) {
+    sfxUnlock();
+    if (f.isPlayer) haptic(20);
+    spawnBurst(cr.x, cr.y - 16, '#facc15', 16, 260);
+    if (cr.kind === 'surge') {
+      f.surge = Math.min(100, (f.surge || 0) + 50);
+      addPopup(f.x, f.y - 82, '⚡ +50% SURGE!', '#facc15', 20);
+    } else if (cr.kind === 'triple') {
+      f.tripleRang = true;
+      f.batarangCooldown = 0;
+      addPopup(f.x, f.y - 82, '🦇 TRIPLE-RANG READY!', '#38bdf8', 19);
+    } else {
+      f.titanTimer = 5.0;
+      addPopup(f.x, f.y - 82, '🛡 TITAN CAPE (5s)!', '#34d399', 19);
+    }
+  }
+
+  // Batarangs fly out, turn back after 0.44 s, and can be caught or parried.
+  function stepProjectiles(dt) {
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const pr = projectiles[i];
       pr.life -= dt;
       pr.age += dt;
       pr.angle += dt * 24;
-      // Boomerang return arc after 0.44s
       if (!pr.returning && !pr.deflected && pr.age > 0.44) {
         pr.returning = true;
         pr.vx = -pr.vx * 0.85;
       }
       pr.x += pr.vx * dt;
       if (pr.vy) pr.y += pr.vy * dt;
-      if (pr.returning && !pr.deflected) {
-        const catchOwner = fighters.find(f => f.id === pr.ownerId);
-        if (catchOwner && catchOwner.alive && Math.hypot(pr.x - catchOwner.x, pr.y - (catchOwner.y - 34)) < 36) {
-          catchOwner.batarangCooldown = 0;
-          addPopup(catchOwner.x, catchOwner.y - 72, 'CATCH!', '#facc15', 14);
-          spawnBurst(pr.x, pr.y, '#facc15', 6, 120);
-          projectiles.splice(i, 1);
-          continue;
-        }
-      }
-      let hit = false;
-      for (const o of fighters) {
-        if (o.id === pr.ownerId || !o.alive) continue;
-        if (Math.abs(pr.x - o.x) < 28 * o.scale && Math.abs(pr.y - (o.y - 32 * o.scale)) < 38 * o.scale) {
-          // Deflect Batarang back with Parry!
-          if (o.parryTimer > 0 && !pr.deflected) {
-            pr.deflected = true;
-            pr.hitIds = []; // it flies for someone else now
-            sendOnlineFx('parry', pr.x, pr.y, '#facc15', 'DEFLECT!', true);
-            pr.ownerId = o.id;
-            const _defSpd = Math.min(Math.abs(pr.vx) * 1.2, 1200);
-            pr.vx = (pr.vx > 0 ? -1 : 1) * _defSpd;
-            pr.color = '#facc15';
-            pr.life = 0.85;
-            o.parryTimer = 0;
-            sfxParry();
-            hitstop = 0.06;
-            shakeMag = 7;
-            creditParry(o);
-            spawnBurst(pr.x, pr.y, '#facc15', 12, 260);
-            addPopup(o.x, o.y - 78 * o.scale, 'DEFLECT!', '#facc15', 20);
-            break;
-          }
-          const owner = fighters.find(f => f.id === pr.ownerId) || { id: pr.ownerId, x: pr.x, costume: COSTUMES[0] };
-          applyHit(owner, o, pr.deflected ? 16 : 10, pr.deflected ? 310 : 235, pr.deflected, { isAir: false, isDash: false, isMelee: false, hitIds: pr.hitIds });
-          hit = true;
-          break;
-        }
-      }
-      if (hit || pr.life <= 0 || pr.x < -60 || pr.x > WORLD_W + 60) projectiles.splice(i, 1);
+      const spent = catchShot(pr) || strikeWithShot(pr) || pr.life <= 0 || pr.x < -60 || pr.x > WORLD_W + 60;
+      if (spent) projectiles.splice(i, 1);
     }
-    } // end if (!isOnlineGuest)
+  }
 
-    const p = fighters.find(f => f.isPlayer);
-    if (p) {
-      if (p.batarangCooldown > 0) {
-        const cdStr = p.batarangCooldown.toFixed(1);
-        if (cdStr !== lastCdText) {
-          lastCdText = cdStr;
-          cdOverlay.textContent = cdStr;
-        }
-        if (!cdOverlayOpen) { cdOverlayOpen = true; cdOverlay.classList.remove('hidden'); }
-      } else if (lastCdText !== '') {
-        lastCdText = '';
-        cdOverlayOpen = false;
-        cdOverlay.classList.add('hidden');
+  function catchShot(pr) {
+    if (!pr.returning || pr.deflected) return false;
+    const owner = findFighter(pr.ownerId);
+    if (!owner || !owner.alive || Math.hypot(pr.x - owner.x, pr.y - (owner.y - 34)) >= 36) return false;
+    owner.batarangCooldown = 0;
+    addPopup(owner.x, owner.y - 72, 'CATCH!', '#facc15', 14);
+    spawnBurst(pr.x, pr.y, '#facc15', 6, 120);
+    return true;
+  }
+
+  // True when the batarang hit someone and is used up. A parry sends it back instead.
+  function strikeWithShot(pr) {
+    for (const o of fighters) {
+      if (o.id === pr.ownerId || !o.alive) continue;
+      if (Math.abs(pr.x - o.x) >= 28 * o.scale || Math.abs(pr.y - (o.y - 32 * o.scale)) >= 38 * o.scale) continue;
+      if (o.parryTimer > 0 && !pr.deflected) {
+        deflectShot(pr, o);
+        return false;
       }
-      if (tSurgeBtn) {
-        const h = p.surge < 100;
-        if (h !== lastSurgeHidden) { lastSurgeHidden = h; tSurgeBtn.classList.toggle('hidden', h); }
-      }
-      if (tDashBtn) {
-        const c = p.dashCooldown > 0.05;
-        if (c !== lastDashCd) { lastDashCd = c; tDashBtn.classList.toggle('on-cd', c); }
-      }
-      if (tParryBtn) {
-        const c = p.parryCooldown > 0.05;
-        if (c !== lastParryCd) { lastParryCd = c; tParryBtn.classList.toggle('on-cd', c); }
-      }
+      const owner = findFighter(pr.ownerId) || { id: pr.ownerId, x: pr.x, costume: COSTUMES[0] };
+      applyHit(owner, o, pr.deflected ? 16 : 10, pr.deflected ? 310 : 235, pr.deflected, { isAir: false, isDash: false, isMelee: false, hitIds: pr.hitIds });
+      return true;
     }
+    return false;
+  }
 
-    stepMatchEffects(dt);
+  function deflectShot(pr, o) {
+    pr.deflected = true;
+    pr.hitIds = []; // it flies for someone else now
+    sendOnlineFx('parry', pr.x, pr.y, '#facc15', 'DEFLECT!', true);
+    pr.ownerId = o.id;
+    pr.vx = (pr.vx > 0 ? -1 : 1) * Math.min(Math.abs(pr.vx) * 1.2, 1200);
+    pr.color = '#facc15';
+    pr.life = 0.85;
+    o.parryTimer = 0;
+    sfxParry();
+    hitstop = 0.06;
+    shakeMag = 7;
+    creditParry(o);
+    spawnBurst(pr.x, pr.y, '#facc15', 12, 260);
+    addPopup(o.x, o.y - 78 * o.scale, 'DEFLECT!', '#facc15', 20);
+  }
 
-    if (onlineMode && onlineRole === 'host') {
-      sendOnlineHostSnapshot();
-    } else if (onlineMode && onlineRole === 'guest') {
-      syncOnlineGuest(dt);
+  // The buttons on a phone follow the player's cooldowns. The page changes only when a value does.
+  function syncTouchHud() {
+    const p = localFighter();
+    if (!p) return;
+    if (p.batarangCooldown > 0) {
+      const cdStr = p.batarangCooldown.toFixed(1);
+      if (cdStr !== lastCdText) {
+        lastCdText = cdStr;
+        cdOverlay.textContent = cdStr;
+      }
+      if (!cdOverlayOpen) { cdOverlayOpen = true; cdOverlay.classList.remove('hidden'); }
+    } else if (lastCdText !== '') {
+      lastCdText = '';
+      cdOverlayOpen = false;
+      cdOverlay.classList.add('hidden');
     }
+    if (tSurgeBtn) {
+      const h = p.surge < 100;
+      if (h !== lastSurgeHidden) { lastSurgeHidden = h; tSurgeBtn.classList.toggle('hidden', h); }
+    }
+    if (tDashBtn) {
+      const c = p.dashCooldown > 0.05;
+      if (c !== lastDashCd) { lastDashCd = c; tDashBtn.classList.toggle('on-cd', c); }
+    }
+    if (tParryBtn) {
+      const c = p.parryCooldown > 0.05;
+      if (c !== lastParryCd) { lastParryCd = c; tParryBtn.classList.toggle('on-cd', c); }
+    }
+  }
 
+  // Crowd, shake and kick settle, and the camera glides after the player.
+  function stepCamera(dt) {
     crowdHype = Math.max(0, crowdHype - dt);
     for (const sp of spectators) sp.bounce += dt * (crowdHype > 0 ? 14 : 5);
     shakeMag = Math.max(0, shakeMag - dt * 28);
@@ -6303,18 +6207,28 @@
     if (Math.abs(camKickX) < 0.15) camKickX = 0;
     if (Math.abs(camKickY) < 0.15) camKickY = 0;
     impactFlash = Math.max(0, impactFlash - dt);
-    const camPlayer = fighters.find(f => f.isPlayer && f.alive);
-    const aliveFighters = fighters.filter(f => f.alive);
-    let targetCamX;
-    if (camPlayer && aliveFighters.length >= 3) {
-      const midX = aliveFighters.reduce((s, f) => s + f.x, 0) / aliveFighters.length;
-      targetCamX = Math.max(280, Math.min(WORLD_W - 280, camPlayer.x * 0.7 + midX * 0.3));
-    } else {
-      targetCamX = camPlayer ? Math.max(310, Math.min(WORLD_W - 310, camPlayer.x)) : WORLD_W / 2;
+    let me = null, alive = 0, sumX = 0;
+    for (const f of fighters) {
+      if (!f.alive) continue;
+      if (f.isPlayer && !me) me = f;
+      alive++;
+      sumX += f.x;
     }
-    smoothCamX += (targetCamX - smoothCamX) * Math.min(1, dt * 8);
-    updateHudPills();
-    checkMatchEnd();
+    // With three or more on the roof, lean toward the middle of the group.
+    const target = !me ? WORLD_W / 2
+      : alive >= 3 ? Math.max(280, Math.min(WORLD_W - 280, me.x * 0.7 + sumX / alive * 0.3))
+      : Math.max(310, Math.min(WORLD_W - 310, me.x));
+    smoothCamX += (target - smoothCamX) * Math.min(1, dt * 8);
+  }
+
+  // Loops, not find(): a callback would be a new object on every step.
+  function localFighter() {
+    for (const f of fighters) if (f.isPlayer) return f;
+    return null;
+  }
+  function findFighter(id) {
+    for (const f of fighters) if (f.id === id) return f;
+    return null;
   }
 
   let hudRedrawCount = 0;
@@ -6384,7 +6298,7 @@
   }
 
   function updateHudPills(force = false) {
-    const showStocks = selectedMode === 'tournament' && ((typeof onlineMode !== 'undefined' && onlineMode) || roundStage === 2);
+    const showStocks = selectedMode === 'tournament' && (onlineMode || roundStage === 2);
     // Inspect existing card values without allocating two strings per fighter per tick.
     let rebuild = force || fighters.length !== hudCardRefs.length;
     let dirty = false;
@@ -6684,7 +6598,7 @@
     return c;
   }
 
-  // --- Rendering (Module 3: Offscreen 2-Layer Parallax + Arena Lighting + Platforms) ---
+  // --- Rendering (Module 3: Offscreen 2-Layer Parallax + Arena Lighting) ---
   // Gradients are made once on a spare canvas and shared by every brush.
   const toneBrush = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
   const tones = new Map();
@@ -6767,55 +6681,16 @@
     if (midSkylineCanvas && !painted) ctx.drawImage(midSkylineCanvas, -120 - camDelta * 0.48, 0, WORLD_W + 240, WORLD_H);
 
     // Arena-styled Gotham rain streaks
-    // Mobile low mode: one baked scrolling streak tile instead of per-drop strokes.
-    let rainTileDrawn = false;
-    if (perfLowMode && typeof rainTileCache !== 'undefined' && typeof document !== 'undefined') {
-      if (!rainTileCache) {
-        const tw = 256, th = 256;
-        const tc = document.createElement('canvas');
-        tc.width = tw; tc.height = th;
-        const tctx = tc.getContext('2d');
-        if (tctx) {
-          tctx.strokeStyle = 'rgba(190, 220, 255, 0.08)';
-          tctx.lineWidth = 1.2;
-          tctx.beginPath();
-          for (let i = 0; i < 36; i++) {
-            const sx = (i * 97.3) % tw;
-            const sy = (i * 53.7) % th;
-            const sl = 14 + (i % 5) * 4;
-            tctx.moveTo(sx, sy);
-            tctx.lineTo(sx - sl * 0.35, sy + sl);
-            tctx.moveTo(sx, sy - th);
-            tctx.lineTo(sx - sl * 0.35, sy - th + sl);
-          }
-          tctx.stroke();
-          rainTileCache = tc;
-        }
-      }
-      if (rainTileCache) {
-        const scrollY = (typeof rainTileScroll !== 'undefined' ? rainTileScroll : 0);
-        const ox = -((camDelta * 0.35) % 256);
-        const oy = scrollY % 256;
-        for (let ty = oy - 256; ty < WORLD_H; ty += 256) {
-          for (let tx = ox - 256; tx < WORLD_W; tx += 256) {
-            ctx.drawImage(rainTileCache, tx, ty);
-          }
-        }
-        rainTileDrawn = true;
-      }
+    ctx.strokeStyle = arena.rainColor;
+    ctx.lineWidth = arena.hasLightning ? 1.5 : 1.2;
+    ctx.beginPath();
+    const activeRainDraw = perfLowMode ? 16 : RAIN_COUNT;
+    for (let i = 0; i < activeRainDraw; i++) {
+      const r = rainDrops[i];
+      ctx.moveTo(r.x, r.y);
+      ctx.lineTo(r.x - r.len * arena.rainSlant, r.y + r.len);
     }
-    if (!rainTileDrawn) {
-      ctx.strokeStyle = arena.rainColor;
-      ctx.lineWidth = arena.hasLightning ? 1.5 : 1.2;
-      ctx.beginPath();
-      const activeRainDraw = perfLowMode ? 16 : RAIN_COUNT;
-      for (let i = 0; i < activeRainDraw; i++) {
-        const r = rainDrops[i];
-        ctx.moveTo(r.x, r.y);
-        ctx.lineTo(r.x - r.len * arena.rainSlant, r.y + r.len);
-      }
-      ctx.stroke();
-    }
+    ctx.stroke();
 
     if (matchTime <= 15 && gameState === 'playing') {
       ctx.fillStyle = 'rgba(220, 38, 38, 0.22)';
@@ -6878,50 +6753,6 @@
     ctx.moveTo(arenaLeft - 6, ARENA_Y - 4);
     ctx.lineTo(arenaRight + 6, ARENA_Y - 4);
     ctx.stroke();
-
-    // Animated Rooftop Updraft AC Vents
-    if (arena.vents) {
-      const vt = performance.now() * 0.005;
-      for (const v of arena.vents) {
-        if (v.x <= arenaLeft + 24 || v.x >= arenaRight - 24) continue;
-        ctx.save();
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(v.x - v.w / 2, ARENA_Y - 7, v.w, 8);
-        ctx.fillStyle = arena.accent;
-        ctx.fillRect(v.x - v.w / 2 + 4, ARENA_Y - 5, v.w - 8, 2.5);
-        // Rising updraft air ribbons
-        ctx.strokeStyle = arena.rim;
-        ctx.lineWidth = 2;
-        for (let k = -1; k <= 1; k++) {
-          const phase = ((vt + k * 0.6) % 1 + 1) % 1;
-          const ry = ARENA_Y - 10 - phase * 42;
-          ctx.globalAlpha = (1 - phase) * 0.72;
-          ctx.beginPath();
-          ctx.moveTo(v.x + k * 11, ry);
-          ctx.lineTo(v.x + k * 11, ry - 12);
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-    }
-
-    // Elevated Drop-Through Platforms (clipped to active shrunken rooftop bounds!)
-    for (const pl of getActivePlatforms(arena)) {
-      ctx.save();
-      // Subtle under-glow + metallic girder deck
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-      ctx.beginPath();
-      ctx.roundRect(pl.x, pl.y, pl.w, 10, 4);
-      ctx.fill();
-      // Support struts
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
-      ctx.fillRect(pl.x + 12, pl.y + 10, 4, 7);
-      ctx.fillRect(pl.x + pl.w - 16, pl.y + 10, 4, 7);
-      // Glowing top rail (signals standable drop-through platform!)
-      ctx.fillStyle = arena.accent;
-      ctx.fillRect(pl.x + 4, pl.y, pl.w - 8, 2.5);
-      ctx.restore();
-    }
 
     for (const sp of spectators) {
       const sy = ARENA_Y - 26 + Math.abs(Math.sin(sp.bounce)) * -8;
@@ -7137,8 +6968,8 @@
     const rx = (typeof f.prevX === 'number') ? f.prevX + (f.x - f.prevX) * alpha : f.x;
     const ry = (typeof f.prevY === 'number') ? f.prevY + (f.y - f.prevY) * alpha : f.y;
     const suit = f.costume || COSTUMES[0];
-    const sid = suit.id || 'vigilante';
-    const isFlash = f.flashWhite > 0;
+    const isCatwoman = suit.id === 'catwoman';
+    const effectiveAccent = f.batTrim || (isCatwoman ? '#9d5c7a' : (suit.id === 'batwoman' ? '#ef4444' : (f.isBoss ? '#facc15' : suit.accent)));
     const speedRatio = Math.min(1, Math.abs(f.vx) / 320);
     const isMoving = Math.abs(f.vx) > 22;
     const runPhase = isMoving ? (f.animPhase || nowMs * 0.022) : nowMs * 0.005;
@@ -7148,43 +6979,11 @@
     ctx.save();
     const vibX = (hitstop > 0 && f.stunTimer > 0) ? (Math.sin(nowMs * 0.14) * 3.5) : 0;
     ctx.translate(rx + vibX, ry);
-
     if (f.invulnTimer > 0 && Math.floor(f.invulnTimer * 16) % 2 === 0) ctx.globalAlpha = 0.45;
-    const hitFlashOn = f.hitFlash > 0;
-    const swingStartOn = !hitFlashOn && f.attackTimer > 0.11;
-    const confirmXS = hitFlashOn ? 1.08 : (swingStartOn ? 1.05 : 1);
-    const confirmYS = hitFlashOn ? 0.92 : (swingStartOn ? 0.96 : 1);
-    ctx.scale(f.facing * f.scale * (f.sx || 1) * confirmXS, f.scale * (f.sy || 1) * confirmYS);
-    const isCatwoman = sid === 'catwoman';
-    const effectiveAccent = f.batTrim || (isCatwoman ? '#9d5c7a' : (sid === 'batwoman' ? '#ef4444' : (f.isBoss ? '#facc15' : suit.accent)));
-    // Grounded contact shadow (Mark of the Ninja / Calvino Noir) — crisp, altitude-scaled, zero blur
-    const groundY = (typeof ARENA_Y === 'number') ? ARENA_Y : ry;
-    const altitude = Math.max(0, groundY - ry);
-    const shadowScale = Math.max(0.32, 1 - altitude / 260);
-    const shadowPrevAlpha = ctx.globalAlpha;
-    ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
-    ctx.globalAlpha = shadowPrevAlpha * shadowScale;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, (f.grounded ? 22 : 14) * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = shadowPrevAlpha;
-    // P1 mirror-match readability ring + wet-rooftop accent reflection. draw() already skips fighters out of view.
-    if (f.grounded) {
-      ctx.fillStyle = effectiveAccent;
-      const fighterAlpha = ctx.globalAlpha;
-      ctx.globalAlpha = f.isPlayer ? 0.28 : 0.16;
-      ctx.beginPath();
-      ctx.ellipse(0, 5, f.isPlayer ? 22 : 17, 4.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = fighterAlpha;
-      if (f.isPlayer) {
-        ctx.strokeStyle = '#facc15';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.ellipse(0, 1, 22, 5.5, 0, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    }
+    // The first frames of a strike stretch forward a little.
+    const swingStart = f.attackTimer > 0.11;
+    ctx.scale(f.facing * f.scale * (f.sx || 1) * (swingStart ? 1.05 : 1), f.scale * (f.sy || 1) * (swingStart ? 0.96 : 1));
+    drawFloorMarks(f, ry, effectiveAccent);
 
     // Verlet spring offset in fighter-local coordinates (drives flowing tail/cape/scarf/whip tips!)
     let vdx = 0, vdy = 0;
@@ -7206,100 +7005,10 @@
     } else {
       drawCapeFighter(f, nowMs, rx, runPhase, isMoving, speedRatio, idleBob, vdx, vdy, effectiveAccent);
     }
-
-    // Titan Cape Emerald Defense Aura
-    if (f.titanTimer > 0) {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(52, 211, 153, 0.72)';
-      ctx.lineWidth = 2.6;
-      ctx.setLineDash([5, 4]);
-      ctx.beginPath();
-      ctx.ellipse(0, -30, 22, 36, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Bat-Surge golden power aura — 2-layer additive halo, zero shadowBlur
-    if (f.surgeTimer > 0) {
-      const pulse = Math.sin(performance.now() * 0.02) * 3;
-      // Layer 1: outer soft halo
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = 'rgba(250, 204, 21, 0.18)';
-      ctx.lineWidth = 11;
-      ctx.beginPath();
-      ctx.ellipse(0, -30, 26 + pulse, 40, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-      // Layer 2: inner bright core
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = getSuitArt(suit).surge;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.ellipse(0, -30, 24 + pulse, 38, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
+    drawPowerAuras(f, suit);
     if (!isCatwoman && f.attackTimer > 0) drawStrikeArm(f, suit, idleBob, punch, effectiveAccent);
-
-    // Parry shield arc (layered additive halo, zero shadowBlur)
-    const parryRingOn = typeof profile !== 'undefined' && profile && Array.isArray(profile.flair) && profile.flair.includes('parry_cyan') && f.isPlayer;
-    if (f.parryTimer > 0) {
-      const halfArc = Math.PI * (isCatwoman ? 0.36 : 0.65);
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = 'rgba(250, 204, 21, 0.32)';
-      ctx.lineWidth = 8.5;
-      ctx.beginPath();
-      ctx.arc(6, -32, 30, -halfArc, halfArc);
-      ctx.stroke();
-      ctx.restore();
-      ctx.strokeStyle = '#facc15';
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.arc(6, -32, 30, -halfArc, halfArc);
-      ctx.stroke();
-    }
-
-    // One tapered sweep per strike. The class stays fixed across hitstop.
-    // Radius aligned with melee hitbox reach (66/80/88 px) + layered additive gleam (no shadowBlur).
-    if (f.attackTimer > 0 && !isFlash) {
-      const strike = swingClass(f);
-      const radius = f.isDashAttack ? 58 : strike === 2 ? 52 : strike === 1 ? 44 : 40;
-      const start = strike === 2 ? -1.22 : strike === 1 ? -0.35 : -0.79;
-      const sweep = strike === 2 ? 2.14 : strike === 1 ? 1.52 : 1.32;
-      const slashColor = strike === 2 ? '#ff615b' : strike === 1 ? '#5ad6ff' : effectiveAccent;
-      ctx.save();
-      ctx.globalAlpha *= punch * 0.92;
-      ctx.translate(12, -36 + idleBob);
-      ctx.rotate((1 - punch) * (strike === 2 ? -0.6 : 0.48));
-      // Soft outer additive gleam
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha *= 0.38;
-      ctx.strokeStyle = slashColor;
-      ctx.lineWidth = strike === 2 ? 11 : 7.5;
-      ctx.beginPath();
-      ctx.arc(0, 0, radius - 1.5, start + sweep * 0.08, start + sweep * 0.92);
-      ctx.stroke();
-      ctx.restore();
-      // Core tapered slash crescent
-      ctx.fillStyle = slashColor;
-      ctx.beginPath();
-      ctx.arc(0, 0, radius, start, start + sweep);
-      ctx.arc(0, 0, radius - (strike === 2 ? 7 : 5), start + sweep * 0.76, start + sweep * 0.12, true);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.arc(0, 0, radius - 1, start + sweep * 0.18, start + sweep * 0.82);
-      ctx.stroke();
-      ctx.restore();
-    }
-
+    if (f.parryTimer > 0) drawParryShield(Math.PI * (isCatwoman ? 0.36 : 0.65));
+    if (f.attackTimer > 0 && !(f.flashWhite > 0)) drawSlash(f, idleBob, punch, effectiveAccent);
     ctx.restore();
 
     const topY = ry - 76 * f.scale;
@@ -7318,50 +7027,166 @@
       ctx.restore();
     }
     // Skip floating canvas nameplate in lobby (top-left profile badge already shows name; avoids overlapping CONTROLS bar)
-    if (gameState !== 'lobby') {
+    if (gameState !== 'lobby') drawNameplate(f, rx, topY, nowMs, viewScale);
+  }
+
+  // The contact shadow, a glow in the suit's colour, and the gold ring that marks you.
+  function drawFloorMarks(f, ry, accent) {
+    // Grounded contact shadow (Mark of the Ninja / Calvino Noir) — crisp, altitude-scaled, zero blur
+    const shadowScale = Math.max(0.32, 1 - Math.max(0, ARENA_Y - ry) / 260);
+    const fighterAlpha = ctx.globalAlpha;
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
+    ctx.globalAlpha = fighterAlpha * shadowScale;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, (f.grounded ? 22 : 14) * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = fighterAlpha;
+    // P1 mirror-match readability ring + wet-rooftop accent reflection. draw() already skips fighters out of view.
+    if (!f.grounded) return;
+    ctx.fillStyle = accent;
+    ctx.globalAlpha = f.isPlayer ? 0.28 : 0.16;
+    ctx.beginPath();
+    ctx.ellipse(0, 5, f.isPlayer ? 22 : 17, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = fighterAlpha;
+    if (!f.isPlayer) return;
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(0, 1, 22, 5.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  function drawPowerAuras(f, suit) {
+    // Titan Cape Emerald Defense Aura
+    if (f.titanTimer > 0) {
       ctx.save();
-      // Scale text independently of the arena on small touch displays. Keep long names bounded.
-      const mobileLabel = IS_COARSE_POINTER && viewScale * 12 < 11;
-      const fontSize = mobileLabel ? Math.min(20, Math.ceil(11 / viewScale)) : 12;
-      const fillColor = f.isPlayer ? '#facc15' : '#e2e8f0';
-      const sprite = getNameplateSprite(f.name, fillColor, fontSize, mobileLabel);
-      // Climb over the names already drawn in this frame. The list runs in drawing order.
-      let plateTopY = topY;
-      const line = fontSize + 4;
-      for (let i = 0; i < fighters.length && fighters[i] !== f; i++) {
-        const o = fighters[i];
-        if (!o.alive || Math.abs(o.x - f.x) > sprite.halfW * 2) continue;
-        if (Math.abs(o.plateY - plateTopY) < line) { plateTopY = o.plateY - line; i = -1; }
-      }
-      f.plateY = plateTopY;
-      ctx.drawImage(sprite.canvas, rx - sprite.halfW, plateTopY - sprite.baselineY, sprite.w, sprite.h);
-      if (f.isPlayer && gameState === 'playing' && !f.isBoss && !(f.attackWindup > 0) && !(f.speechTimer > 0)) {
-        const bob = Math.sin(nowMs * 0.008) * 3;
-        ctx.fillStyle = '#facc15';
-        ctx.beginPath();
-        const markerY = plateTopY - fontSize + bob;
-        ctx.moveTo(rx, markerY);
-        ctx.lineTo(rx - 5.5, markerY - 9);
-        ctx.lineTo(rx + 5.5, markerY - 9);
-        ctx.closePath();
-        ctx.fill();
-      }
-      if (f.speechTimer > 0 && f.speechText) {
-        ctx.font = '800 10px Inter, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'alphabetic';
-        const tw = f.speechWidth || (ctx.measureText(f.speechText).width + 12);
-        const bx = Math.max(tw / 2 + 8, Math.min(WORLD_W - tw / 2 - 8, rx));
-        ctx.translate(0, f.isBoss || f.attackWindup > 0 ? -30 : Math.min(0, 14 - fontSize));
-        ctx.fillStyle = f.isPlayer ? 'rgba(250,204,21,0.95)' : 'rgba(255,255,255,0.94)';
-        ctx.beginPath();
-        ctx.roundRect(bx - tw / 2, topY - 38, tw, 18, 6);
-        ctx.fill();
-        ctx.fillStyle = '#0f172a';
-        ctx.fillText(f.speechText, bx, topY - 26);
-      }
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.72)';
+      ctx.lineWidth = 2.6;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.ellipse(0, -30, 22, 36, 0, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.restore();
     }
+    // Bat-Surge golden power aura — 2-layer additive halo, zero shadowBlur
+    if (f.surgeTimer > 0) {
+      const pulse = Math.sin(performance.now() * 0.02) * 3;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      // Layer 1: outer soft halo
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.18)';
+      ctx.lineWidth = 11;
+      ctx.beginPath();
+      ctx.ellipse(0, -30, 26 + pulse, 40, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      // Layer 2: inner bright core
+      ctx.strokeStyle = getSuitArt(suit).surge;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(0, -30, 24 + pulse, 38, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // Parry shield arc (layered additive halo, zero shadowBlur)
+  function drawParryShield(halfArc) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.32)';
+    ctx.lineWidth = 8.5;
+    ctx.beginPath();
+    ctx.arc(6, -32, 30, -halfArc, halfArc);
+    ctx.stroke();
+    ctx.restore();
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(6, -32, 30, -halfArc, halfArc);
+    ctx.stroke();
+  }
+
+  // One tapered sweep per strike. The class stays fixed across hitstop.
+  // Radius aligned with melee hitbox reach (66/80/88 px) + layered additive gleam (no shadowBlur).
+  function drawSlash(f, idleBob, punch, accent) {
+    const strike = swingClass(f);
+    const radius = f.isDashAttack ? 58 : strike === 2 ? 52 : strike === 1 ? 44 : 40;
+    const start = strike === 2 ? -1.22 : strike === 1 ? -0.35 : -0.79;
+    const sweep = strike === 2 ? 2.14 : strike === 1 ? 1.52 : 1.32;
+    const slashColor = strike === 2 ? '#ff615b' : strike === 1 ? '#5ad6ff' : accent;
+    ctx.save();
+    ctx.globalAlpha *= punch * 0.92;
+    ctx.translate(12, -36 + idleBob);
+    ctx.rotate((1 - punch) * (strike === 2 ? -0.6 : 0.48));
+    // Soft outer additive gleam
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha *= 0.38;
+    ctx.strokeStyle = slashColor;
+    ctx.lineWidth = strike === 2 ? 11 : 7.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius - 1.5, start + sweep * 0.08, start + sweep * 0.92);
+    ctx.stroke();
+    ctx.restore();
+    // Core tapered slash crescent
+    ctx.fillStyle = slashColor;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, start, start + sweep);
+    ctx.arc(0, 0, radius - (strike === 2 ? 7 : 5), start + sweep * 0.76, start + sweep * 0.12, true);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius - 1, start + sweep * 0.18, start + sweep * 0.82);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawNameplate(f, rx, topY, nowMs, viewScale) {
+    ctx.save();
+    // Scale text independently of the arena on small touch displays. Keep long names bounded.
+    const mobileLabel = IS_COARSE_POINTER && viewScale * 12 < 11;
+    const fontSize = mobileLabel ? Math.min(20, Math.ceil(11 / viewScale)) : 12;
+    const fillColor = f.isPlayer ? '#facc15' : '#e2e8f0';
+    const sprite = getNameplateSprite(f.name, fillColor, fontSize, mobileLabel);
+    // Climb over the names already drawn in this frame. The list runs in drawing order.
+    let plateTopY = topY;
+    const line = fontSize + 4;
+    for (let i = 0; i < fighters.length && fighters[i] !== f; i++) {
+      const o = fighters[i];
+      if (!o.alive || Math.abs(o.x - f.x) > sprite.halfW * 2) continue;
+      if (Math.abs(o.plateY - plateTopY) < line) { plateTopY = o.plateY - line; i = -1; }
+    }
+    f.plateY = plateTopY;
+    ctx.drawImage(sprite.canvas, rx - sprite.halfW, plateTopY - sprite.baselineY, sprite.w, sprite.h);
+    if (f.isPlayer && gameState === 'playing' && !f.isBoss && !(f.attackWindup > 0) && !(f.speechTimer > 0)) {
+      const bob = Math.sin(nowMs * 0.008) * 3;
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      const markerY = plateTopY - fontSize + bob;
+      ctx.moveTo(rx, markerY);
+      ctx.lineTo(rx - 5.5, markerY - 9);
+      ctx.lineTo(rx + 5.5, markerY - 9);
+      ctx.closePath();
+      ctx.fill();
+    }
+    if (f.speechTimer > 0 && f.speechText) {
+      ctx.font = '800 10px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      const tw = f.speechWidth || (ctx.measureText(f.speechText).width + 12);
+      const bx = Math.max(tw / 2 + 8, Math.min(WORLD_W - tw / 2 - 8, rx));
+      ctx.translate(0, f.isBoss || f.attackWindup > 0 ? -30 : Math.min(0, 14 - fontSize));
+      ctx.fillStyle = f.isPlayer ? 'rgba(250,204,21,0.95)' : 'rgba(255,255,255,0.94)';
+      ctx.beginPath();
+      ctx.roundRect(bx - tw / 2, topY - 38, tw, 18, 6);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillText(f.speechText, bx, topY - 26);
+    }
+    ctx.restore();
   }
 
   // Keep only the unchanging layers. Limbs, hair, blinks, hits and custom trim stay live.
@@ -8046,8 +7871,10 @@
     return lobbyCam;
   }
 
-  function draw(alpha = 1) {
-    lastDrawAlpha = alpha;
+  // Where the camera looks in this frame, in world units and screen pixels. One object, reused.
+  const view = { scale: 1, x: 0, y: 0, camX: 0, shakeX: 0, shakeY: 0, portrait: false, roaming: false, spot: null };
+
+  function aimView() {
     const isPortrait = height > width * 1.05;
     let scale = Math.min(width / WORLD_W, height / WORLD_H);
     let camCenterX = WORLD_W / 2;
@@ -8061,32 +7888,64 @@
       scale = Math.max(scale, height * (isPortrait ? 0.95 : 1) / WORLD_H);
       camCenterX = isPortrait ? 505 : WORLD_W / 2;
     }
-    const offsetX = width / 2 - camCenterX * scale + (spot && !isPortrait ? width * 0.18 : 0);
     const touchActiveLandscape = !isPortrait && gameState === 'playing' && height <= 520 && (!document.body.classList.contains('desktop-mode') || document.body.classList.contains('force-touch'));
     const landscapeLift = touchActiveLandscape ? Math.min(54, height * 0.12) : 0;
-    const offsetY = (height - WORLD_H * scale) / 2 - landscapeLift;
+    const inFight = gameState === 'playing' || gameState === 'gameover';
+    const shaking = inFight && shakeMag > 0.15;
+    view.scale = scale;
+    view.x = width / 2 - camCenterX * scale + (spot && !isPortrait ? width * 0.18 : 0);
+    view.y = (height - WORLD_H * scale) / 2 - landscapeLift;
+    view.camX = camCenterX;
+    view.shakeX = (shaking ? (Math.random() - 0.5) * shakeMag * 2 : 0) + (inFight ? camKickX : 0);
+    view.shakeY = (shaking ? (Math.random() - 0.5) * shakeMag * 2 : 0) + (inFight ? camKickY : 0);
+    view.portrait = isPortrait;
+    view.roaming = isPortrait && gameState === 'playing';
+    view.spot = spot;
+  }
+
+  // One frame, from the sky forward. alpha says how far we are between the last two steps.
+  function draw(alpha = 1) {
+    lastDrawAlpha = alpha;
+    aimView();
+    const { scale, spot } = view;
 
     ctx.save();
-    const allowShake = (gameState === 'playing' || gameState === 'gameover') && shakeMag > 0.15;
-    const sx = (allowShake ? (Math.random() - 0.5) * shakeMag * 2 : 0) + (gameState === 'playing' || gameState === 'gameover' ? camKickX : 0);
-    const sy = (allowShake ? (Math.random() - 0.5) * shakeMag * 2 : 0) + (gameState === 'playing' || gameState === 'gameover' ? camKickY : 0);
-    const roaming = isPortrait && gameState === 'playing';
-    const painted = drawScenePlate(scale, offsetX, offsetY, camCenterX, sx, sy, roaming);
+    const painted = drawScenePlate(scale, view.x, view.y, view.camX, view.shakeX, view.shakeY, view.roaming);
     if (!painted) {
       ctx.fillStyle = '#050811';
       ctx.fillRect(0, 0, width, height);
     }
-    ctx.translate(offsetX + sx, offsetY + sy);
+    ctx.translate(view.x + view.shakeX, view.y + view.shakeY);
     ctx.scale(scale, scale);
 
-    drawBackground(camCenterX, painted);
+    drawBackground(view.camX, painted);
     if (spot) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.translate(spot.x - WORLD_W * 0.5 * spot.k, spot.y - ARENA_Y * spot.k);
       ctx.scale(spot.k, spot.k);
     }
     drawArena();
-    // Ring-out vertical light beams (zero per-frame gradient allocation)
+    drawRingBeams();
+    drawTrails();
+    if (gameState === 'lobby') drawLobbyHero();
+    else drawFighters(alpha);
+    for (const cr of crates) drawCrate(cr, alpha);
+    for (const pr of projectiles) drawBatarang(pr, alpha);
+    drawParticles();
+    drawPopups();
+    ctx.restore();
+
+    // Subtle cinematic edge vignette (cached on resize for zero GC churn)
+    if (cachedVigGrad && !perfLowMode && !painted) {
+      ctx.fillStyle = cachedVigGrad;
+      ctx.fillRect(0, 0, width, height);
+    }
+    if (view.roaming) drawThreatArrows();
+    drawImpactFlash();
+  }
+
+  // Ring-out vertical light beams (zero per-frame gradient allocation)
+  function drawRingBeams() {
     for (const bm of ringBeams) {
       const a = Math.max(0, bm.life / bm.maxLife);
       ctx.save();
@@ -8099,7 +7958,10 @@
       if (a > .38) drawImpactStar(impactStar, bm.x, ARENA_Y - 28, bm.color, 1.2 + (1 - a) * 2, bm.x < WORLD_W / 2 ? 1 : -1, (a - .38) * 1.6);
       ctx.restore();
     }
-    // Afterimage knockback trails (single globalAlpha reset, zero save/restore churn)
+  }
+
+  // Afterimage knockback trails (single globalAlpha reset, zero save/restore churn)
+  function drawTrails() {
     for (let i = 0; i < trails.length; i++) {
       const tr = trails[i];
       ctx.globalAlpha = (tr.life / tr.maxLife) * 0.28;
@@ -8109,127 +7971,113 @@
       ctx.fill();
     }
     ctx.globalAlpha = 1;
-    if (gameState === 'lobby') {
-      const eq = getEquippedCostume();
-      const t = performance.now() * 0.003;
-      const lobbyHero = {
-        id: 'lobbyHero',
-        closeUp: true,
-        name: profile.name || getDefaultSuitName(eq),
-        isPlayer: true,
-        isBoss: false,
-        alive: true,
-        costume: eq,
-        accent: (profile.batStyle && profile.batStyle.trim) || eq.accent,
-        batEars: (profile.batStyle && profile.batStyle.ears) || 'classic',
-        batEmblem: (profile.batStyle && profile.batStyle.emblem) || 'wing',
-        batTrim: (profile.batStyle && profile.batStyle.trim) || '',
-        suit: eq.suit,
-        cape: eq.cape,
-        x: WORLD_W * 0.5,
-        y: ARENA_Y + Math.sin(t * 1.6) * 1.2,
-        vx: 0,
-        vy: 0,
-        facing: Math.sin(t * 0.35) >= 0 ? 1 : -1,
-        scale: LOBBY_HERO_SCALE,
-        damage: 0,
-        stocks: 1,
-        grounded: true,
-        attackWindup: 0,
-        attackTimer: 0,
-        parryTimer: 0,
-        stunTimer: 0,
-        invulnTimer: 0,
-        dashTimer: 0,
-        speechTimer: 0,
-        speechText: ''
-      };
-      // Cached spotlight halo under hero on the rooftop (zero per-frame radialGradient allocation)
-      const spotKey = isCatwomanPov() ? 'cw' : eq.accent;
-      if (spotKey !== cachedLobbySpotKey || !cachedLobbySpotGrad) {
-        cachedLobbySpotKey = spotKey;
-        cachedLobbySpotGrad = ctx.createRadialGradient(WORLD_W * 0.5, ARENA_Y, 8, WORLD_W * 0.5, ARENA_Y, 110);
-        cachedLobbySpotGrad.addColorStop(0, isCatwomanPov() ? '#f472b655' : (eq.accent + '44'));
-        cachedLobbySpotGrad.addColorStop(1, 'rgba(0,0,0,0)');
-      }
-      ctx.fillStyle = cachedLobbySpotGrad;
-      ctx.beginPath();
-      ctx.ellipse(lobbyHero.x, ARENA_Y + 4, 110, 24, 0, 0, Math.PI * 2);
-      ctx.fill();
-      drawFighter(lobbyHero, performance.now(), 1);
-    } else {
-      const nowDraw = performance.now();
-      // Leave room for extended limbs and cached labels. Threat arrows render separately.
-      const center = camCenterX - sx / scale;
-      const halfView = width / (2 * scale);
-      for (const f of fighters) {
-        if (isPortrait && gameState === 'playing' && !f.isPlayer && !(f.speechTimer > 0)) {
-          const reach = halfView + Math.max(128, 100 * (f.scale || 1));
-          const prev = f.prevX ?? f.x;
-          if (Math.min(prev, f.x) > center + reach || Math.max(prev, f.x) < center - reach) continue;
-        }
-        drawFighter(f, nowDraw, alpha, scale);
-      }
-    }
+  }
 
-    // Render 11 PM Bat-Gadget Supply Crates (interpolated!)
-    for (const cr of crates) {
-      const crX = (typeof cr.prevX === 'number') ? cr.prevX + (cr.x - cr.prevX) * alpha : cr.x;
-      const crY = (typeof cr.prevY === 'number') ? cr.prevY + (cr.y - cr.prevY) * alpha : cr.y;
-      ctx.save();
-      const pulse = 0.75 + Math.sin(performance.now() * 0.01) * 0.25;
-      const col = cr.kind === 'surge' ? '#facc15' : cr.kind === 'triple' ? '#38bdf8' : '#34d399';
-      if (!cr.grounded) {
-        ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
-        ctx.lineWidth = 1.3;
-        ctx.beginPath();
-        ctx.moveTo(crX - 10, crY - 26); ctx.lineTo(crX - 18, crY - 46);
-        ctx.moveTo(crX + 10, crY - 26); ctx.lineTo(crX + 18, crY - 46);
-        ctx.stroke();
-        ctx.fillStyle = col;
-        ctx.beginPath();
-        ctx.arc(crX, crY - 46, 19, Math.PI, 0);
-        ctx.fill();
+  // The fighter behind the menus. closeUp paints it fresh, because the stored pictures blur at this size.
+  const lobbyHero = {
+    id: 'lobbyHero', closeUp: true, isPlayer: true, isBoss: false, alive: true, grounded: true,
+    x: WORLD_W * 0.5, vx: 0, vy: 0, scale: LOBBY_HERO_SCALE, damage: 0, stocks: 1,
+    attackWindup: 0, attackTimer: 0, parryTimer: 0, stunTimer: 0, invulnTimer: 0, dashTimer: 0, speechTimer: 0, speechText: ''
+  };
+  function drawLobbyHero() {
+    const suit = getEquippedCostume();
+    const style = profile.batStyle || {};
+    const t = performance.now() * 0.003;
+    lobbyHero.name = profile.name || getDefaultSuitName(suit);
+    lobbyHero.costume = suit;
+    lobbyHero.accent = style.trim || suit.accent;
+    lobbyHero.batEars = style.ears || 'classic';
+    lobbyHero.batEmblem = style.emblem || 'wing';
+    lobbyHero.batTrim = style.trim || '';
+    lobbyHero.y = ARENA_Y + Math.sin(t * 1.6) * 1.2;
+    lobbyHero.facing = Math.sin(t * 0.35) >= 0 ? 1 : -1;
+    // Cached spotlight halo under hero on the rooftop (zero per-frame radialGradient allocation)
+    const spotKey = isCatwomanPov() ? 'cw' : suit.accent;
+    if (spotKey !== cachedLobbySpotKey || !cachedLobbySpotGrad) {
+      cachedLobbySpotKey = spotKey;
+      cachedLobbySpotGrad = ctx.createRadialGradient(WORLD_W * 0.5, ARENA_Y, 8, WORLD_W * 0.5, ARENA_Y, 110);
+      cachedLobbySpotGrad.addColorStop(0, isCatwomanPov() ? '#f472b655' : (suit.accent + '44'));
+      cachedLobbySpotGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    }
+    ctx.fillStyle = cachedLobbySpotGrad;
+    ctx.beginPath();
+    ctx.ellipse(lobbyHero.x, ARENA_Y + 4, 110, 24, 0, 0, Math.PI * 2);
+    ctx.fill();
+    drawFighter(lobbyHero, performance.now(), 1);
+  }
+
+  function drawFighters(alpha) {
+    const nowDraw = performance.now();
+    // Leave room for extended limbs and cached labels. Threat arrows render separately.
+    const center = view.camX - view.shakeX / view.scale;
+    const halfView = width / (2 * view.scale);
+    for (const f of fighters) {
+      if (view.roaming && !f.isPlayer && !(f.speechTimer > 0)) {
+        const reach = halfView + Math.max(128, 100 * (f.scale || 1));
+        const prev = f.prevX ?? f.x;
+        if (Math.min(prev, f.x) > center + reach || Math.max(prev, f.x) < center - reach) continue;
       }
-      ctx.fillStyle = '#0f172a';
-      ctx.strokeStyle = col;
-      ctx.lineWidth = 2.4;
-      ctx.globalAlpha = pulse;
+      drawFighter(f, nowDraw, alpha, view.scale);
+    }
+  }
+
+  function drawCrate(cr, alpha) {
+    const x = cr.prevX === undefined ? cr.x : cr.prevX + (cr.x - cr.prevX) * alpha;
+    const y = cr.prevY === undefined ? cr.y : cr.prevY + (cr.y - cr.prevY) * alpha;
+    const col = cr.kind === 'surge' ? '#facc15' : cr.kind === 'triple' ? '#38bdf8' : '#34d399';
+    ctx.save();
+    if (!cr.grounded) {
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+      ctx.lineWidth = 1.3;
       ctx.beginPath();
-      ctx.roundRect(crX - 14, crY - 28, 28, 28, 5);
-      ctx.fill();
+      ctx.moveTo(x - 10, y - 26); ctx.lineTo(x - 18, y - 46);
+      ctx.moveTo(x + 10, y - 26); ctx.lineTo(x + 18, y - 46);
       ctx.stroke();
-      ctx.globalAlpha = 1;
       ctx.fillStyle = col;
-      ctx.font = 'bold 14px "Segoe UI Symbol", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(cr.kind === 'surge' ? '⚡' : cr.kind === 'triple' ? '🦇' : '🛡', crX, crY - 14);
-      ctx.textBaseline = 'alphabetic';
-      ctx.restore();
-    }
-
-    for (const pr of projectiles) {
-      const prX = (typeof pr.prevX === 'number') ? pr.prevX + (pr.x - pr.prevX) * alpha : pr.x;
-      const prY = (typeof pr.prevY === 'number') ? pr.prevY + (pr.y - pr.prevY) * alpha : pr.y;
-      ctx.save();
-      ctx.translate(prX, prY);
-      ctx.rotate(pr.angle);
-      ctx.fillStyle = pr.color;
       ctx.beginPath();
-      ctx.moveTo(0, -4);
-      ctx.lineTo(14, -10);
-      ctx.lineTo(6, 0);
-      ctx.lineTo(14, 10);
-      ctx.lineTo(0, 4);
-      ctx.lineTo(-14, 10);
-      ctx.lineTo(-6, 0);
-      ctx.lineTo(-14, -10);
-      ctx.closePath();
+      ctx.arc(x, y - 46, 19, Math.PI, 0);
       ctx.fill();
-      ctx.restore();
     }
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2.4;
+    ctx.globalAlpha = 0.75 + Math.sin(performance.now() * 0.01) * 0.25;
+    ctx.beginPath();
+    ctx.roundRect(x - 14, y - 28, 28, 28, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = col;
+    ctx.font = 'bold 14px "Segoe UI Symbol", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(cr.kind === 'surge' ? '⚡' : cr.kind === 'triple' ? '🦇' : '🛡', x, y - 14);
+    ctx.textBaseline = 'alphabetic';
+    ctx.restore();
+  }
 
+  function drawBatarang(pr, alpha) {
+    const x = pr.prevX === undefined ? pr.x : pr.prevX + (pr.x - pr.prevX) * alpha;
+    const y = pr.prevY === undefined ? pr.y : pr.prevY + (pr.y - pr.prevY) * alpha;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(pr.angle);
+    ctx.fillStyle = pr.color;
+    ctx.beginPath();
+    ctx.moveTo(0, -4);
+    ctx.lineTo(14, -10);
+    ctx.lineTo(6, 0);
+    ctx.lineTo(14, 10);
+    ctx.lineTo(0, 4);
+    ctx.lineTo(-14, 10);
+    ctx.lineTo(-6, 0);
+    ctx.lineTo(-14, -10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawParticles() {
     if (particleCount > 0) {
       ctx.save();
       const baseT = ctx.getTransform();
@@ -8252,26 +8100,32 @@
           drawImpactStar(pt.shape === 'parry' ? counterStar : impactStar, pt.x, pt.y, pt.color,
             pt.size * (1.45 - fade * .65), pt.direction, Math.min(1, fade * 2));
         } else {
-          ctx.globalAlpha = fade;
-          ctx.fillStyle = pt.color;
-          ctx.beginPath();
-          // Preserve the fast streak and give even a stationary spark a visible tip.
-          const speed = Math.sqrt(pt.vx * pt.vx + pt.vy * pt.vy);
-          const ux = speed ? pt.vx / speed : 0;
-          const uy = speed ? pt.vy / speed : -1;
-          const length = Math.max(speed * .055, pt.size * 1.5);
-          const halfWidth = Math.max(speed * .01, pt.size * .42);
-          ctx.moveTo(pt.x - ux * length, pt.y - uy * length);
-          ctx.lineTo(pt.x - uy * halfWidth, pt.y + ux * halfWidth);
-          ctx.lineTo(pt.x + uy * halfWidth, pt.y - ux * halfWidth);
-          ctx.fill();
+          drawSpark(pt, fade);
         }
         ctx.setTransform(baseT);
       }
       ctx.restore();
     }
     ctx.globalAlpha = 1;
+  }
 
+  // Preserve the fast streak and give even a stationary spark a visible tip.
+  function drawSpark(pt, fade) {
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = pt.color;
+    ctx.beginPath();
+    const speed = Math.sqrt(pt.vx * pt.vx + pt.vy * pt.vy);
+    const ux = speed ? pt.vx / speed : 0;
+    const uy = speed ? pt.vy / speed : -1;
+    const length = Math.max(speed * .055, pt.size * 1.5);
+    const halfWidth = Math.max(speed * .01, pt.size * .42);
+    ctx.moveTo(pt.x - ux * length, pt.y - uy * length);
+    ctx.lineTo(pt.x - uy * halfWidth, pt.y + ux * halfWidth);
+    ctx.lineTo(pt.x + uy * halfWidth, pt.y - ux * halfWidth);
+    ctx.fill();
+  }
+
+  function drawPopups() {
     for (const pp of popups) {
       ctx.save();
       ctx.globalAlpha = Math.max(0, pp.life / pp.maxLife);
@@ -8284,47 +8138,44 @@
       ctx.fillText(pp.text, pp.x, pp.y);
       ctx.restore();
     }
+  }
 
+  // Portrait Off-Screen Threat Indicators (rivals & incoming Batarangs outside viewport)
+  function drawThreatArrows() {
+    ctx.save();
+    for (const f of fighters) {
+      const side = f.isPlayer || !f.alive ? 0 : offScreenSide(f.x);
+      if (!side) continue;
+      const iy = threatHeight(f.y - 34);
+      const ix = side < 0 ? 16 : width - 16;
+      ctx.fillStyle = f.isBoss ? '#facc15' : '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(ix + side * 8, iy);
+      ctx.lineTo(ix - side * 6, iy - 7);
+      ctx.lineTo(ix - side * 6, iy + 7);
+      ctx.closePath();
+      ctx.fill();
+    }
+    for (const pr of projectiles) {
+      const side = offScreenSide(pr.x);
+      if (!side) continue;
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(side < 0 ? 18 : width - 18, threatHeight(pr.y), 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
+  }
+  function offScreenSide(x) {
+    const half = (width / 2) / view.scale;
+    return x < view.camX - half + 18 ? -1 : (x > view.camX + half - 18 ? 1 : 0);
+  }
+  function threatHeight(y) {
+    return Math.max(92, Math.min(height - 150, view.y + y * view.scale));
+  }
 
-    // Subtle cinematic edge vignette (cached on resize for zero GC churn)
-    if (cachedVigGrad && !perfLowMode && !painted) {
-      ctx.fillStyle = cachedVigGrad;
-      ctx.fillRect(0, 0, width, height);
-    }
-    // Portrait Off-Screen Threat Indicators (rivals & incoming Batarangs outside viewport)
-    if (isPortrait && gameState === 'playing') {
-      const leftBound = camCenterX - (width / 2) / scale + 18;
-      const rightBound = camCenterX + (width / 2) / scale - 18;
-      ctx.save();
-      for (const f of fighters) {
-        if (f.isPlayer || !f.alive) continue;
-        const side = f.x < leftBound ? -1 : (f.x > rightBound ? 1 : 0);
-        if (!side) continue;
-        const iy = Math.max(92, Math.min(height - 150, offsetY + (f.y - 34) * scale));
-        const ix = side < 0 ? 16 : width - 16;
-        ctx.fillStyle = f.isBoss ? '#facc15' : '#ef4444';
-        ctx.beginPath();
-        ctx.moveTo(ix + side * 8, iy);
-        ctx.lineTo(ix - side * 6, iy - 7);
-        ctx.lineTo(ix - side * 6, iy + 7);
-        ctx.closePath();
-        ctx.fill();
-      }
-      for (const pr of projectiles) {
-        const side = pr.x < leftBound ? -1 : (pr.x > rightBound ? 1 : 0);
-        if (!side) continue;
-        const iy = Math.max(92, Math.min(height - 150, offsetY + pr.y * scale));
-        const ix = side < 0 ? 18 : width - 18;
-        ctx.fillStyle = '#fde047';
-        ctx.beginPath();
-        ctx.arc(ix, iy, 5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
-
-    // Brief high-impact screen-edge flash on Lethal Spark / Counter / Surge / Spike
+  // Brief high-impact screen-edge flash on Lethal Spark / Counter / Surge / Spike
+  function drawImpactFlash() {
     if (impactFlash > 0.01 && (gameState === 'playing' || gameState === 'gameover')) {
       ctx.save();
       ctx.globalAlpha = Math.min(0.28, impactFlash * 1.15);
@@ -8452,7 +8303,7 @@
       arenaId: getActiveArena().id,
       touchMode: profile.touchMode,
       batStyle: profile.batStyle,
-      platformCount: getActivePlatforms().length,
+      platformCount: getActiveArena().platforms.length,
       activeCrates: crates.length,
       botStates: fighters.filter(f => !f.isPlayer && f.alive).map(b => `${b.name}:${b.aiState}`),
       playerTitle: getAchievementsState().title,
@@ -9030,7 +8881,7 @@
       add(row, 'span', 'seat-note', notes.join(' · '));
     }
     renderOnlineSuits();
-    if (typeof syncOnlineDoor === 'function') syncOnlineDoor();
+    syncOnlineDoor();
     if (gameState === 'lobby' && onlineRole) setOnlineStatus(describeOnlineRoom());
     if (!endOverlay.classList.contains('hidden')) syncOnlineEndScreen();
     if (btnOnlineStart) {
@@ -9086,7 +8937,7 @@
     if (matchSocket !== onlineWs) return;
     const now = performance.now();
     if (hostWentSilent(now)) {
-      const code = typeof onlineRoomCode === 'string' ? onlineRoomCode : '';
+      const code = onlineRoomCode;
       goToLobby();
       showMobileToast('The host stopped responding. Back in the room.', 4000);
       if (code) rejoinOnlineRoom(code);
@@ -9094,7 +8945,7 @@
     }
     if (onlineRole === 'host') {
       // A guest whose phone froze keeps an open socket. Let a bot cover the seat.
-      for (const rec of Object.values(typeof remoteInputs === 'object' ? remoteInputs : {})) {
+      for (const rec of Object.values(remoteInputs)) {
         if (!rec.keepsAlive || rec.silent || rec.disconnected || now - rec.lastAt < 4000) continue;
         rec.silent = true;
         rec.keys.left = rec.keys.right = rec.keys.down = false;
@@ -9282,6 +9133,169 @@
     }
   }
 
+  // What each message from the room does, by its type. msg.pid is stamped by the room, never by a player.
+  const ROOM_MESSAGES = {
+    __proto__: null,
+    welcome(msg, code) {
+      onlineRole = msg.role;
+      onlineSelfPid = msg.pid || (msg.role === 'host' ? 'p1' : 'p2');
+      onlineRoomCode = msg.code || code;
+      onlineRetryCount = 0;
+    },
+    room_state(msg) {
+      // The room answered without giving our fighter back: that match is over.
+      if (onlineResumePending) backToOnlineRoom('That match has ended. You are back in the room.');
+      onlinePlayers = Array.isArray(msg.players) ? msg.players.slice(0, 4) : [];
+      onlineMatchRunning = onlinePlayers.some(pl => pl && pl.playing);
+      onlineGuestDisconnected = onlinePlayers.length < 2;
+      renderOnlineRoster();
+    },
+    start(msg) {
+      startOnlineMatch(msg.arena, msg.players);
+    },
+    resume(msg) {
+      const live = onlineMode && gameState === 'playing';
+      onlineResumePending = false;
+      if (!live) {
+        startOnlineMatch(msg.arena, msg.players);
+        introTimer = 0;
+      }
+      showBanner('You are back in the fight!', 1.8, 'gold');
+    },
+    peer_back(msg) {
+      if (!onlineMode || gameState !== 'playing') return;
+      if (onlineRole === 'host') {
+        const rec = ensureRemoteInput(msg.pid);
+        rec.disconnected = rec.silent = false;
+        rec.ackSeq = rec.lastAt = 0;
+        onlineGuestDisconnected = false;
+      }
+      const back = fighters.find(ff => ff.id === msg.pid);
+      if (back) showBanner(`${back.name} is back!`, 1.8, 'sky');
+    },
+    peer_left(msg) {
+      if (onlineMode && gameState === 'playing') peerLeftFight(msg);
+      else peerLeftRoom(msg);
+    },
+    input(msg) {
+      if (onlineRole === 'host' && gameState === 'playing') takeGuestInput(msg);
+    },
+    state(msg) {
+      if (onlineRole !== 'guest') return;
+      guestTargetState = msg;
+      if (msg.ackByPid && onlineSelfPid && typeof msg.ackByPid[onlineSelfPid] === 'number') {
+        guestAckSeq = msg.ackByPid[onlineSelfPid];
+      } else if (typeof msg.ack === 'number') {
+        guestAckSeq = msg.ack;
+      }
+      lastGuestSnapAt = performance.now();
+      guestSnapDirty = true;
+      noteGuestSnapshot(msg, lastGuestSnapAt);
+    },
+    pong(msg) {
+      onlineLastPongAt = performance.now();
+      const pingEl = document.getElementById('hudPingPill');
+      if (!pingEl || typeof msg.t !== 'number') return;
+      const rtt = Math.max(1, Date.now() - msg.t);
+      lastOnlineRttMs = lastOnlineRttMs > 0 ? (lastOnlineRttMs * 0.8 + rtt * 0.2) : rtt;
+      pingEl.textContent = `${rtt}ms`;
+      pingEl.classList.toggle('text-emerald-300', rtt < 60);
+      pingEl.classList.toggle('text-amber-300', rtt >= 60 && rtt < 130);
+      pingEl.classList.toggle('text-red-400', rtt >= 130);
+    },
+    event(msg) {
+      const read = ROOM_EVENTS[msg.kind];
+      if (read) read(msg);
+    },
+    error(msg) {
+      onlineRefusal = String(msg.message || 'Room error.').slice(0, 80);
+      setOnlineStatus(onlineRefusal);
+    }
+  };
+
+  const ROOM_EVENTS = {
+    __proto__: null,
+    fx(msg) {
+      handleOnlineFx(msg);
+    },
+    emote(msg) {
+      if (!onlineMode || gameState !== 'playing') return;
+      const sender = fighters.find(ff => ff.id === msg.pid && ff.alive);
+      if (sender) setSpeech(sender, EMOTE_TEXT[msg.emote] || '🦇', 1.8);
+    },
+    rematch_req(msg) {
+      if (onlineRole !== 'host') return;
+      if (msg.pid) onlineRematchVotes.add(msg.pid);
+      const votes = onlineRematchVotes.size;
+      setEndNote(`${votes > 1 ? `${votes} players` : 'A player'} asked for a rematch. Tap Rematch to start.`);
+    },
+    match_end(msg) {
+      if (onlineRole !== 'guest') return;
+      onlineMatchRunning = false;
+      for (const pl of onlinePlayers) pl.playing = false;
+      renderOnlineRoster();
+      if (!onlineMode || gameState !== 'playing' || (msg.from && msg.from !== 'host')) return;
+      const winFighter = fighters.find(ff => ff.id === msg.winnerId) || fighters[0];
+      if (winFighter) finishMatch(winFighter, String(msg.reason || 'Online match finished!').slice(0, 80));
+    }
+  };
+
+  // Host only: one packet of a guest's keys. Packets that arrive late or twice are dropped.
+  function takeGuestInput(msg) {
+    const pid = typeof msg.pid === 'string' && msg.pid ? msg.pid : 'p2';
+    const rec = ensureRemoteInput(pid);
+    if (typeof msg.seq === 'number') {
+      if (msg.seq <= rec.ackSeq) return;
+      rec.ackSeq = msg.seq;
+    }
+    rec.lastAt = performance.now();
+    rec.silent = false;
+    if (msg.ka) rec.keepsAlive = true;
+    pressRemote(msg, rec.keys, rec.buffer);
+    if (pid === 'p2') {
+      lastGuestAckSeq = rec.ackSeq;
+      pressRemote(msg, remoteKeys, remoteBuffer);
+    }
+  }
+
+  function pressRemote(msg, remoteKeys, remoteBuffer) {
+    remoteKeys.left = !!msg.l;
+    remoteKeys.right = !!msg.r;
+    remoteKeys.down = !!msg.d;
+    if (msg.j) remoteBuffer.jump = 0.13;
+    if (msg.cut) remoteBuffer.cut = 0.13;
+    if (msg.p) remoteBuffer.punch = 0.13;
+    if (msg.pa) remoteBuffer.parry = 0.13;
+    if (msg.da) remoteBuffer.dash = 0.13;
+    if (msg.b) remoteBuffer.batarang = 0.13;
+    if (msg.s) remoteBuffer.surge = 0.13;
+  }
+
+  function peerLeftFight(msg) {
+    if (msg.playing === false) return; // someone who was only watching
+    if (onlineRole === 'host') {
+      const leftPid = msg.pid || 'p2';
+      const rec = remoteInputs[leftPid];
+      if (rec) rec.disconnected = true;
+      if (!Object.values(remoteInputs).some(r => !r.disconnected)) onlineGuestDisconnected = true;
+      showBanner(`${leftPid.toUpperCase()} disconnected — Bot took over`, 2.6, 'sky');
+    } else if (msg.role === 'host') {
+      // The room never hands over a running match. Rejoin, and the first one back hosts.
+      const room = onlineRoomCode;
+      goToLobby();
+      rejoinOnlineRoom(room);
+      showMobileToast('The host left. You are back in the room.', 3500);
+    } else {
+      showBanner(`${String(msg.pid || 'A fighter').toUpperCase()} left — Bot took over`, 2.2, 'sky');
+    }
+  }
+
+  function peerLeftRoom(msg) {
+    if (msg.pid && remoteInputs[msg.pid]) remoteInputs[msg.pid].disconnected = true;
+    if (!Object.values(remoteInputs).some(r => !r.disconnected)) onlineGuestDisconnected = true;
+    if (!endOverlay.classList.contains('hidden')) setEndNote('A player left the room.');
+  }
+
   function openOnlineSocket(code) {
     const wsUrl = `${getOnlineWsBase()}/room/${code}?sid=${getOnlineSid()}`;
     let ws;
@@ -9312,135 +9326,8 @@
       if (ws !== onlineWs) return;
       let msg;
       try { msg = JSON.parse(ev.data); } catch (_) { return; }
-      if (msg.type === 'welcome') {
-        onlineRole = msg.role;
-        onlineSelfPid = msg.pid || (msg.role === 'host' ? 'p1' : 'p2');
-        onlineRoomCode = msg.code || code;
-        onlineRetryCount = 0;
-      } else if (msg.type === 'room_state') {
-        // The room answered without giving our fighter back: that match is over.
-        if (onlineResumePending) backToOnlineRoom('That match has ended. You are back in the room.');
-        onlinePlayers = Array.isArray(msg.players) ? msg.players.slice(0, 4) : [];
-        onlineMatchRunning = onlinePlayers.some(pl => pl && pl.playing);
-        onlineGuestDisconnected = onlinePlayers.length < 2;
-        renderOnlineRoster();
-      } else if (msg.type === 'resume') {
-        const live = onlineMode && gameState === 'playing';
-        onlineResumePending = false;
-        if (!live) {
-          startOnlineMatch(msg.arena, msg.players);
-          introTimer = 0;
-        }
-        showBanner('You are back in the fight!', 1.8, 'gold');
-      } else if (msg.type === 'peer_back') {
-        const rec = onlineRole === 'host' && onlineMode && gameState === 'playing' ? ensureRemoteInput(msg.pid) : null;
-        if (rec) {
-          rec.disconnected = rec.silent = false;
-          rec.ackSeq = rec.lastAt = 0;
-          onlineGuestDisconnected = false;
-        }
-        const back = onlineMode && gameState === 'playing' && fighters.find(ff => ff.id === msg.pid);
-        if (back) showBanner(`${back.name} is back!`, 1.8, 'sky');
-      } else if (msg.type === 'start') {
-        startOnlineMatch(msg.arena, msg.players);
-      } else if (msg.type === 'input' && onlineRole === 'host' && gameState === 'playing') {
-        const pid = typeof msg.pid === 'string' && msg.pid ? msg.pid : 'p2';
-        const rec = ensureRemoteInput(pid);
-        if (typeof msg.seq === 'number' && msg.seq <= rec.ackSeq) return;
-        if (typeof msg.seq === 'number' && msg.seq > rec.ackSeq) rec.ackSeq = msg.seq;
-        rec.lastAt = performance.now();
-        rec.silent = false;
-        if (msg.ka) rec.keepsAlive = true;
-        rec.keys.left = !!msg.l;
-        rec.keys.right = !!msg.r;
-        rec.keys.down = !!msg.d;
-        if (msg.j) rec.buffer.jump = 0.13;
-        if (msg.cut) rec.buffer.cut = 0.13;
-        if (msg.p) rec.buffer.punch = 0.13;
-        if (msg.pa) rec.buffer.parry = 0.13;
-        if (msg.da) rec.buffer.dash = 0.13;
-        if (msg.b) rec.buffer.batarang = 0.13;
-        if (msg.s) rec.buffer.surge = 0.13;
-        if (pid === 'p2') {
-          lastGuestAckSeq = rec.ackSeq;
-          remoteKeys.left = !!msg.l;
-          remoteKeys.right = !!msg.r;
-          remoteKeys.down = !!msg.d;
-          if (msg.j) remoteBuffer.jump = 0.13;
-          if (msg.cut) remoteBuffer.cut = 0.13;
-          if (msg.p) remoteBuffer.punch = 0.13;
-          if (msg.pa) remoteBuffer.parry = 0.13;
-          if (msg.da) remoteBuffer.dash = 0.13;
-          if (msg.b) remoteBuffer.batarang = 0.13;
-          if (msg.s) remoteBuffer.surge = 0.13;
-        }
-      } else if (msg.type === 'state' && onlineRole === 'guest') {
-        guestTargetState = msg;
-        if (msg.ackByPid && onlineSelfPid && typeof msg.ackByPid[onlineSelfPid] === 'number') {
-          guestAckSeq = msg.ackByPid[onlineSelfPid];
-        } else if (typeof msg.ack === 'number') {
-          guestAckSeq = msg.ack;
-        }
-        lastGuestSnapAt = performance.now();
-        guestSnapDirty = true;
-        if (typeof noteGuestSnapshot === 'function') noteGuestSnapshot(msg, lastGuestSnapAt);
-      } else if (msg.type === 'pong') {
-        onlineLastPongAt = performance.now();
-        const pingEl = document.getElementById('hudPingPill');
-        if (pingEl && typeof msg.t === 'number') {
-          const rtt = Math.max(1, Date.now() - msg.t);
-          lastOnlineRttMs = lastOnlineRttMs > 0 ? (lastOnlineRttMs * 0.8 + rtt * 0.2) : rtt;
-          pingEl.textContent = `${rtt}ms`;
-          pingEl.classList.toggle('text-emerald-300', rtt < 60);
-          pingEl.classList.toggle('text-amber-300', rtt >= 60 && rtt < 130);
-          pingEl.classList.toggle('text-red-400', rtt >= 130);
-        }
-      } else if (msg.type === 'event' && msg.kind === 'fx') {
-        handleOnlineFx(msg);
-      } else if (msg.type === 'event' && msg.kind === 'emote' && onlineMode && gameState === 'playing') {
-        const sender = fighters.find(ff => ff.id === msg.pid && ff.alive);
-        if (sender) setSpeech(sender, EMOTE_TEXT[msg.emote] || '🦇', 1.8);
-      } else if (msg.type === 'event' && msg.kind === 'rematch_req' && onlineRole === 'host') {
-        if (msg.pid) onlineRematchVotes.add(msg.pid);
-        const votes = onlineRematchVotes.size;
-        setEndNote(`${votes > 1 ? `${votes} players` : 'A player'} asked for a rematch. Tap Rematch to start.`);
-      } else if (msg.type === 'event' && msg.kind === 'match_end' && onlineRole === 'guest') {
-        onlineMatchRunning = false;
-        for (const pl of onlinePlayers) pl.playing = false;
-        renderOnlineRoster();
-        if (!onlineMode || gameState !== 'playing' || (msg.from && msg.from !== 'host')) return;
-        const winFighter = fighters.find(ff => ff.id === msg.winnerId) || fighters[0];
-        if (winFighter) finishMatch(winFighter, String(msg.reason || 'Online match finished!').slice(0, 80));
-      } else if (msg.type === 'peer_left') {
-        if (onlineMode && gameState === 'playing' && msg.playing === false) return;
-        if (onlineMode && gameState === 'playing') {
-          if (onlineRole === 'host') {
-            const leftPid = msg.pid || 'p2';
-            const rec = remoteInputs[leftPid];
-            if (rec) rec.disconnected = true;
-            const anyLiveGuest = Object.values(remoteInputs).some(r => !r.disconnected);
-            if (!anyLiveGuest) onlineGuestDisconnected = true;
-            showBanner(`${leftPid.toUpperCase()} disconnected — Bot took over`, 2.6, 'sky');
-          } else if (msg.role === 'host') {
-            // The room never hands over a running match. Rejoin, and the first one back hosts.
-            const room = onlineRoomCode;
-            goToLobby();
-            rejoinOnlineRoom(room);
-            showMobileToast('The host left. You are back in the room.', 3500);
-          } else {
-            showBanner(`${String(msg.pid || 'A fighter').toUpperCase()} left — Bot took over`, 2.2, 'sky');
-          }
-        } else {
-          if (msg.pid && remoteInputs[msg.pid]) remoteInputs[msg.pid].disconnected = true;
-          if (!Object.values(remoteInputs).some(r => !r.disconnected)) onlineGuestDisconnected = true;
-          if (!endOverlay.classList.contains('hidden')) {
-            setEndNote('A player left the room.');
-          }
-        }
-      } else if (msg.type === 'error') {
-        onlineRefusal = String(msg.message || 'Room error.').slice(0, 80);
-        setOnlineStatus(onlineRefusal);
-      }
+      const read = msg && ROOM_MESSAGES[msg.type];
+      if (read) read(msg, code);
     };
     ws.onclose = () => {
       if (ws !== onlineWs) return;

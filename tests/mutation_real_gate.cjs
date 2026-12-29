@@ -80,11 +80,11 @@ const MUTANTS = [
   },
   {
     id: 'GUEST_CUT', file: 'index.html', suite: 'tests/phase2.cjs',
-    mutate: src => src.replaceAll('\r', '').replace('ff.pendingJumpCut = !!shortHop', 'ff.pendingJumpCut = false')
+    mutate: src => src.replaceAll('\r', '').replace('ff.pendingJumpCut = step.shortHop', 'ff.pendingJumpCut = false')
   },
   {
     id: 'GUEST_SEND', file: 'index.html', suite: 'tests/phase2.cjs',
-    mutate: src => src.replaceAll('\r', '').replace('catch (_) { return; }\n        guestInputSeq', 'catch (_) {}\n        guestInputSeq')
+    mutate: src => src.replaceAll('\r', '').replace('catch (_) { return false; }\n    guestInputSeq', 'catch (_) {}\n    guestInputSeq')
   },
   {
     id: 'FROZEN_INPUT', file: 'index.html', suite: 'tests/phase2.cjs',

@@ -113,6 +113,8 @@ function makeClientContext() {
     lastSentInputSig: '',
     lastNetInputAt: 0,
     lastNetSnapshotAt: 0,
+    totalFixedTicks: 60,
+    noteGuestSnapshot: noop,
     btnPause: makeEl(),
     hudModeLabel: makeEl(),
     hudRoundLabel: makeEl(),
@@ -158,13 +160,16 @@ function makeClientContext() {
     extractFunctionBlock(html, 'function returnArena('),
     extractFunctionBlock(html, 'function leaveStory('),
     extractFunctionBlock(html, 'function startOnlineMatch('),
+    html.match(/  const POSE = \{[^}]*\};/)[0],
+    extractFunctionBlock(html, 'function poseFlags('),
     extractFunctionBlock(html, 'function swingClass('),
     extractFunctionBlock(html, 'function swingFlags('),
     extractFunctionBlock(html, 'function sendOnlineHostSnapshot(')
   ].join('\n'), ctx);
 
   // Real ws.onmessage handler body (guest input + snapshot ack routing).
-  vm.runInContext('var ws = {};\nonlineWs = ws;\n' + sliceBlock('    ws.onmessage = (ev) => {', '    ws.onclose = () => {'), ctx);
+  vm.runInContext(sliceBlock('  const ROOM_MESSAGES = {', '  function openOnlineSocket('), ctx);
+  vm.runInContext('var ws = {};\nvar code = "ROOM";\nonlineWs = ws;\n' + sliceBlock('    ws.onmessage = (ev) => {', '    ws.onclose = () => {'), ctx);
   return { state, ctx };
 }
 

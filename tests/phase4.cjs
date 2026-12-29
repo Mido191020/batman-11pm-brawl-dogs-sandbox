@@ -12,7 +12,7 @@ let packet;
 const host = {
   onlineMode: true, onlineRole: 'host', gameState: 'playing',
   onlineWs: {readyState: 1, bufferedAmount: 0, send: s => {packet = JSON.parse(s)}},
-  lastNetSnapshotAt: 0, performance: {now: () => 1000}, lastGuestAckSeq: 5,
+  lastNetSnapshotAt: 0, performance: {now: () => 1000}, lastGuestAckSeq: 5, remoteInputs: {}, totalFixedTicks: 60,
   matchTime: 42, arenaLeft: 110, arenaRight: 890, suddenDeath: false,
   projectiles: [], crates: [], fighters: []
 };
@@ -28,8 +28,9 @@ function snapshot(fighter) {
   return packet.fighters[0][10];
 }
 vm.createContext(host);
+vm.runInContext(html.match(/  const POSE = \{[^}]*\};/)[0], host);
 vm.runInContext(source('sendOnlineHostSnapshot'), host);
-for (const name of ['swingClass', 'swingFlags', 'syncSwingCue', 'punchExtension', 'combatTilt']) {
+for (const name of ['poseFlags', 'swingClass', 'swingFlags', 'syncSwingCue', 'punchExtension', 'combatTilt']) {
   vm.runInContext(source(name), host);
 }
 assert.equal(snapshot({}), 3, 'idle packet should remain unchanged');
