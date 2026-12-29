@@ -160,6 +160,7 @@ test('saved data: a batarang you send back counts in your record', () => {
 test('security: at most 12 colours are kept for a suit, the oldest goes first', () => {
   const g = load();
   assert.equal(g.run(`for (let i = 0; i < 50; i++) getSuitLayers(COSTUMES[0], '#0000' + (10 + i)); suitLayers.get(COSTUMES[0]).size`), 12);
+  assert.deepEqual(json(g, `(() => { for (let i = 0; i < 50; i++) { getFloorPicture('#0000' + (10 + i), true); getFloorPicture('#0000' + (10 + i), false); } return [floorPictures.player.size, floorPictures.rival.size]; })()`), [12, 12]);
   assert.deepEqual(json(g, `[...suitLayers.get(COSTUMES[0]).keys()].filter(k => k === '#000010' || k === '#000059')`), ['#000059']);
 });
 test('security: only a real colour can be a trim', () => {
@@ -352,8 +353,10 @@ test('quality: name plates of two fighters on one spot do not print over each ot
 });
 test('quality: a rival keeps the coloured ring on the floor in every part of the roof', () => {
   const g = fight(load());
-  const rings = x => g.run(`{ const b = fighters[1]; b.x = b.prevX = ${x}; b.grounded = true; window.__n = 0; const old = ctx.ellipse; ctx.ellipse = (cx, cy, rx) => { if (cy === 5) window.__n++; }; drawFighter(b, 1, 1, 1); ctx.ellipse = old; } window.__n`);
+  const rings = x => g.run(`{ const b = fighters[1]; b.x = b.prevX = ${x}; b.grounded = true; b.batTrim = '#12ab34'; window.__n = 0; const old = ctx.drawImage; ctx.drawImage = img => { if (img === floorPictures.rival.get('#12ab34')) window.__n++; }; drawFighter(b, 1, 1, 1); ctx.drawImage = old; } window.__n`);
   assert.deepEqual([150, 480, 850].map(rings), [1, 1, 1]);
+  const painted = json(g, `(() => { const all = [], brush = new Proxy({ globalAlpha: 1 }, { get: (t, k) => k in t ? t[k] : (...a) => { if (k === 'ellipse') all.push([t.fillStyle, a[1]]); } }); paintFloorMarks(brush, '#12ab34', false); return all; })()`);
+  assert.deepEqual(painted, [['rgba(2, 6, 23, 0.55)', 0], ['#12ab34', 5]], 'the shadow, and the ring in the colour of the rival');
 });
 
 // ------------------------------------------------------------------ sound and shop
@@ -430,6 +433,13 @@ test('suits: a fight creates no gradient, no path and no picture while it is dra
   assert(g.calls.lineTo > lines + 10000, 'the suits must really be drawn');
   assert.deepEqual(count(), before);
 });
+test('suits: a fighter is drawn with few shapes, so four of them stay cheap on a phone', () => {
+  const g = fight(load());
+  const shapes = json(g, `(() => { ${NINE} const out = {}; for (const f of fighters) for (const vx of [0, 300]) { f.invulnTimer = 0; f.vx = vx; f.grounded = true; drawFighter(f, 0, 1, 1); let n = 0; const { fill, stroke } = ctx; ctx.fill = ctx.stroke = () => { n++; }; drawFighter(f, 0, 1, 1); ctx.fill = fill; ctx.stroke = stroke; out[f.costume.id] = Math.max(out[f.costume.id] || 0, n); } return out; })()`);
+  assert.equal(Object.keys(shapes).length, 9);
+  // On 2026-12-28 it was 20 to 22 for a caped suit and 52 for Catwoman.
+  for (const [id, n] of Object.entries(shapes)) assert(n > 5 && n <= 24, `${id}: ${n} shapes`);
+});
 test('suits: they are drawn exactly as large as the fighter that takes the hits', () => {
   const g = fight(load());
   const sizes = json(g, `(() => { ${NINE} const out = []; for (const size of [1, 1.35]) for (const f of fighters) { f.scale = size; f.sx = f.sy = 1; const all = [], old = ctx.scale; ctx.scale = (x, y) => all.push(Math.abs(x), y); drawFighter(f, 0, 1, 1); ctx.scale = old; out.push(all[0], all[1]); } return out; })()`);
@@ -445,6 +455,7 @@ test('suits: the lobby hero is drawn fresh, fighters in a match use the stored p
   const g = load();
   const stored = code => g.run(`{ const old = ctx.drawImage; window.__n = 0; ctx.drawImage = img => { if (img.width === 144) window.__n++; }; ${code}; ctx.drawImage = old; } window.__n`);
   assert.equal(stored('draw(1)'), 0, 'stored pictures are three times fighter size, the lobby shows more than six');
+  assert.equal(g.run("profile.equipped = 'catwoman'; draw(1); [lobbyHero.costume.id, roseLayers === null].join()"), 'catwoman,true', 'Catwoman too');
   fight(g);
   assert(stored('fighters.forEach(f => { f.costume = COSTUMES[1]; f.invulnTimer = 0; f.vx = 300; }); draw(1)') >= 4);
 });

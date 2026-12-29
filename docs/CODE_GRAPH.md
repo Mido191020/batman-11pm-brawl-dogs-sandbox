@@ -15,7 +15,8 @@ flowchart LR
   update --> updateHudPills
   draw --> aimView & drawFighters
   drawFighters --> drawFighter --> drawCapeFighter --> getSuitLayers
-  drawFighter --> drawMidnightRose & getNameplateSprite
+  drawFighter --> drawMidnightRose & getFloorPicture & getNameplateSprite
+  drawMidnightRose --> getRoseLayers
   getSuitLayers --> paintTorso & paintHead
 ```
 
@@ -31,7 +32,7 @@ flowchart LR
 ## 1. File Footprint
 | File | Lines | Role |
 |---|---:|---|
-| `index.html` | 9875 | Single-file zero-CDN client (CSS `1-44`, HTML `45-1026`, JS `1027-9872`) |
+| `index.html` | 9946 | Single-file zero-CDN client (CSS `1-44`, HTML `45-1026`, JS `1027-9943`) |
 | `worker/src/index.js` | 433 | Cloudflare Durable Object relay (`BrawlRoom`, 2-4P, zero timers) |
 | `sw.js` | 58 | Service Worker (3500ms timeout, invite query stripped from cache keys) |
 
@@ -71,27 +72,29 @@ flowchart LR
 | `stepProjectiles()` | L6088 |
 | `stepCamera()` | L6179 |
 | `updateHudPills()` | L6279 |
-| `getNameplateSprite()` | L6808 |
-| `drawMidnightRose()` | L6863 |
-| `drawFighter()` | L6945 |
-| `drawNameplate()` | L7126 |
-| `getSuitLayers()` | L7173 |
-| `paintTorso()` | L7351 |
-| `paintHead()` | L7402 |
-| `drawCapeFighter()` | L7759 |
-| `aimView()` | L7857 |
-| `draw()` | L7887 |
-| `drawFighters()` | L7989 |
-| `loop()` | L8174 |
-| `adaptResolution()` | L8233 |
-| `renderStoryModal()` | L8522 |
-| `closeOnlineRoom()` | L8729 |
-| `renderOnlineRoster()` | L8832 |
-| `resetOnlineRound()` | L8876 |
-| `startOnlineMatch()` | L8939 |
-| `connectOnlineRoom()` | L9028 |
-| `takeGuestInput()` | L9225 |
-| `openOnlineSocket()` | L9280 |
+| `getRoseLayers()` | L6816 |
+| `getNameplateSprite()` | L6858 |
+| `drawMidnightRose()` | L6913 |
+| `drawFighter()` | L6986 |
+| `getFloorPicture()` | L7076 |
+| `drawNameplate()` | L7197 |
+| `getSuitLayers()` | L7244 |
+| `paintTorso()` | L7422 |
+| `paintHead()` | L7473 |
+| `drawCapeFighter()` | L7830 |
+| `aimView()` | L7928 |
+| `draw()` | L7958 |
+| `drawFighters()` | L8060 |
+| `loop()` | L8245 |
+| `adaptResolution()` | L8304 |
+| `renderStoryModal()` | L8593 |
+| `closeOnlineRoom()` | L8800 |
+| `renderOnlineRoster()` | L8903 |
+| `resetOnlineRound()` | L8947 |
+| `startOnlineMatch()` | L9010 |
+| `connectOnlineRoom()` | L9099 |
+| `takeGuestInput()` | L9296 |
+| `openOnlineSocket()` | L9351 |
 
 ## 3. Worker Entry Points (`worker/src/index.js`)
 | Function / Method | Line |

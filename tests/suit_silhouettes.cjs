@@ -18,6 +18,7 @@ const html = fs.readFileSync(process.argv[2] || path.join(__dirname, '..', 'inde
 function outlines() {
   cancelAnimationFrame(rafId);
   updateAI = () => {};
+  drawFloorMarks = () => {}; // the shadow and the ring on the floor are not part of the suit
   selectedMode = 'tournament';
   const S = 2, W = 160 * S, H = 110 * S;
   const pose = (costume, name) => {
@@ -39,10 +40,7 @@ function outlines() {
     ctx.fillStyle = back;
     ctx.fillRect(0, 0, W, H);
     ctx.setTransform(S, 0, 0, S, 80 * S - f.x * S, 96 * S - f.y * S);
-    const ellipse = ctx.ellipse;
-    ctx.ellipse = function (x, y, ...rest) { if (x !== 0 || y < 0) ellipse.call(ctx, x, y, ...rest); }; // no floor shadow, no floor ring
     drawFighter(f, 0, 1, S);
-    delete ctx.ellipse;
     ctx.restore();
     return ctx.getImageData(0, 0, W, H).data;
   };

@@ -6774,7 +6774,7 @@
     glint: new Path2D('M-6 -5L-3 -7.2L-1.4 -6.8L-4.6 -3.8ZM4.8 -5.4L7 -7.4L8 -7L6 -4.4Z')
   };
 
-  function rosePaint(part, color, edge, flash) {
+  function rosePaint(ctx, part, color, edge, flash) {
     ctx.fillStyle = flash ? '#fff' : color;
     ctx.fill(part);
     if (edge) {
@@ -6784,22 +6784,72 @@
     }
   }
 
-  function roseSegment(part, x, y, endX, endY, lit, flash) {
+  function paintRoseBody(ctx, flash) {
+    rosePaint(ctx, roseParts.jacket, '#1e1229', '#ff9cc6', flash);
+    rosePaint(ctx, roseParts.collar, '#120b1c', '#ff9cc6', flash);
+    rosePaint(ctx, roseParts.panel, '#6d3f6b', null, flash);
+    rosePaint(ctx, roseParts.zipper, '#e8bfdc', null, flash);
+    rosePaint(ctx, roseParts.belt, '#ff5f93', null, flash);
+    ctx.fillStyle = flash ? '#fff' : '#ffe9bd';
+    ctx.fillRect(.4, -4.6, 4, 4.4);
+  }
+
+  function paintRoseHead(ctx, flash, recoil) {
+    rosePaint(ctx, roseParts.hood, '#120b1c', '#ff9cc6', flash);
+    rosePaint(ctx, roseParts.ears, '#c23468', null, flash);
+    rosePaint(ctx, roseParts.face, '#f7c4a4', null, flash);
+    rosePaint(ctx, roseParts.eye, recoil ? '#ff485c' : '#a8f5a2', null, flash);
+    rosePaint(ctx, roseParts.strap, '#3a2447', null, flash);
+    rosePaint(ctx, roseParts.lenses, '#e0246f', '#ffc3d6', flash);
+    rosePaint(ctx, roseParts.glint, '#fff', null, flash);
+  }
+
+  function paintRoseLimb(ctx, part, lit, flash) {
+    const leather = part === roseParts.boot || part === roseParts.glove;
+    rosePaint(ctx, part, leather ? '#120b1c' : lit ? '#3a2447' : '#1e1328', lit ? '#c98cbc' : '#7d5179', flash);
+    rosePaint(ctx, roseParts.seam, lit ? (leather ? '#5b4170' : '#ff6c9e') : '#61426d', null, flash);
+    if (leather) rosePaint(ctx, roseParts.cuff, '#ff6c9e', null, flash);
+  }
+
+  // Her body, mask and limbs keep their shape. Each is painted once, at three times fighter size, and then only moved and turned.
+  let roseLayers = null;
+  function getRoseLayers() {
+    if (roseLayers) return roseLayers;
+    const layer = (left, top, width, height, paint) => {
+      const surface = document.createElement('canvas');
+      surface.width = width * 3;
+      surface.height = height * 3;
+      const brush = surface.getContext('2d');
+      if (!brush) return null;
+      brush.setTransform(3, 0, 0, 3, -left * 3, -top * 3);
+      brush.lineJoin = brush.lineCap = 'round';
+      paint(brush, false, false);
+      return surface;
+    };
+    const body = layer(-12, -30, 24, 34, paintRoseBody), head = layer(-13, -18, 26, 28, paintRoseHead);
+    const lit = new Map(), dark = new Map();
+    for (const part of [roseParts.thigh, roseParts.boot, roseParts.arm, roseParts.glove]) {
+      lit.set(part, layer(-7, -7, 16, 29, brush => paintRoseLimb(brush, part, true, false)));
+      dark.set(part, layer(-7, -7, 16, 29, brush => paintRoseLimb(brush, part, false, false)));
+    }
+    if ([body, head, ...lit.values(), ...dark.values()].every(Boolean)) roseLayers = { body, head, lit, dark };
+    return roseLayers;
+  }
+
+  function roseSegment(stored, part, x, y, endX, endY, lit, flash) {
     const dx = endX - x, dy = endY - y;
     const leg = part === roseParts.boot || part === roseParts.thigh;
-    const leather = part === roseParts.boot || part === roseParts.glove;
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(Math.atan2(-dx, dy));
     ctx.scale(1, Math.hypot(dx, dy) / (leg ? 16 : 11));
-    rosePaint(part, leather ? '#120b1c' : lit ? '#3a2447' : '#1e1328', lit ? '#c98cbc' : '#7d5179', flash);
-    rosePaint(roseParts.seam, lit ? (leather ? '#5b4170' : '#ff6c9e') : '#61426d', null, flash);
-    if (leather) rosePaint(roseParts.cuff, '#ff6c9e', null, flash);
+    if (stored) ctx.drawImage((lit ? stored.lit : stored.dark).get(part), -7, -7, 16, 29);
+    else paintRoseLimb(ctx, part, lit, flash);
     ctx.restore();
     if (part === roseParts.boot) {
       ctx.save();
       ctx.translate(endX, endY);
-      rosePaint(roseParts.foot, '#170f22', lit ? '#ba80ad' : '#82567f', flash);
+      rosePaint(ctx, roseParts.foot, '#170f22', lit ? '#ba80ad' : '#82567f', flash);
       ctx.restore();
     }
   }
@@ -6872,6 +6922,7 @@
     const handX = shoulderX - 19 + stride * 7 + (guard ? 16 : 0);
     const handY = shoulderY + (guard ? -2 : 13 + stride * 4);
     const wave = Math.sin(now * 0.007) * 3 + dragY;
+    const stored = !flash && !f.closeUp && ctx.globalAlpha === 1 ? getRoseLayers() : null;
     ctx.save();
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
@@ -6895,21 +6946,16 @@
       const footY = air ? (front ? -11 : -6) : -1 - Math.max(0, side * lift) * 11;
       const kneeX = footX * 0.55 + (front ? 7 : 2) + (air ? 9 : 0) + Math.max(0, step) * 5;
       const kneeY = (hipY + footY) * 0.5 - (front ? 2 : 0);
-      roseSegment(roseParts.thigh, side * 3, hipY, kneeX, kneeY, front, flash);
-      roseSegment(roseParts.boot, kneeX, kneeY, footX, footY, front, flash);
+      roseSegment(stored, roseParts.thigh, side * 3, hipY, kneeX, kneeY, front, flash);
+      roseSegment(stored, roseParts.boot, kneeX, kneeY, footX, footY, front, flash);
     }
-    roseSegment(roseParts.arm, shoulderX - 6, shoulderY, handX + 7, shoulderY + 8, false, flash);
-    roseSegment(roseParts.glove, handX + 7, shoulderY + 8, handX, handY, false, flash);
+    roseSegment(stored, roseParts.arm, shoulderX - 6, shoulderY, handX + 7, shoulderY + 8, false, flash);
+    roseSegment(stored, roseParts.glove, handX + 7, shoulderY + 8, handX, handY, false, flash);
     ctx.save();
     ctx.translate(0, hipY);
     ctx.transform(1, 0, -shoulderX / 18, (hipY - shoulderY) / 18, 0, 0);
-    rosePaint(roseParts.jacket, '#1e1229', '#ff9cc6', flash);
-    rosePaint(roseParts.collar, '#120b1c', '#ff9cc6', flash);
-    rosePaint(roseParts.panel, '#6d3f6b', null, flash);
-    rosePaint(roseParts.zipper, '#e8bfdc', null, flash);
-    rosePaint(roseParts.belt, '#ff5f93', null, flash);
-    ctx.fillStyle = flash ? '#fff' : '#ffe9bd';
-    ctx.fillRect(.4, -4.6, 4, 4.4);
+    if (stored) ctx.drawImage(stored.body, -12, -30, 24, 34);
+    else paintRoseBody(ctx, flash);
     ctx.restore();
 
     ctx.translate(shoulderX, shoulderY);
@@ -6919,16 +6965,11 @@
     ctx.translate(-5, -3);
     ctx.rotate(-0.16 - wave * 0.025 + speed * 0.2);
     ctx.scale(0.9 + speed * 0.25 - dragX * 0.012, 1);
-    rosePaint(roseParts.hair, '#261732', '#c98cbc', flash);
-    rosePaint(roseParts.strand, '#bc749f', null, flash);
+    rosePaint(ctx, roseParts.hair, '#261732', '#c98cbc', flash);
+    rosePaint(ctx, roseParts.strand, '#bc749f', null, flash);
     ctx.restore();
-    rosePaint(roseParts.hood, '#120b1c', '#ff9cc6', flash);
-    rosePaint(roseParts.ears, '#c23468', null, flash);
-    rosePaint(roseParts.face, '#f7c4a4', null, flash);
-    rosePaint(roseParts.eye, recoil ? '#ff485c' : '#a8f5a2', null, flash);
-    rosePaint(roseParts.strap, '#3a2447', null, flash);
-    rosePaint(roseParts.lenses, '#e0246f', '#ffc3d6', flash);
-    rosePaint(roseParts.glint, '#fff', null, flash);
+    if (stored && !recoil) ctx.drawImage(stored.head, -13, -18, 26, 28);
+    else paintRoseHead(ctx, flash, recoil);
     ctx.restore();
 
     const strike = swingClass(f);
@@ -6936,8 +6977,8 @@
     const wristY = guard ? -10 : load ? 8 : recoil ? 16 : -3 + stride * 4 + punch * (strike === 2 ? -4 : strike === 1 ? 9 : 3);
     const elbowX = guard ? 12 : load ? -4 : 10 + punch * 10 - stride * 4;
     const elbowY = guard ? 3 : 9 - punch * 8;
-    roseSegment(roseParts.arm, 6, 0, elbowX, elbowY, true, flash);
-    roseSegment(roseParts.glove, elbowX, elbowY, wristX, wristY, true, flash);
+    roseSegment(stored, roseParts.arm, 6, 0, elbowX, elbowY, true, flash);
+    roseSegment(stored, roseParts.glove, elbowX, elbowY, wristX, wristY, true, flash);
     ctx.restore();
   }
 
@@ -7010,30 +7051,60 @@
   }
 
   // The contact shadow, a glow in the suit's colour, and the gold ring that marks you.
-  function drawFloorMarks(f, ry, accent) {
-    // Grounded contact shadow (Mark of the Ninja / Calvino Noir) — crisp, altitude-scaled, zero blur
-    const shadowScale = Math.max(0.32, 1 - Math.max(0, ARENA_Y - ry) / 260);
+  function paintFloorMarks(ctx, accent, isPlayer) {
     const fighterAlpha = ctx.globalAlpha;
     ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
-    ctx.globalAlpha = fighterAlpha * shadowScale;
     ctx.beginPath();
-    ctx.ellipse(0, 0, (f.grounded ? 22 : 14) * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 22, 5, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.globalAlpha = fighterAlpha;
-    // P1 mirror-match readability ring + wet-rooftop accent reflection. drawFighters() already skips fighters out of view.
-    if (!f.grounded) return;
     ctx.fillStyle = accent;
-    ctx.globalAlpha = f.isPlayer ? 0.28 : 0.16;
+    ctx.globalAlpha = fighterAlpha * (isPlayer ? 0.28 : 0.16);
     ctx.beginPath();
-    ctx.ellipse(0, 5, f.isPlayer ? 22 : 17, 4.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 5, isPlayer ? 22 : 17, 4.5, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = fighterAlpha;
-    if (!f.isPlayer) return;
+    if (!isPlayer) return;
     ctx.strokeStyle = '#facc15';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.ellipse(0, 1, 22, 5.5, 0, 0, Math.PI * 2);
     ctx.stroke();
+  }
+
+  // Under a standing fighter these marks never change, so they are painted once for each colour.
+  const floorPictures = { player: new Map(), rival: new Map() };
+  function getFloorPicture(accent, isPlayer) {
+    const kept = isPlayer ? floorPictures.player : floorPictures.rival;
+    if (kept.has(accent)) return kept.get(accent);
+    const surface = document.createElement('canvas');
+    surface.width = 48 * 3;
+    surface.height = 17 * 3;
+    const brush = surface.getContext('2d');
+    if (!brush) return null;
+    brush.setTransform(3, 0, 0, 3, 72, 18);
+    paintFloorMarks(brush, accent, isPlayer);
+    // Players choose their own trim colour, so the list has a limit, like the suit pictures.
+    if (kept.size >= 12) kept.delete(kept.keys().next().value);
+    kept.set(accent, surface);
+    return surface;
+  }
+
+  function drawFloorMarks(f, ry, accent) {
+    if (!f.grounded) {
+      // In the air only the shadow stays below, smaller and lighter with the height.
+      const shadowScale = Math.max(0.32, 1 - Math.max(0, ARENA_Y - ry) / 260);
+      const fighterAlpha = ctx.globalAlpha;
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
+      ctx.globalAlpha = fighterAlpha * shadowScale;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 14 * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = fighterAlpha;
+      return;
+    }
+    const picture = f.closeUp ? null : getFloorPicture(accent, !!f.isPlayer);
+    if (picture) ctx.drawImage(picture, -24, -6, 48, 17);
+    else paintFloorMarks(ctx, accent, !!f.isPlayer);
   }
 
   function drawPowerAuras(f, suit) {
