@@ -38,7 +38,27 @@ async function runNodeTest(cwd, suite, args = []) {
     throw new Error(suite + ' aborted: ' + (error.signal || error.code) + '\n' + (stderr || error.message).slice(0, 1000));
   }
 }
+// The bugs of the 2026-12-29 audit, put back one at a time. Each one runs only its own group of tests.
+const back = (id, group, from, to, file = 'index.html') => ({
+  id, file, suite: 'tests/master_fixes.cjs', args: ['index.html', 'worker/src/index.js', group],
+  mutate: src => src.replaceAll('\r', '').replace(from, () => to)
+});
 const MUTANTS = [
+  back('PAY_TWICE', 'match end: a finished', "if (gameState === 'gameover') return;\n", ''),
+  back('BORROWED_ROOF_SAVED', 'saved data: a story', 'pickedArena === null ? profile : { ...profile, arena: pickedArena }', 'profile'),
+  back('SUIT_CACHE_GROWS', 'security: at most', 'byRim.size >= 12', 'byRim.size >= 1e9'),
+  back('DIAGNOSTICS_PUBLIC', 'security: the diag', 'if (debugPage) window', 'window'),
+  back('ONLINE_PAUSE', 'controls: one rule', "return gameState === 'playing' && !onlineMode;", "return gameState === 'playing';"),
+  back('CTRL_SHORTCUTS', 'controls: the keys', '/^(Key[ACDEFJKLQSVWXZ]|', '/^('),
+  back('OLD_PICTURES_AFTER_TAB', 'online: a guest who', '      clearGuestPlayback();\n      resetInputs();\n', ''),
+  back('FX_ON_HOST', 'online: one function', "if (onlineRole !== 'guest' || !onlineMode", 'if (!onlineMode'),
+  back('TIPS_ONLINE', 'tips:', "if (gameState !== 'playing' || onlineMode || introTimer > 0) {", "if (gameState !== 'playing' || introTimer > 0) {"),
+  back('ONVO_ROOM_CODE', 'ONVO: in a', "sheet.classList.toggle('onvo-room', onvoRoom);", ''),
+  back('RESIZE_EVERY_TIME', 'quality: a slow', "if (gameState === 'playing' && resizedThisMatch) return;", ''),
+  back('NAMES_ON_NAMES', 'quality: name', 'if (Math.abs(o.plateY - plateTopY) < line)', 'if (false)'),
+  back('GHOST_FORGOTTEN', 'room server: a dead', 'Math.max(Number(m.lastSeenAt) || 0, this._seen?.get(s) || 0)', '(this._seen?.get(s) || 0)', 'worker/src/index.js'),
+  back('SEEN_EVERY_MESSAGE', 'room server: the time', 'SEEN_SAVE_MS = 10000', 'SEEN_SAVE_MS = 0', 'worker/src/index.js'),
+  back('TRIM_UNCHECKED', 'room server: only', 'trim: cleanTrim(rawStyle.trim)', 'trim: String(rawStyle.trim || "").slice(0, 12)', 'worker/src/index.js'),
   {
     id: 'BOSS_CUE', file: 'index.html', suite: 'tests/phase4.cjs',
     mutate: src => src.replaceAll('\r', '').replace('} else if (f.isBoss) {\n      ctx.save();', '} if (f.isBoss) {\n      ctx.save();')
@@ -280,7 +300,7 @@ async function runBatch() {
       }
       fs.writeFileSync(filePath, mutated, 'utf8');
       try {
-        const status = await runNodeTest(tmpDir, m.suite);
+        const status = await runNodeTest(tmpDir, m.suite, m.args);
         if (status === 1) {
           killed++;
         } else {

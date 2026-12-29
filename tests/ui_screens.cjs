@@ -3,6 +3,7 @@
 /**
  * Opens every screen at five sizes and checks what a player needs from it:
  * buttons big enough for a thumb, text big enough to read, nothing cut off,
+ * no button half outside the screen or under another one,
  * and in an online room the title, Close and Start all on screen without scrolling.
  * The room is a stand-in inside the page. No network is used.
  */
@@ -58,18 +59,48 @@ function inspect() {
   return { small, tiny, cut, wide: document.documentElement.scrollWidth - innerWidth };
 }
 
+// A phone held sideways is only 375 to 390 high. Every button that does not scroll must be
+// whole on the screen, and no two may share a spot. The thumb buttons are round, so for them the circle counts.
+function inspectLayout() {
+  const top = [...document.querySelectorAll('.layer:not(.hidden)')].pop();
+  const scrolls = el => {
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      if (/auto|scroll/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight + 1) return true;
+    }
+    return false;
+  };
+  const items = [...document.querySelectorAll('button, input, a[href], select')]
+    .filter(el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && getComputedStyle(el).pointerEvents !== 'none')
+    .filter(el => (!top || top.contains(el)) && !scrolls(el))
+    .map(el => ({ el, r: el.getBoundingClientRect(), name: el.id || el.getAttribute('aria-label') || el.textContent.trim().slice(0, 20), round: parseFloat(getComputedStyle(el).borderRadius) >= el.offsetWidth / 2 || getComputedStyle(el).borderRadius === '50%' }))
+    .filter(({ r }) => r.width >= 2 && r.height >= 2);
+  const clipped = items.filter(({ r }) => r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5).map(x => x.name);
+  const overlapping = [];
+  items.forEach((a, i) => items.slice(i + 1).forEach(b => {
+    if (a.el.contains(b.el) || b.el.contains(a.el)) return;
+    const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+    const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+    if (w <= 1 || h <= 1) return;
+    const gap = Math.hypot((a.r.left + a.r.right - b.r.left - b.r.right) / 2, (a.r.top + a.r.bottom - b.r.top - b.r.bottom) / 2);
+    if (a.round && b.round && gap >= (a.r.width + b.r.width) / 2) return;
+    overlapping.push(`${a.name} / ${b.name}`);
+  }));
+  return { buttons: items.length > 0, clipped, overlapping };
+}
+
 async function check(browser, width, height, touch) {
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch, serviceWorkers: 'block' });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.route('**/*', route => route.request().url() === 'https://ui.invalid/'
+  await page.route('**/*', route => route.request().url() === 'https://ui.invalid/?debug=1'
     ? route.fulfill({ contentType: 'text/html', body: html }) : route.abort());
   await page.addInitScript(fakeRoom);
-  await page.goto('https://ui.invalid/');
+  await page.goto('https://ui.invalid/?debug=1');
   const click = sel => page.evaluate(s => document.querySelector(s).click(), sel);
   const look = async name => {
     await page.waitForTimeout(260);
     assert.deepEqual(await page.evaluate(inspect), { small: [], tiny: [], cut: [], wide: 0 }, `${name} at ${width}x${height}`);
+    assert.deepEqual(await page.evaluate(inspectLayout), { buttons: true, clipped: [], overlapping: [] }, `${name} at ${width}x${height}`);
   };
   const inView = async (name, selectors) => {
     const missing = await page.evaluate(list => list.filter(sel => {
@@ -133,7 +164,7 @@ async function check(browser, width, height, touch) {
   assert.deepEqual(covered, [], `final match at ${width}x${height}: nothing may lie on the Pause button`);
   await page.evaluate(() => window.testUi.win());
   await look('result');
-  await inView('result', ['#endResult', '#btnPlayAgain', '#btnEndToLobby']);
+  await inView('result', ['#endResult', '#btnPlayAgain', '#btnEndToLobby', '#btnEndGoal']);
   assert.deepEqual(errors, []);
   await page.close();
   console.log(`PASS every screen at ${width}x${height}`);

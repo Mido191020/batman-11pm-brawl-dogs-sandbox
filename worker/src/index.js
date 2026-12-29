@@ -34,6 +34,8 @@ export class BrawlRoom extends DurableObject {
   // Current clients ping every 2-5s. A socket silent for this long is a dead phone.
   static GHOST_MS = 30000;
   static GHOST_SWEEP_MS = 5000;
+  // The time of the last message is kept with the socket, so it outlives a sleeping room.
+  static SEEN_SAVE_MS = 10000;
 
   static formatPlayer(meta) {
     return {
@@ -57,14 +59,13 @@ export class BrawlRoom extends DurableObject {
   dropGhosts(now) {
     if (now - (this._sweptAt || 0) < BrawlRoom.GHOST_SWEEP_MS) return;
     this._sweptAt = now;
-    const seen = this._seen || (this._seen = new WeakMap());
     for (const s of this.liveSockets()) {
       const m = s.deserializeAttachment();
       // Older clients do not ping in the lobby, so silence proves nothing there.
       if (!m || m.disconnected || !m.sid) continue;
-      const last = seen.get(s);
-      if (last === undefined) {
-        seen.set(s, now);
+      const last = Math.max(Number(m.lastSeenAt) || 0, this._seen?.get(s) || 0);
+      if (!last) {
+        s.serializeAttachment({ ...m, lastSeenAt: now });
       } else if (now - last > BrawlRoom.GHOST_MS) {
         this.handleDisconnect(s);
         try { s.close(1001, "Timed out"); } catch (_) {}
@@ -146,9 +147,9 @@ export class BrawlRoom extends DurableObject {
       suit: seat ? seat.suit : "vigilante",
       batStyle: seat ? seat.batStyle : null,
       inMatch: !!resumePid,
-      disconnected: false
+      disconnected: false,
+      lastSeenAt: now
     });
-    (this._seen || (this._seen = new WeakMap())).set(server, now);
 
     server.send(JSON.stringify({ type: "welcome", pid, role, code }));
     if (resumePid) {
@@ -225,7 +226,12 @@ export class BrawlRoom extends DurableObject {
     if (rateCount > BrawlRoom.RATE_MAX_MSGS) {
       return;
     }
+    // Exact in memory, and at most every 10 s with the socket: 60 messages a second must not mean 60 writes.
     (this._seen || (this._seen = new WeakMap())).set(ws, now);
+    if (now - (Number(meta.lastSeenAt) || 0) >= BrawlRoom.SEEN_SAVE_MS) {
+      meta = { ...meta, lastSeenAt: now };
+      ws.serializeAttachment(meta);
+    }
 
     if (msg.type === "join") {
       if (meta.inMatch === true) return;

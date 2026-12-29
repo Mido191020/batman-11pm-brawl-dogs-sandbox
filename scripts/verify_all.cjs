@@ -34,6 +34,7 @@ const CORE_NODE_SUITES = [
   'tests/copy.cjs',
   'tests/effects.cjs',
   'tests/watchdog.cjs',
+  'tests/master_fixes.cjs',
   'tests/dog_v2_guardrails.cjs'
 ];
 

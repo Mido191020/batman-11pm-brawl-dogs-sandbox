@@ -588,6 +588,11 @@
     .online-suit-row button.taken { opacity: 0.4; }
     .online-suit-row img { width: 100%; height: 100%; object-fit: cover; }
     #onlineRoster { display: grid; gap: 8px; }
+    #onlineLevel { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
+    .level-chip { flex: none; padding: 5px 12px; border-radius: 99px; border: 1px dashed var(--line); background: var(--panel-2); color: var(--soft); font-weight: 600; cursor: not-allowed; }
+    /* On ONVO the platform owns the room. Our own code and invite link would lead nowhere. */
+    #onlineOnvoHint, .onvo-room .room-code, .onvo-room #btnOnlineCopy, .onvo-room #btnOnlineCopyCode, .onvo-room #onlineLobbyControls { display: none; }
+    .onvo-room #onlineOnvoHint { display: block; }
     .online-seat { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 5px 14px 5px 7px; border-radius: 12px; border: 1px solid var(--line); border-left: 5px solid var(--seat, var(--line)); background: var(--panel-2); font-size: 14px; }
     .online-seat img { width: 42px; height: 42px; border-radius: 9px; object-fit: cover; }
     .online-seat b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
@@ -988,7 +993,7 @@
 <div id="onlineModal" class="hidden layer">
   <div id="onlineSheet" class="sheet sheet-up start-view" role="dialog" aria-modal="true" aria-labelledby="onlineTitle">
     <div class="sheet-head">
-      <div><h2 id="onlineTitle">Play with friends</h2><p id="onlineStatus" role="status" aria-live="polite">2 to 4 players. Each one uses their own phone or computer.</p></div>
+      <div><h2 id="onlineTitle">Play with friends</h2><p id="onlineStatus" role="status" aria-live="polite">2 to 4 players. Each one uses their own phone or computer.</p><p id="onlineOnvoHint">Invite friends with the ONVO room bar.</p></div>
       <button id="btnOnlineClose" type="button" class="btn"><svg class="ico"><use href="#i-close"/></svg>Close</button>
     </div>
     <div class="sheet-body">
@@ -1017,6 +1022,7 @@
         </div>
         <div>
           <div id="onlineRoster"></div>
+          <div id="onlineLevel" class="soft"><span>Bots fill in for players who leave.</span><span id="onlineLevelChip" class="level-chip" aria-disabled="true">Online = Knight</span></div>
           <div class="room-go">
             <button id="btnOnlineStart" type="button" class="btn-gold" disabled>Waiting for players</button>
             <button id="btnOnlineLeave" type="button" class="btn">Leave</button>
@@ -2314,6 +2320,7 @@
   let lastDrawAlpha = 0;
   let dprSlowSec = 0;
   let perfLowMode = false;
+  let resizedThisMatch = false;
 
   function haptic(pattern) {
     try {
@@ -3599,6 +3606,11 @@
   document.addEventListener('visibilitychange', () => {
     skipNextRawFrameSample = true;
     if (!document.hidden) guestWatchStartedAt = performance.now();
+    if (!document.hidden && onlineMode && onlineRole === 'guest') {
+      // The old pictures and clock belong to the moment we left. Start again from what the host sends now.
+      clearGuestPlayback();
+      resetInputs();
+    }
     if (document.hidden) {
       releaseOnFocusLoss();
       if (audioCtx && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
@@ -3622,12 +3634,16 @@
     // Flush held directions before the browser suspends animation frames.
     // The frozen path transmits input without advancing the guest simulation.
     if (onlineMode && onlineRole === 'guest') syncOnlineGuest(0, true);
-    if (gameState === 'playing') pauseGame();
+    pauseGame();
   }
   window.addEventListener('blur', releaseOnFocusLoss);
 
+  // The one rule for the Pause button, Esc and a lost focus. An online match never stops for one player.
+  function canPause() {
+    return gameState === 'playing' && !onlineMode;
+  }
   function pauseGame() {
-    if (gameState !== 'playing' || onlineMode) return;
+    if (!canPause()) return;
     gameState = 'paused';
     document.body.classList.remove('in-match');
     shakeMag = 0;
@@ -3876,14 +3892,17 @@
       if (code === 'Escape') document.activeElement.blur();
       return;
     }
-    if (gameState === 'playing' && ['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'AltLeft', 'AltRight'].includes(code)) {
+    // macOS never reports the release of a key held with Command, so those combinations are not ours.
+    if (e.metaKey) return;
+    // Ctrl is Block. Without this, Ctrl+D or Ctrl+S in a fight opens a browser window. F lies next to D.
+    if (gameState === 'playing' && /^(Key[ACDEFJKLQSVWXZ]|Arrow(Left|Right|Up|Down)|Space|Enter|Alt(Left|Right))$/.test(code)) {
       e.preventDefault();
     }
     if (e.repeat) return;
     if ((code === 'ControlLeft' || code === 'ControlRight') && !e.repeat) { queueInput('parry'); }
     if ((code === 'AltLeft' || code === 'AltRight') && !e.repeat) { queueInput('batarang'); }
-    if (code === 'Escape' && !e.repeat && (gameState === 'playing' || gameState === 'paused')) {
-      gameState === 'playing' ? pauseGame() : resumeGame();
+    if (code === 'Escape') {
+      gameState === 'paused' ? resumeGame() : pauseGame();
       return;
     }
     if ((code === 'ArrowLeft' || code === 'KeyA') && !e.repeat) { keys.left = true; noteDirTap(-1); }
@@ -4499,6 +4518,8 @@
 
   function startMatch(stage = 1) {
     skipNextRawFrameSample = true;
+    resizedThisMatch = false;
+    dprSlowSec = 0;
     resetMatchHudState();
     ensureAudio();
     const rawName = (playerNameInput.value || '').trim().slice(0, 16);
@@ -7143,21 +7164,8 @@
     ctx.ellipse(0, 0, (f.grounded ? 22 : 14) * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = shadowPrevAlpha;
-    // P1 mirror-match readability ring + wet-rooftop accent reflection
-    // LOD: non-player bots skip the ring when off-screen or far from camera center
-    let ringVisible = true;
-    if (!f.isPlayer) {
-      const camCx = (typeof camX === 'number') ? camX : 0;
-      const camCy = (typeof camY === 'number') ? camY : 0;
-      const dxCam = rx - camCx;
-      const dyCam = ry - camCy;
-      const farFromCenter = (dxCam * dxCam + dyCam * dyCam) > (520 * 520);
-      const offScreen = (typeof viewW === 'number' && typeof viewH === 'number')
-        ? (rx < camCx - viewW * 0.6 || rx > camCx + viewW * 0.6 || ry < camCy - viewH * 0.6 || ry > camCy + viewH * 0.6)
-        : false;
-      ringVisible = !(farFromCenter || offScreen);
-    }
-    if (f.grounded && ringVisible) {
+    // P1 mirror-match readability ring + wet-rooftop accent reflection. draw() already skips fighters out of view.
+    if (f.grounded) {
       ctx.fillStyle = effectiveAccent;
       const fighterAlpha = ctx.globalAlpha;
       ctx.globalAlpha = f.isPlayer ? 0.28 : 0.16;
@@ -7208,12 +7216,7 @@
     }
 
     // Bat-Surge golden power aura — 2-layer additive halo, zero shadowBlur
-    // Mobile distance-LOD: skip additive aura for distant/off-screen fighters in low mode.
-    const surgeLodSkip = (typeof perfLowMode !== 'undefined' && perfLowMode) &&
-      (typeof camX !== 'undefined' && typeof camY !== 'undefined' && typeof viewW !== 'undefined' && typeof viewH !== 'undefined') &&
-      (Math.abs(f.x - (camX + viewW * 0.5)) > 300 || Math.abs(f.y - (camY + viewH * 0.5)) > 300 ||
-       f.x < camX - 80 || f.x > camX + viewW + 80 || f.y < camY - 80 || f.y > camY + viewH + 80);
-    if (f.surgeTimer > 0 && !surgeLodSkip) {
+    if (f.surgeTimer > 0) {
       const pulse = Math.sin(performance.now() * 0.02) * 3;
       // Layer 1: outer soft halo
       ctx.save();
@@ -7344,18 +7347,15 @@
       const fontSize = mobileLabel ? Math.min(20, Math.ceil(11 / viewScale)) : 12;
       const fillColor = f.isPlayer ? '#facc15' : '#e2e8f0';
       const sprite = getNameplateSprite(f.name, fillColor, fontSize, mobileLabel);
+      // Climb over the names already drawn in this frame. The list runs in drawing order.
       let plateTopY = topY;
-      if (typeof fighters !== 'undefined' && Array.isArray(fighters)) {
-        const myIdx = fighters.indexOf(f);
-        if (myIdx > 0) {
-          let stackCount = 0;
-          for (let i = 0; i < myIdx; i++) {
-            const o = fighters[i];
-            if (o && o !== f && o.hp > 0 && Math.abs(o.x - f.x) < 42 && Math.abs(o.y - f.y) < 30) stackCount++;
-          }
-          if (stackCount > 0) plateTopY = topY - stackCount * (fontSize + 4);
-        }
+      const line = fontSize + 4;
+      for (let i = 0; i < fighters.length && fighters[i] !== f; i++) {
+        const o = fighters[i];
+        if (!o.alive || Math.abs(o.x - f.x) > sprite.halfW * 2) continue;
+        if (Math.abs(o.plateY - plateTopY) < line) { plateTopY = o.plateY - line; i = -1; }
       }
+      f.plateY = plateTopY;
       ctx.drawImage(sprite.canvas, rx - sprite.halfW, plateTopY - sprite.baselineY, sprite.w, sprite.h);
       if (f.isPlayer && gameState === 'playing' && !f.isBoss && !(f.attackWindup > 0) && !(f.speechTimer > 0)) {
         const bob = Math.sin(nowMs * 0.008) * 3;
@@ -8165,7 +8165,7 @@
     let scale = Math.min(width / WORLD_W, height / WORLD_H);
     let camCenterX = WORLD_W / 2;
     if (isPortrait && gameState === 'playing') {
-      scale = Math.min(width / 620, height / WORLD_H);
+      scale = Math.min(width / 580, height / WORLD_H);
       camCenterX = smoothCamX;
     }
     const spot = gameState === 'lobby' ? stepLobbyCam() : null;
@@ -8517,9 +8517,15 @@
       dprSlowSec += dt;
       if (dprSlowSec < 2) return;
       dprSlowSec = -0.5;
-      perfLowMode = true;
+      // Rain, sparks and the dark edge cost nothing to drop. Try that before the picture.
+      if (!perfLowMode) { perfLowMode = true; return; }
       if (dpr <= 0.85) { dprCap = Math.min(dprCap, 0.85); return; }
-      dprCap = dpr > 1.25 ? 1.15 : dpr > 1 ? 1 : 0.85;
+      // A new canvas size also repaints the cached city, which the player feels as a freeze.
+      // So a match gets one step, and it is as large as the slowness asks for.
+      if (gameState === 'playing' && resizedThisMatch) return;
+      resizedThisMatch = gameState === 'playing';
+      const wanted = rawP95Ms > 40 ? 0.85 : rawP95Ms > 28 ? 1 : 1.15;
+      dprCap = wanted < dpr ? wanted : dpr > 1 ? 1 : 0.85;
       resizeCanvas();
       return;
     }
@@ -8964,15 +8970,22 @@
     return onlineSid;
   }
 
+  function isOnvoRoom() {
+    return !!(onlineWs && onlineWs.__isOnvoBridge);
+  }
+
   const ONLINE_HINT = '2 to 4 players. Each one uses their own phone or computer.';
   // The lobby button shows when you are still in a room. The two start boxes wait while a room is opening.
   function syncOnlineDoor() {
     const n = onlinePlayers.length;
     const opening = !!onlineRoomCode && !onlineRole;
     const code = onlineCodeInput ? onlineCodeInput.value.replace(/[^A-Za-z0-9]/g, '') : '';
+    const onvoRoom = isOnvoRoom();
     document.getElementById('onlineOpenNote').textContent = onlineRoomCode && onlineRole
-      ? `In room ${onlineRoomCode} · ${n} ${n === 1 ? 'player' : 'players'}` : 'Online, 2 to 4 players';
-    document.getElementById('onlineSheet').classList.toggle('start-view', !onlineRole);
+      ? `In ${onvoRoom ? 'a room' : `room ${onlineRoomCode}`} · ${n} ${n === 1 ? 'player' : 'players'}` : 'Online, 2 to 4 players';
+    const sheet = document.getElementById('onlineSheet');
+    sheet.classList.toggle('start-view', !onlineRole);
+    sheet.classList.toggle('onvo-room', onvoRoom);
     if (btnOnlineCreate) btnOnlineCreate.disabled = opening;
     if (btnOnlineJoin) btnOnlineJoin.disabled = opening || code.length < 4;
   }
@@ -9161,11 +9174,13 @@
     onlineRematchVotes.clear();
     lastSentInputSig = '';
     lastNetInputAt = lastNetSnapshotAt = 0;
-    if (typeof guestSnaps !== 'undefined') {
-      guestSnaps.length = guestPosHistory.length = guestClockSamples.length = 0;
-      guestClockOffset = guestPlayT = null;
-      guestJitterMs = guestAckSentAt = 0;
-    }
+    clearGuestPlayback();
+  }
+
+  function clearGuestPlayback() {
+    guestSnaps.length = guestPosHistory.length = guestClockSamples.length = 0;
+    guestClockOffset = guestPlayT = null;
+    guestJitterMs = guestAckSentAt = 0;
   }
 
   // A relay pong says nothing about the host's simulation. Require actual
@@ -9282,7 +9297,8 @@
     hudModeLabel.textContent = matchLabel();
     hudRoundLabel.textContent = `Room ${onlineRoomCode || ''}`;
     const pingEl = document.getElementById('hudPingPill');
-    if (pingEl) { pingEl.textContent = '--ms'; pingEl.classList.remove('hidden'); }
+    // The ONVO bridge has no ping of its own, so the number would stay at "--ms".
+    if (pingEl) { pingEl.textContent = '--ms'; pingEl.classList.toggle('hidden', isOnvoRoom()); }
     if (onlinePingTimer) clearInterval(onlinePingTimer);
     guestWatchStartedAt = performance.now();
     const matchSocket = onlineWs;
@@ -9340,6 +9356,43 @@
   }
   document.addEventListener('visibilitychange', wakeOnlineRoom);
   window.addEventListener('online', wakeOnlineRoom);
+
+  // Host snapshots already reflect hitstop. Delayed effects only drive feedback.
+  function handleOnlineFx(msg) {
+    if (onlineRole !== 'guest' || !onlineMode || gameState !== 'playing') return;
+    const x = Math.max(-200, Math.min(WORLD_W + 200, Number(msg.x) || WORLD_W * 0.5));
+    const y = Math.max(-200, Math.min(WORLD_H + 200, Number(msg.y) || ARENA_Y - 40));
+    const color = typeof msg.color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(msg.color) ? msg.color : '#facc15';
+    const label = typeof msg.label === 'string' ? msg.label.slice(0, 24) : '';
+    if (msg.fx === 'hit') {
+      sfxHit(!!msg.heavy, 1, 'vigilante');
+      shakeMag = Math.max(shakeMag, msg.heavy ? 9.5 : 4.5);
+      spawnBurst(x, y, color, msg.heavy ? 15 : 8, msg.heavy ? 280 : 180);
+      if (label) addPopup(x, y - 38, label, color, msg.heavy ? 22 : 17);
+    } else if (msg.fx === 'parry') {
+      sfxParry();
+      shakeMag = Math.max(shakeMag, 12);
+      spawnBurst(x, y, '#facc15', 16, 260);
+      addPopup(x, y - 38, label || 'COUNTER!', '#facc15', 22);
+    } else if (msg.fx === 'ko') {
+      sfxKO();
+      sfxCrowdRoar();
+      shakeMag = Math.max(shakeMag, 14);
+      if (ringBeams.length < 8) ringBeams.push({ x, color, life: 0.55, maxLife: 0.55 });
+      spawnBurst(x, y, color, 24, 350);
+      if (label) addPopup(x, ARENA_Y - 110, label, '#f87171', 20);
+    } else if (msg.fx === 'surge') {
+      sfxCrown();
+      sfxClash();
+      shakeMag = Math.max(shakeMag, 14);
+      spawnBurst(x, y, '#facc15', 26, 390);
+      addPopup(x, y - 46, label || '⚡ 11 PM SURGE!', '#facc15', 24);
+    } else if (msg.fx === 'ledge') {
+      sfxLedgeSave();
+      spawnBurst(x, y, '#facc15', 8, 160);
+      addPopup(x, y - 46, label || 'LEDGE SAVE!', '#facc15', 14);
+    }
+  }
 
   function openOnlineSocket(code) {
     const wsUrl = `${getOnlineWsBase()}/room/${code}?sid=${getOnlineSid()}`;
@@ -9454,40 +9507,8 @@
           pingEl.classList.toggle('text-amber-300', rtt >= 60 && rtt < 130);
           pingEl.classList.toggle('text-red-400', rtt >= 130);
         }
-      } else if (msg.type === 'event' && msg.kind === 'fx' && onlineRole === 'guest' && onlineMode && gameState === 'playing') {
-        // Host snapshots already reflect hitstop. Delayed effects only drive feedback.
-        const fxX = Math.max(-200, Math.min(WORLD_W + 200, Number(msg.x) || WORLD_W * 0.5));
-        const fxY = Math.max(-200, Math.min(WORLD_H + 200, Number(msg.y) || ARENA_Y - 40));
-        const fxCol = typeof msg.color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(msg.color) ? msg.color : '#facc15';
-        const fxLabel = typeof msg.label === 'string' ? msg.label.slice(0, 24) : '';
-        if (msg.fx === 'hit') {
-          sfxHit(!!msg.heavy, 1, 'vigilante');
-          shakeMag = Math.max(shakeMag, msg.heavy ? 9.5 : 4.5);
-          spawnBurst(fxX, fxY, fxCol, msg.heavy ? 15 : 8, msg.heavy ? 280 : 180);
-          if (fxLabel) addPopup(fxX, fxY - 38, fxLabel, fxCol, msg.heavy ? 22 : 17);
-        } else if (msg.fx === 'parry') {
-          sfxParry();
-          shakeMag = Math.max(shakeMag, 12);
-          spawnBurst(fxX, fxY, '#facc15', 16, 260);
-          addPopup(fxX, fxY - 38, fxLabel || 'COUNTER!', '#facc15', 22);
-        } else if (msg.fx === 'ko') {
-          sfxKO();
-          sfxCrowdRoar();
-          shakeMag = Math.max(shakeMag, 14);
-          if (ringBeams.length < 8) ringBeams.push({ x: fxX, color: fxCol, life: 0.55, maxLife: 0.55 });
-          spawnBurst(fxX, fxY, fxCol, 24, 350);
-          if (fxLabel) addPopup(fxX, ARENA_Y - 110, fxLabel, '#f87171', 20);
-        } else if (msg.fx === 'surge') {
-          sfxCrown();
-          sfxClash();
-          shakeMag = Math.max(shakeMag, 14);
-          spawnBurst(fxX, fxY, '#facc15', 26, 390);
-          addPopup(fxX, fxY - 46, fxLabel || '⚡ 11 PM SURGE!', '#facc15', 24);
-        } else if (msg.fx === 'ledge') {
-          sfxLedgeSave();
-          spawnBurst(fxX, fxY, '#facc15', 8, 160);
-          addPopup(fxX, fxY - 46, fxLabel || 'LEDGE SAVE!', '#facc15', 14);
-        }
+      } else if (msg.type === 'event' && msg.kind === 'fx') {
+        handleOnlineFx(msg);
       } else if (msg.type === 'event' && msg.kind === 'emote' && onlineMode && gameState === 'playing') {
         const sender = fighters.find(ff => ff.id === msg.pid && ff.alive);
         if (sender) setSpeech(sender, EMOTE_TEXT[msg.emote] || '🦇', 1.8);
@@ -9576,6 +9597,8 @@
     onlineNameInput._t = setTimeout(syncLobbyUI, 350);
   });
   if (btnOnlineOpen) btnOnlineOpen.addEventListener('click', () => {
+    const platform = window.__onvoGame;
+    if (platform && platform.snapshot?.connection === 'solo') { platform.openRoom?.(); return; }
     const om = document.getElementById('onlineModal');
     if (om) om.classList.remove('hidden');
   });
@@ -9993,14 +10016,17 @@
   const coachBox = document.getElementById('coach');
   const coachText = document.getElementById('coachText');
   let coachStep = -1, coachSince = 0, coachTimer = 0;
-  function showCoachStep(i) {
+  function hideCoach() {
+    coachBox.classList.add('hidden');
     document.querySelectorAll('.coach-glow').forEach(el => el.classList.remove('coach-glow'));
+  }
+  function showCoachStep(i) {
+    hideCoach();
     coachStep = i;
     coachSince = performance.now();
     const step = COACH_STEPS[i];
     if (!step) {
       clearInterval(coachTimer);
-      coachBox.classList.add('hidden');
       profile.coached = true;
       saveProfile();
       return;
@@ -10016,9 +10042,14 @@
     if (onTouch && step.glow) document.getElementById(step.glow === 'analogZone' && profile.touchMode === 'dpad' ? 'dpadZone' : step.glow).classList.add('coach-glow');
     coachBox.classList.remove('hidden');
   }
+  // Tips belong to a fight against the computer. Outside one they step aside and come back later.
   function coachTick() {
-    if (gameState !== 'playing' || introTimer > 0) return;
-    if (coachStep < 0) { showCoachStep(0); return; }
+    const away = coachBox.classList.contains('hidden');
+    if (gameState !== 'playing' || onlineMode || introTimer > 0) {
+      if (!away) hideCoach();
+      return;
+    }
+    if (away) { showCoachStep(Math.max(0, coachStep)); return; }
     const p = fighters.find(f => f.isPlayer && f.alive);
     const shownFor = performance.now() - coachSince;
     const step = COACH_STEPS[coachStep];
@@ -10037,7 +10068,10 @@
     btnFullscreen.addEventListener('click', () => {
       const inIframe = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
       const fallbackAction = (direct = false) => {
-        if (inIframe) {
+        // On ONVO this page has a private address that means nothing to the player.
+        if (window.__onvoGame) {
+          showMobileToast('Full screen is not available here.');
+        } else if (inIframe) {
           // A rejected promise can outlive the click that permits a popup.
           if (direct) {
             try { window.open(window.location.href, '_blank', 'noopener'); } catch (_) {}

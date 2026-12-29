@@ -211,7 +211,7 @@ test('controls: a pause during the countdown neither skips nor repeats a number'
 });
 test('controls: the keys of the fight never open a browser shortcut', () => {
   const g = fight(load());
-  for (const code of ['KeyD', 'KeyS', 'KeyA', 'KeyW', 'KeyE', 'KeyJ', 'KeyK', 'KeyL', 'KeyC', 'KeyV', 'KeyX', 'KeyZ', 'KeyQ', 'Enter', 'Space', 'ArrowLeft']) {
+  for (const code of ['KeyD', 'KeyS', 'KeyA', 'KeyW', 'KeyE', 'KeyJ', 'KeyK', 'KeyL', 'KeyC', 'KeyV', 'KeyX', 'KeyZ', 'KeyQ', 'KeyF', 'Enter', 'Space', 'ArrowLeft']) {
     assert(g.key('keydown', code, { ctrlKey: true }).defaultPrevented, `Ctrl is Block, so Ctrl+${code} is a normal thing to press`);
   }
   for (const code of ['KeyR', 'F5', 'Tab']) assert(!g.key('keydown', code, { ctrlKey: true }).defaultPrevented, `${code} is not a fight key`);
@@ -291,7 +291,7 @@ test('online: every screen gives a match the same name', () => {
   assert.deepEqual(names(2), Array(3).fill('Online · 2 players'));
   assert.deepEqual(names(4), Array(3).fill('Online · 4 players'));
   const g = online(load());
-  assert.equal(g.el('onlineLevelChip').attrs['aria-disabled'] ?? 'true', 'true');
+  assert.match(fs.readFileSync(file, 'utf8'), /id="onlineLevelChip"[^>]*aria-disabled="true"[^>]*>Online = Knight</, 'the fixed level is shown, not silently applied');
 });
 
 // ------------------------------------------------------------------ tips and ONVO
