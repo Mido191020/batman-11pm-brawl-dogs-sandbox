@@ -31,7 +31,7 @@
 ### 3. VFX & Audio
 - **Particle Pool**: Fixed pre-allocated `particlePool` of reusable objects (`MAX_PARTICLES = IS_COARSE_POINTER ? 48 : 90`) with `particleCount` and rolling overwrite cursor `particleOverwriteIdx`.
 - **Trails, Popups, Ring Beams**: O(1) swap-and-pop removal (`arr[i] = arr[arr.length - 1]; arr.pop()`). `MAX_TRAILS = IS_COARSE_POINTER ? 12 : 24`.
-- **Web Audio**: Procedural synthesis using a pre-allocated 1.5s white-noise buffer and oscillator envelopes (zero external audio files).
+- **Web Audio**: Procedural synthesis using a pre-allocated 1.5s white-noise buffer and oscillator envelopes. Recorded music from `assets/audio/` plays on top: `syncLocalBgm()` keeps the lobby list or the fight track running, and the synthesised music takes over when a file cannot load.
 - **Canvas Hygiene**: `shadowBlurCount === 0`; `particles` and `trails` draw loops avoid per-item `ctx.save()/ctx.restore()` and reset `ctx.globalAlpha = 1` once after each loop.
 
 ### 4. HUD & Overlays

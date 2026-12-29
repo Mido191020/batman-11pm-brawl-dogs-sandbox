@@ -1,5 +1,20 @@
 # Current handoff
 
+**2026-12-29 · Bug fixes, nine suits and refactor · branch `feat/e2e-fix-refactor-suits`**
+
+**Next action** Review and merge the pull request, then deploy the Worker (`cd worker && npx wrangler deploy`), then publish the page.
+
+- **Report:** [docs/report-2026-12-29](docs/report-2026-12-29/README.md) has every bug with its place, fix and test, the suit tables, before and after pictures, and the frame times.
+- **Verification:** gate exit 0 (23 passed, 0 failed, 58/58 mutants, P0=0, P1=0). The six browser suites exit 0 with Playwright's Chromium in place of Chrome. 43 scenarios in a real browser pass, on `main` 26 did.
+- **Suits:** drawn 1:1 with the hit box. Four fighters cost the same as before on a desktop and 3% more at phone size.
+- **Refactor:** `update`, `draw`, `syncOnlineGuest`, `ws.onmessage` and the other large functions are now lists of named steps. No function has more than 60 branches.
+- **Diagnostics:** `window.__BATMAN_ENGINE__` now exists only on localhost or with `?debug=1`.
+- **Open, outside this repository:** the ONVO bridge file has to call the new helpers (section 5 of the report). Until then ONVO guests hear and see no hits.
+- **Open, for the owner:** `dk1.mp3`, `dk2.mp3` and `gotham_intro.mp3` have no source or licence noted.
+- **Not verified:** physical phones, WAN quality, and which Worker version is live.
+
+# Earlier handoffs
+
 **2026-12-26 · New interface, online 2–4P rooms, painted scenery and new suits · branch `feat/online-4p-suits`**
 
 **Next action** Deploy the Worker (`cd worker && npx wrangler deploy`), then publish the page, then play one private room with four real phones. Deploy the Worker first: the new page also works with the older server, but late join and seat resume need the new one.
@@ -13,8 +28,6 @@
 - **Interface bugs fixed:** Pause was missing in Story after a trip to the lobby; Story and online matches silently changed the match picked in the lobby; the key bar said Z is Surge but Z is Hit; the goal of each round was replaced by the countdown after one frame; the online room was cut off on phones held sideways.
 - **Verification:** see `tests/online_rooms.cjs`, `tests/ui_shell.cjs` and eleven new mutants (`34/34` killed). The five browser suites also passed locally, in a scratch copy using Playwright's Chromium in place of Chrome.
 - **Not verified:** physical phones, WAN quality, and which Worker version is live.
-
-# Earlier handoff
 
 **2026-12-24 · PR #22 Issues #1–#6 Fixed (Uncommitted) · Sprint 11B open**
 
