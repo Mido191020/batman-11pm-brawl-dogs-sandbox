@@ -31,7 +31,7 @@ flowchart LR
 ## 1. File Footprint
 | File | Lines | Role |
 |---|---:|---|
-| `index.html` | 9886 | Single-file zero-CDN client (CSS `1-44`, HTML `45-1026`, JS `1027-9883`) |
+| `index.html` | 9875 | Single-file zero-CDN client (CSS `1-44`, HTML `45-1026`, JS `1027-9872`) |
 | `worker/src/index.js` | 433 | Cloudflare Durable Object relay (`BrawlRoom`, 2-4P, zero timers) |
 | `sw.js` | 58 | Service Worker (3500ms timeout, invite query stripped from cache keys) |
 
@@ -40,58 +40,58 @@ flowchart LR
 |---|---:|
 | `capePortrait()` | L1111 |
 | `scheduleNoirBeat()` | L1679 |
-| `updateRitualClock()` | L2973 |
-| `paintLandmarks()` | L3024 |
-| `buildParallaxLayers()` | L3456 |
-| `resizeCanvas()` | L3557 |
-| `resetInputs()` | L3597 |
-| `releaseJumpCut()` | L3900 |
-| `applyMovementDrag()` | L4149 |
-| `tryJump()` | L4159 |
-| `finishMatch()` | L4615 |
-| `showEndCard()` | L4735 |
-| `checkMatchEnd()` | L4778 |
-| `openFinal()` | L4836 |
-| `updateAI()` | L4890 |
-| `chooseRival()` | L4937 |
-| `syncOnlineGuest()` | L5156 |
-| `sendGuestInput()` | L5198 |
-| `stepGuestFighter()` | L5250 |
-| `predictOwnFighter()` | L5353 |
-| `correctOwnFighter()` | L5398 |
-| `followHost()` | L5443 |
-| `sendOnlineHostSnapshot()` | L5564 |
-| `update()` | L5650 |
-| `stepFighter()` | L5824 |
-| `runToward()` | L5867 |
-| `steerFighter()` | L5889 |
-| `stepStrike()` | L5914 |
-| `moveFighter()` | L5982 |
-| `stepCrates()` | L6047 |
-| `stepProjectiles()` | L6099 |
-| `stepCamera()` | L6190 |
-| `updateHudPills()` | L6290 |
-| `getNameplateSprite()` | L6819 |
-| `drawMidnightRose()` | L6874 |
-| `drawFighter()` | L6956 |
-| `drawNameplate()` | L7137 |
-| `getSuitLayers()` | L7184 |
-| `paintTorso()` | L7362 |
-| `paintHead()` | L7413 |
-| `drawCapeFighter()` | L7770 |
-| `aimView()` | L7868 |
-| `draw()` | L7898 |
-| `drawFighters()` | L8000 |
-| `loop()` | L8185 |
-| `adaptResolution()` | L8244 |
-| `renderStoryModal()` | L8533 |
-| `closeOnlineRoom()` | L8740 |
-| `renderOnlineRoster()` | L8843 |
-| `resetOnlineRound()` | L8887 |
-| `startOnlineMatch()` | L8950 |
-| `connectOnlineRoom()` | L9039 |
-| `takeGuestInput()` | L9236 |
-| `openOnlineSocket()` | L9291 |
+| `updateRitualClock()` | L2962 |
+| `paintLandmarks()` | L3013 |
+| `buildParallaxLayers()` | L3445 |
+| `resizeCanvas()` | L3546 |
+| `resetInputs()` | L3586 |
+| `releaseJumpCut()` | L3889 |
+| `applyMovementDrag()` | L4138 |
+| `tryJump()` | L4148 |
+| `finishMatch()` | L4604 |
+| `showEndCard()` | L4724 |
+| `checkMatchEnd()` | L4767 |
+| `openFinal()` | L4825 |
+| `updateAI()` | L4879 |
+| `chooseRival()` | L4926 |
+| `syncOnlineGuest()` | L5145 |
+| `sendGuestInput()` | L5187 |
+| `stepGuestFighter()` | L5239 |
+| `predictOwnFighter()` | L5342 |
+| `correctOwnFighter()` | L5387 |
+| `followHost()` | L5432 |
+| `sendOnlineHostSnapshot()` | L5553 |
+| `update()` | L5639 |
+| `stepFighter()` | L5813 |
+| `runToward()` | L5856 |
+| `steerFighter()` | L5878 |
+| `stepStrike()` | L5903 |
+| `moveFighter()` | L5971 |
+| `stepCrates()` | L6036 |
+| `stepProjectiles()` | L6088 |
+| `stepCamera()` | L6179 |
+| `updateHudPills()` | L6279 |
+| `getNameplateSprite()` | L6808 |
+| `drawMidnightRose()` | L6863 |
+| `drawFighter()` | L6945 |
+| `drawNameplate()` | L7126 |
+| `getSuitLayers()` | L7173 |
+| `paintTorso()` | L7351 |
+| `paintHead()` | L7402 |
+| `drawCapeFighter()` | L7759 |
+| `aimView()` | L7857 |
+| `draw()` | L7887 |
+| `drawFighters()` | L7989 |
+| `loop()` | L8174 |
+| `adaptResolution()` | L8233 |
+| `renderStoryModal()` | L8522 |
+| `closeOnlineRoom()` | L8729 |
+| `renderOnlineRoster()` | L8832 |
+| `resetOnlineRound()` | L8876 |
+| `startOnlineMatch()` | L8939 |
+| `connectOnlineRoom()` | L9028 |
+| `takeGuestInput()` | L9225 |
+| `openOnlineSocket()` | L9280 |
 
 ## 3. Worker Entry Points (`worker/src/index.js`)
 | Function / Method | Line |

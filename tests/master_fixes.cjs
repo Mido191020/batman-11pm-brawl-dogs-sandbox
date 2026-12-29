@@ -356,6 +356,66 @@ test('quality: a rival keeps the coloured ring on the floor in every part of the
   assert.deepEqual([150, 480, 850].map(rings), [1, 1, 1]);
 });
 
+// ------------------------------------------------------------------ sound and shop
+// A sound card that only keeps time, and recordings that only know whether they play.
+function withSound(g) {
+  const card = new Proxy(function () {}, {
+    get: (_, key) => key === 'currentTime' ? g.run('performance.now()') / 1000 : key === 'state' ? 'running' : key === 'sampleRate' ? 8 : key === 'getChannelData' ? () => [] : card,
+    set: () => true, apply: () => card
+  });
+  const tracks = [];
+  g.window.AudioContext = function () { return card; };
+  g.window.Audio = class {
+    constructor(src) { this.src = src; this.paused = true; this.volume = 1; tracks.push(this); }
+    play() { this.paused = false; return Promise.resolve(); }
+    pause() { this.paused = true; }
+    addEventListener() {}
+  };
+  g.playing = () => tracks.filter(t => !t.paused && t.volume > 0).map(t => t.src.replace(/^.*\/|\.mp3$/g, ''));
+  g.run('ensureAudio()');
+  g.wait(3000);
+  return g;
+}
+test('sound: the fight has its own music, and the menu music returns afterwards', () => {
+  const g = withSound(load());
+  assert.deepEqual(g.playing(), ['gotham_intro']);
+  fight(g, 1);
+  g.wait(3000);
+  assert.deepEqual(g.playing(), ['gotham_tension_cc0'], 'only the fight track, faded in');
+  g.run('pauseGame()');
+  g.wait(3000);
+  assert.deepEqual(g.playing(), ['gotham_tension_cc0'], 'a pause keeps the track');
+  g.run('goToLobby()');
+  g.wait(3000);
+  assert.deepEqual(g.playing(), ['gotham_intro']);
+});
+test('sound: music comes back after every way of silencing it', () => {
+  const g = withSound(load());
+  const hide = hidden => { g.document.hidden = hidden; g.document.fire('visibilitychange'); };
+  for (const [name, off, on] of [['sound', () => g.run('toggleMute()'), () => g.run('toggleMute()')], ['music', () => g.run('toggleMusic()'), () => g.run('toggleMusic()')], ['tab', () => hide(true), () => hide(false)]]) {
+    off(); g.wait(1500);
+    assert.deepEqual(g.playing(), [], name + ' off is silent');
+    on(); g.wait(1500);
+    assert.deepEqual(g.playing(), ['gotham_intro'], name + ' on again plays');
+  }
+});
+test('sound: a recording that cannot load does not silence the other one', () => {
+  const g = withSound(load());
+  g.run('localBgmFightFailed = true');
+  fight(g, 1);
+  g.wait(3000);
+  assert.deepEqual(g.playing(), ['gotham_intro']);
+});
+test('shop: the Neon Parry Ring you paid for colours your shield, and only yours', () => {
+  const g = fight(load());
+  const shield = (who, flair) => json(g, `(() => { profile.flair = ${JSON.stringify(flair)}; const f = fighters[${who}]; f.parryTimer = 0.2; f.x = f.prevX = 500;
+    const seen = [], old = ctx.arc; ctx.arc = (x, y, r) => { if (r === 30) seen.push(ctx.strokeStyle); }; drawFighter(f, 0, 1, 1); ctx.arc = old; f.parryTimer = 0; return seen; })()`);
+  const plain = shield(0, []);
+  assert.equal(plain.length, 2);
+  assert.notDeepEqual(shield(0, ['parry_cyan']), plain, 'bought: another colour');
+  assert.deepEqual(shield(1, ['parry_cyan']), plain, 'rivals keep the gold one');
+});
+
 // ------------------------------------------------------------------ suits
 const STATES = [{}, { vx: 300 }, { vx: -300, dashTimer: 0.1 }, { attackTimer: 0.1 }, { attackTimer: 0.05, isAirAttack: true, grounded: false, vy: -300 }, { parryTimer: 0.2 }, { stunTimer: 0.2 }, { flashWhite: 0.1 }, { surgeTimer: 1 }, { attackWindup: 0.05 }];
 const NINE = `fighters = COSTUMES.map((c, i) => createFighter({ id: 'f' + i, name: 'F' + i, isPlayer: i === 0, costume: c, x: 100 + i * 90, facing: i % 2 ? 1 : -1, stocks: 2 }));`;

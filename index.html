@@ -1832,8 +1832,6 @@
     }
   }
 
-  let localBgm = null;
-  let localBgmTried = false;
   let localBgmFailed = false;
   let localBgmFight = null;
   let localBgmFightFailed = false;
@@ -1898,7 +1896,6 @@
       const el = ensureLocalBgm(kind === 'fight' ? 'fight' : 'lobby');
       if (kind === 'fight' && !el) return tryStartLocalBgm('lobby');
       if (!el) return false;
-      localBgmTried = true;
       const p = el.play();
       if (p && typeof p.catch === 'function') {
         p.catch(err => {
@@ -1926,19 +1923,30 @@
         const v = el.volume;
         if (v < target) el.volume = Math.min(target, v + step * LOCAL_BGM_LOBBY_VOL);
         else if (v > target) el.volume = Math.max(target, v - step * LOCAL_BGM_LOBBY_VOL);
+        if (wantFight && el.volume <= 0 && !el.paused) el.pause(); // faded out: stop decoding it
       }
       if (fe) {
         const target = wantFight ? LOCAL_BGM_FIGHT_VOL : 0;
         const v = fe.volume;
         if (v < target) fe.volume = Math.min(target, v + step * LOCAL_BGM_FIGHT_VOL);
         else if (v > target) fe.volume = Math.max(target, v - step * LOCAL_BGM_FIGHT_VOL);
+        if (!wantFight && fe.volume <= 0 && !fe.paused) fe.pause();
       }
     } catch (e) {}
   }
 
-  function stopLocalBgm() {
-    if (lobbyPlaylistEl) lobbyPlaylistEl.pause();
-    if (localBgmFight) localBgmFight.pause();
+  // Keeps the right recording running: the fight track during a match, the lobby list everywhere else.
+  // It also brings the music back after a mute, a switched-off song or another browser tab.
+  function syncLocalBgm() {
+    if (profile.muted || profile.musicEnabled === false || document.hidden) {
+      if (lobbyPlaylistEl) lobbyPlaylistEl.pause();
+      if (localBgmFight) localBgmFight.pause();
+      return;
+    }
+    const inFight = (gameState === 'playing' || gameState === 'paused') && !localBgmFightFailed;
+    const kind = inFight ? 'fight' : 'lobby';
+    const track = inFight ? localBgmFight : lobbyPlaylistEl;
+    if (!track || track.paused || localBgmMode !== kind) tryStartLocalBgm(kind);
   }
 
   function startAmbienceIfNeeded() {
@@ -1967,16 +1975,7 @@
       rainGain = g;
     }
     syncRainGain();
-    if (!localBgmTried && profile.musicEnabled !== false && !profile.muted) {
-      if (gameState === 'playing') tryStartLocalBgm('fight');
-      else tryStartLocalBgm('lobby');
-    } else if (localBgm && profile.musicEnabled !== false && !profile.muted && !document.hidden) {
-      try {
-        if (gameState === 'playing' && localBgmMode !== 'fight') { localBgmMode = 'fight'; tryStartLocalBgm('fight'); }
-        if (gameState !== 'playing' && localBgmMode !== 'lobby') { localBgmMode = 'lobby'; tryStartLocalBgm('lobby'); }
-        if (localBgm.paused) tryStartLocalBgm(localBgmMode);
-      } catch (e) {}
-    }
+    syncLocalBgm();
     if (!bgmTimer) {
       bgmNextBeatTime = audioCtx.currentTime + 0.06;
       let bgmLastTick = audioCtx.currentTime;
@@ -1986,10 +1985,11 @@
         bgmLastTick = nowTick;
         if (!audioCtx || profile.muted || profile.musicEnabled === false || document.hidden) {
           if (audioCtx) bgmNextBeatTime = audioCtx.currentTime + 0.08;
-          stopLocalBgm();
+          syncLocalBgm();
           return;
         }
-        if (localBgmMode === 'fight' && !localBgmFight && !localBgmFightFailed) tryStartLocalBgm('fight');
+        // A browser that still waits for the first tap refuses to play. Do not ask it ten times a second.
+        if (audioCtx.state === 'running') syncLocalBgm();
         applyLocalBgmMix(dtTick);
         if (gameState !== 'playing') return;
         if (bgmNextBeatTime < audioCtx.currentTime - 0.15) {
@@ -2006,18 +2006,7 @@
 
   function syncAudioGains() {
     const musicOn = !profile.muted && profile.musicEnabled !== false;
-    if (localBgm) {
-      try {
-        if (musicOn && gameState === 'playing' && !document.hidden) {
-          if (localBgm.paused) {
-            const p = localBgm.play();
-            if (p && typeof p.catch === 'function') p.catch(() => { localBgmFailed = true; });
-          }
-        } else {
-          localBgm.pause();
-        }
-      } catch (e) {}
-    }
+    syncLocalBgm();
     if (!audioCtx) return;
     const now = audioCtx.currentTime;
     if (bgmGain) bgmGain.gain.setTargetAtTime(musicOn ? 0.62 : 0.0001, now, 0.08);
@@ -6997,7 +6986,7 @@
     }
     drawPowerAuras(f, suit);
     if (!isCatwoman && f.attackTimer > 0) drawStrikeArm(f, suit, idleBob, punch, effectiveAccent);
-    if (f.parryTimer > 0) drawParryShield(Math.PI * (isCatwoman ? 0.36 : 0.65));
+    if (f.parryTimer > 0) drawParryShield(Math.PI * (isCatwoman ? 0.36 : 0.65), f.isPlayer && profile.flair.includes('parry_cyan'));
     if (f.attackTimer > 0 && !(f.flashWhite > 0)) drawSlash(f, idleBob, punch, effectiveAccent);
     ctx.restore();
 
@@ -7080,17 +7069,17 @@
     }
   }
 
-  // Parry shield arc (layered additive halo, zero shadowBlur)
-  function drawParryShield(halfArc) {
+  // Parry shield arc (layered additive halo, zero shadowBlur). Cyan for whoever bought the Neon Parry Ring.
+  function drawParryShield(halfArc, neon) {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    ctx.strokeStyle = 'rgba(250, 204, 21, 0.32)';
+    ctx.strokeStyle = neon ? 'rgba(34, 211, 238, 0.36)' : 'rgba(250, 204, 21, 0.32)';
     ctx.lineWidth = 8.5;
     ctx.beginPath();
     ctx.arc(6, -32, 30, -halfArc, halfArc);
     ctx.stroke();
     ctx.restore();
-    ctx.strokeStyle = '#facc15';
+    ctx.strokeStyle = neon ? '#22d3ee' : '#facc15';
     ctx.lineWidth = 3.5;
     ctx.beginPath();
     ctx.arc(6, -32, 30, -halfArc, halfArc);
