@@ -39,7 +39,7 @@ const byId = id => nodes[id] || (nodes[id] = makeNode());
   const env = {
     document: { body: makeNode(), getElementById: byId }, clearTimeout: noop, profile: {},
     WORLD_W: 1000, BASE_ARENA_LEFT: 110, BASE_ARENA_RIGHT: 890,
-    onlineRoomCode: null, onlineMode: false, onlineWs: null, storyClashTimer: null, storyPrevArena: null,
+    onlineRoomCode: null, onlineMode: false, onlineWs: null, storyClashTimer: null, storyActive: false, returnArena: noop,
     resetInputs: noop, syncLobbyUI: noop, rebuildArenaVisuals: noop, saveProfile: noop, closeOnlineRoom: noop, endOnlineMatchView: noop
   };
   for (const id of ['btnPause', 'hudTop', 'touchControls', 'pauseOverlay', 'transitionOverlay', 'endOverlay', 'lobbyOverlay']) env[id] = byId(id);

@@ -81,7 +81,11 @@ function makeClientContext() {
     onlineRoomCode: 'ROOM',
     onlinePlayers: [],
     onlineGuestDisconnected: false,
-    onlinePrevArena: null,
+    pickedArena: null,
+    ARENA_IDS: ['gotham_tower', 'neon_helipad', 'storm_spire'],
+    storyActive: false,
+    storyClashTimer: null,
+    clearTimeout: noop,
     onlinePingTimer: null,
     onlineWs: null,
     selectedMode: 'idle',
@@ -146,6 +150,10 @@ function makeClientContext() {
     extractFunctionBlock(html, 'function resetOnlineRound('),
     extractFunctionBlock(html, 'function createFighter('),
     extractFunctionBlock(html, 'function matchLabel('),
+    extractFunctionBlock(html, 'function cleanTrim('),
+    extractFunctionBlock(html, 'function borrowArena('),
+    extractFunctionBlock(html, 'function returnArena('),
+    extractFunctionBlock(html, 'function leaveStory('),
     extractFunctionBlock(html, 'function startOnlineMatch('),
     extractFunctionBlock(html, 'function swingClass('),
     extractFunctionBlock(html, 'function swingFlags('),
@@ -168,7 +176,7 @@ function makeClientContext() {
       state.onlineRole = selfPid === 'p1' ? 'host' : 'guest';
       state.onlineRoomCode = 'ROOM';
       state.onlinePlayers = [{ pid: 'p9', role: 'host' }, { pid: 'p8', role: 'guest' }];
-      state.onlinePrevArena = null;
+      state.pickedArena = null;
       state.btnPause = makeEl();
       state.gameState = 'lobby';
       state.remoteInputs = {

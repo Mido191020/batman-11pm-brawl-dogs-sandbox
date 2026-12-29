@@ -178,7 +178,7 @@ function winChecks() {
   const env = {
     document: { body: node('body'), getElementById: node }, window: {},
     onlineMode: false, onlineRole: null, onlineWs: null, selectedMode: 'tournament', roundStage: 2, gameState: 'playing',
-    storyActive: false, storyCurrentChapter: 1, storyLostLast: {}, storyPrevArena: null, storyBossPhase2: false,
+    storyActive: false, storyCurrentChapter: 1, storyLostLast: {}, storyBossPhase2: false,
     lastWasStory: false, lastStoryChapter: 1, lastMatchCoins: 0, lastWinnerName: '', lastWinnerLine: '',
     DIFFICULTY_SETTINGS: { normal: { coinMult: 1 } }, COSTUMES: [suit], FLAIR_SHOP: [],
     playerStats: { hits: 3, parries: 1, kos: 2 },

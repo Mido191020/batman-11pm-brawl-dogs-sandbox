@@ -19,6 +19,11 @@ function sanitizeSid(raw) {
   return /^[A-Za-z0-9]{8,32}$/.test(sid) ? sid : null;
 }
 
+// A trim colour makes every player's browser paint and keep new pictures. Only real colours pass.
+function cleanTrim(raw) {
+  return typeof raw === "string" && /^(#[0-9a-fA-F]{6})?$/.test(raw) ? raw : "";
+}
+
 export class BrawlRoom extends DurableObject {
   static MAX_ROOM_PLAYERS = 4;
   static SEAT_PIDS = ["p1", "p2", "p3", "p4"];
@@ -228,7 +233,7 @@ export class BrawlRoom extends DurableObject {
       const safeBatStyle = rawStyle ? {
         ears: String(rawStyle.ears || "classic").slice(0, 16),
         emblem: String(rawStyle.emblem || "wing").slice(0, 16),
-        trim: String(rawStyle.trim || "").slice(0, 16)
+        trim: cleanTrim(rawStyle.trim)
       } : null;
       const updated = {
         ...meta,
