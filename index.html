@@ -21,11 +21,9 @@
     .arena-pill, .diff-pill, .bat-opt-btn, .name-preset-btn, .touch-mode-btn { cursor: pointer; }
     button:focus-visible, .arena-pill:focus-visible, .diff-pill:focus-visible, .bat-opt-btn:focus-visible, .name-preset-btn:focus-visible, .touch-mode-btn:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline: 2px solid rgba(250,204,21,0.75); outline-offset: 2px; }
     @media (prefers-reduced-motion: reduce) {
-      .animate-pulse, .animate-bounce, .animate-ping, .animate-spin { animation: none !important; }
       *, ::before, ::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
     }
     img, canvas { display: block; max-width: 100%; }
-    @keyframes tw-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
     .flex{display:flex}
     .h-full{height:100%}
     .hidden{display:none}
@@ -35,7 +33,6 @@
     .max-w-\[66px\]{max-width:66px}
     @media (min-width:640px){.sm\:max-w-\[104px\]{max-width:104px}}
     .min-w-0{min-width:0px}
-    .placeholder-slate-500::placeholder{color:rgb(100 116 139)}
     .shadow{box-shadow:0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)}
     
     .text-amber-300{color:rgb(252 211 77)}
@@ -44,10 +41,6 @@
     .text-yellow-300{color:rgb(253 224 71)}
     .transition{transition-property:color,background-color,border-color,opacity,box-shadow,transform,filter;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:150ms}
     .truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    @media (min-width: 640px) {
-    }
-    @media (min-width: 768px) {
-    }
   </style>
   <style>
     /* The design names Chakra Petch; it ships inside the page so it also works offline. (SIL Open Font License) */
@@ -102,7 +95,6 @@
     #app { position: relative; width: 100vw; height: 100vh; height: 100dvh; overflow: hidden; }
     #gameCanvas { display: block; width: 100%; height: 100%; touch-action: none; }
     .hidden { display: none !important; }
-    .font-display { font-family: var(--display); letter-spacing: 0.01em; }
     .soft { color: var(--soft); }
     .nums { font-variant-numeric: tabular-nums; }
     .ico { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -138,7 +130,6 @@
     .btn-sky { background: #12405c; border-color: #2d7fae; color: #eaf7ff; }
     .btn-sky:hover { background: #17506f; border-color: var(--sky); }
     .btn-sky:disabled { background: var(--panel-2); border-color: var(--line); color: var(--soft); cursor: default; }
-    .btn-icon { min-width: 48px; padding: 0 12px; }
     .btn-wide { width: 100%; }
     .field {
       min-height: 48px;
@@ -1036,6 +1027,12 @@
 <script>
 (() => {
   'use strict';
+
+  /* The order of this script. docs/CODE_GRAPH.md has the line numbers.
+     Room settings, saved data, roofs, sound, page references, state, menus, city pictures, controls,
+     combat, match, rivals, online guest and host, update(), HUD, scenery, fighters, suits, draw(), loop(),
+     story, rooms and their messages, sharing, windows, tips.
+     update() moves the match by one 60 Hz step. draw() only shows it and never changes it. */
 
   // Module 6: Online 2-4P rooms config (override via ?ws=ws://127.0.0.1:8787 for local testing)
   const ONLINE_WS_BASE = 'wss://batman-11pm-rooms.at744245.workers.dev';
@@ -4295,114 +4292,126 @@
       if (hitOpts.hitIds.includes(victim.id)) return;
       hitOpts.hitIds.push(victim.id);
     }
-
-    // Victim Parry check
     if (victim.parryTimer > 0) {
-      sfxParry();
-      sendOnlineFx('parry', victim.x, victim.y - 38 * victim.scale, '#facc15', 'COUNTER!', true);
-      if (victim.isPlayer) haptic(32);
-      hitstop = 0.09;
-      shakeMag = 12;
-      impactFlash = 0.20;
-      impactFlashColor = '#facc15';
-      victim.parryTimer = 0;
-      victim.parryCooldown = 0.18;
-      attacker.stunTimer = 0.72;
-      attacker.attackTimer = 0;
-      attacker.attackWindup = 0;
-      attacker.isAirAttack = false;
-      attacker.isDashAttack = false;
-      attacker.comboStep = 0;
-      attacker.comboChainTimer = 0;
-      attacker.damage = Math.min(280, attacker.damage + 18);
-      const dir = attacker.x > victim.x ? 1 : (attacker.x < victim.x ? -1 : (attacker.facing || 1));
-      if (attacker !== victim) {
-        attacker.knockVx = dir * 560;
-        attacker.vx = 0;
-        attacker.vy = -255;
-        attacker.flashWhite = 0.22;
-        attacker.lastHitBy = victim.id;
-      }
-      if (typeof victim.surge === 'number') victim.surge = Math.min(100, victim.surge + 28);
-      creditParry(victim);
-      spawnBurst(victim.x + dir * 24, victim.y - 36 * victim.scale, '#facc15', 16, 320, 'parry', dir);
-      addPopup(victim.x, victim.y - 82 * victim.scale, 'COUNTER! ⚡', '#facc15', 23);
+      counterHit(attacker, victim);
       return;
     }
 
+    const isAirSlam = !!hitOpts.isAir;
+    const isDashStrike = !!hitOpts.isDash;
+    const isMeteorSpike = isAirSlam && !victim.grounded;
+    const isBig = isHeavy || isAirSlam || isDashStrike;
     const surgeBoost = attacker.surgeTimer > 0 ? 1.25 : 1.0;
     const atkMult = (attacker.costume ? attacker.costume.knockMult : 1.0) * surgeBoost;
     const defMult = (victim.isBoss ? 0.78 : 1.0) * (victim.titanTimer > 0 ? 0.65 : 1.0);
-    const isAirSlam = !!hitOpts.isAir;
-    const isDashStrike = !!hitOpts.isDash;
-    const isMelee = hitOpts.isMelee !== false;
-    const isMeteorSpike = isAirSlam && !victim.grounded;
+    // The stored damage stops at 280. The blow that crosses it still knocks back with all of it.
     const rawDamage = victim.damage + dmg;
-    victim.damage = Math.min(280, rawDamage);
-    const knock = (baseKnock + rawDamage * 4.45) * atkMult * defMult;
     const dir = victim.x >= attacker.x ? 1 : -1;
-    victim.knockVx = dir * knock;
+    victim.damage = Math.min(280, rawDamage);
+    victim.knockVx = dir * ((baseKnock + rawDamage * 4.45) * atkMult * defMult);
     victim.vx = 0;
     victim.vy = isMeteorSpike
       ? (290 + rawDamage * 1.65)
       : (isAirSlam ? (120 + rawDamage * 1.2) : -(168 + rawDamage * 1.95) * defMult);
-    victim.stunTimer = isHeavy || isAirSlam || isDashStrike ? 0.36 : 0.23;
+    victim.stunTimer = isBig ? 0.36 : 0.23;
     victim.flashWhite = 0.14;
     victim.lastHitBy = attacker.id;
 
-    // Hit-Confirm Cancel + Combo Chain Advance (only on confirmed melee contact)
-    if (isMelee && typeof attacker.comboStep === 'number') {
-      if (!isHeavy && !isAirSlam && !isDashStrike && attacker.attackCooldown > 0.13) {
-        attacker.attackCooldown = 0.13;
-      }
-      if (isDashStrike || isAirSlam || attacker.comboStep >= 2) {
-        attacker.comboStep = 0;
-        attacker.comboChainTimer = 0;
-      } else {
-        attacker.comboStep = attacker.comboStep + 1;
-        attacker.comboChainTimer = 0.72;
-      }
-    }
-
+    if (hitOpts.isMelee !== false) advanceCombo(attacker, isBig, isAirSlam || isDashStrike);
     // Charge Bat-Surge meter for both attacker & comeback fuel for victim
     if (typeof attacker.surge === 'number' && attacker.surgeTimer <= 0) attacker.surge = Math.min(100, attacker.surge + (isHeavy || isMeteorSpike ? 16 : 11));
     if (typeof victim.surge === 'number' && victim.surgeTimer <= 0) victim.surge = Math.min(100, victim.surge + 10);
-
     if (attacker.tally) attacker.tally.hits++;
-    if (attacker.isPlayer) {
-      playerStats.hits++;
-      playerCombo++;
-      if (playerCombo > (profile.career.maxCombo || 0)) profile.career.maxCombo = playerCombo;
-      comboTimer = 2.6;
-      if (playerCombo >= 2) {
-        comboPill.textContent = playerCombo >= 5 ? `🔥 ${playerCombo} HIT UNSTOPPABLE!` : `⚡ ${playerCombo} HIT COMBO!`;
-        comboPill.classList.remove('hidden');
-      }
-    }
+    if (attacker.isPlayer) countPlayerHit();
+    showHit(attacker, victim, dmg, dir, isHeavy, isAirSlam, isDashStrike, isMeteorSpike);
+  }
 
-    const isLethalSpark = (isHeavy || isAirSlam || isDashStrike) && victim.damage >= 105;
+  // The victim parried in time: the blow goes back to whoever threw it.
+  function counterHit(attacker, victim) {
+    sfxParry();
+    sendOnlineFx('parry', victim.x, victim.y - 38 * victim.scale, '#facc15', 'COUNTER!', true);
+    if (victim.isPlayer) haptic(32);
+    hitstop = 0.09;
+    shakeMag = 12;
+    impactFlash = 0.20;
+    impactFlashColor = '#facc15';
+    victim.parryTimer = 0;
+    victim.parryCooldown = 0.18;
+    attacker.stunTimer = 0.72;
+    attacker.attackTimer = 0;
+    attacker.attackWindup = 0;
+    attacker.isAirAttack = false;
+    attacker.isDashAttack = false;
+    attacker.comboStep = 0;
+    attacker.comboChainTimer = 0;
+    attacker.damage = Math.min(280, attacker.damage + 18);
+    const dir = attacker.x > victim.x ? 1 : (attacker.x < victim.x ? -1 : (attacker.facing || 1));
+    if (attacker !== victim) {
+      attacker.knockVx = dir * 560;
+      attacker.vx = 0;
+      attacker.vy = -255;
+      attacker.flashWhite = 0.22;
+      attacker.lastHitBy = victim.id;
+    }
+    if (typeof victim.surge === 'number') victim.surge = Math.min(100, victim.surge + 28);
+    creditParry(victim);
+    spawnBurst(victim.x + dir * 24, victim.y - 36 * victim.scale, '#facc15', 16, 320, 'parry', dir);
+    addPopup(victim.x, victim.y - 82 * victim.scale, 'COUNTER! ⚡', '#facc15', 23);
+  }
+
+  // Hit-Confirm Cancel + Combo Chain Advance (only on confirmed melee contact)
+  function advanceCombo(attacker, isBig, endsChain) {
+    if (typeof attacker.comboStep !== 'number') return;
+    if (!isBig && attacker.attackCooldown > 0.13) attacker.attackCooldown = 0.13;
+    if (endsChain || attacker.comboStep >= 2) {
+      attacker.comboStep = 0;
+      attacker.comboChainTimer = 0;
+    } else {
+      attacker.comboStep++;
+      attacker.comboChainTimer = 0.72;
+    }
+  }
+
+  function countPlayerHit() {
+    playerStats.hits++;
+    playerCombo++;
+    if (playerCombo > (profile.career.maxCombo || 0)) profile.career.maxCombo = playerCombo;
+    comboTimer = 2.6;
+    if (playerCombo >= 2) {
+      comboPill.textContent = playerCombo >= 5 ? `🔥 ${playerCombo} HIT UNSTOPPABLE!` : `⚡ ${playerCombo} HIT COMBO!`;
+      comboPill.classList.remove('hidden');
+    }
+  }
+
+  // Everything you hear, feel and see of a blow. Nothing here changes who wins.
+  function showHit(attacker, victim, dmg, dir, isHeavy, isAirSlam, isDashStrike, isMeteorSpike) {
+    const isBig = isHeavy || isAirSlam || isDashStrike;
+    const isLethalSpark = isBig && victim.damage >= 105;
     if (isMeteorSpike) sfxSpike();
-    else sfxHit(isHeavy || isAirSlam || isDashStrike, attacker.isPlayer ? playerCombo : 1, attacker.costume ? attacker.costume.id : 'vigilante');
+    else sfxHit(isBig, attacker.isPlayer ? playerCombo : 1, attacker.costume ? attacker.costume.id : 'vigilante');
     if (isLethalSpark) sfxClash();
     if (attacker.isPlayer || victim.isPlayer) haptic(isLethalSpark ? [20, 15, 35] : (isHeavy || isMeteorSpike) ? 22 : 12);
 
     // Smash-style damage-scaled hitstop + directional camera kick + impact flash
-    hitstop = isLethalSpark ? 0.155 : (isMeteorSpike ? 0.115 : (isHeavy || isAirSlam || isDashStrike) ? Math.min(0.11, 0.06 + dmg * 0.002) : Math.min(0.055, 0.03 + dmg * 0.0015));
-    shakeMag = isLethalSpark ? 15 : (isHeavy || isAirSlam || isDashStrike ? 9.5 : 4.5);
-    const kickPower = isLethalSpark ? 13 : (isHeavy || isAirSlam || isDashStrike ? 7.5 : 3.2);
+    const kickPower = isLethalSpark ? 13 : (isBig ? 7.5 : 3.2);
+    hitstop = isLethalSpark ? 0.155 : isMeteorSpike ? 0.115 : isBig ? Math.min(0.11, 0.06 + dmg * 0.002) : Math.min(0.055, 0.03 + dmg * 0.0015);
+    shakeMag = isLethalSpark ? 15 : (isBig ? 9.5 : 4.5);
     camKickX = dir * kickPower;
     camKickY = isMeteorSpike ? 9 : (isAirSlam ? 5 : -kickPower * 0.35);
     if (isLethalSpark || isMeteorSpike) {
       impactFlash = isLethalSpark ? 0.24 : 0.16;
       impactFlashColor = isLethalSpark ? '#ff2d55' : '#38bdf8';
     }
-    spawnBurst(victim.x, victim.y - 32 * victim.scale, isLethalSpark ? '#ff2d55' : (isMeteorSpike ? '#38bdf8' : (isHeavy ? '#ef4444' : '#fde047')), isLethalSpark ? 22 : (isHeavy || isMeteorSpike ? 15 : 8), isLethalSpark ? 380 : (isHeavy ? 280 : 180),
-      isHeavy || isMeteorSpike || isDashStrike || isAirSlam ? 'smash' : 'hit', attacker.facing);
+    const [spark, sparks, speed] = isLethalSpark ? ['#ff2d55', 22, 380]
+      : isMeteorSpike ? ['#38bdf8', 15, isHeavy ? 280 : 180]
+      : isHeavy ? ['#ef4444', 15, 280] : ['#fde047', 8, 180];
+    spawnBurst(victim.x, victim.y - 32 * victim.scale, spark, sparks, speed, isBig ? 'smash' : 'hit', attacker.facing);
 
-    const label = isLethalSpark ? 'LETHAL! 💥' : isMeteorSpike ? 'SPIKE! ⚡' : isDashStrike ? 'DASH STRIKE!' : isAirSlam ? 'AIR SLAM!' : (isHeavy ? ['CRUNCH!', 'BOOM!', 'SMASH!'] : ['POW!', 'BAM!', 'WHACK!'])[Math.floor(Math.random() * 3)];
-    const popCol = isLethalSpark ? '#facc15' : (isMeteorSpike ? '#38bdf8' : (isHeavy || isAirSlam || isDashStrike ? '#f87171' : '#ffffff'));
+    const label = isLethalSpark ? 'LETHAL! 💥' : isMeteorSpike ? 'SPIKE! ⚡' : isDashStrike ? 'DASH STRIKE!' : isAirSlam ? 'AIR SLAM!'
+      : (isHeavy ? ['CRUNCH!', 'BOOM!', 'SMASH!'] : ['POW!', 'BAM!', 'WHACK!'])[Math.floor(Math.random() * 3)];
+    const popCol = isLethalSpark ? '#facc15' : (isMeteorSpike ? '#38bdf8' : (isBig ? '#f87171' : '#ffffff'));
     addPopup(victim.x, victim.y - 70 * victim.scale, label, popCol, isLethalSpark ? 25 : (isHeavy || isMeteorSpike ? 22 : 17));
-    sendOnlineFx('hit', victim.x, victim.y - 32 * victim.scale, popCol, label, !!(isHeavy || isLethalSpark || isMeteorSpike || isAirSlam || isDashStrike));
+    sendOnlineFx('hit', victim.x, victim.y - 32 * victim.scale, popCol, label, isBig);
   }
 
   function handleRingOut(victim) {
@@ -4483,27 +4492,55 @@
     }
   }
 
-  function resetMatchHudState() {
-    lastSurgeHidden = lastDashCd = lastParryCd = null;
-    cdOverlayOpen = false;
-    impactFlash = 0;
-    comboPill.classList.add('hidden');
-    eventBannerText.classList.add('hidden');
-  }
-
+  // --- Match: how it starts, who won, what it pays and the cards around it ---
   function startMatch(stage = 1) {
     skipNextRawFrameSample = true;
     resizedThisMatch = false;
     dprSlowSec = 0;
-    resetMatchHudState();
     ensureAudio();
     const rawName = (playerNameInput.value || '').trim().slice(0, 16);
     profile.name = rawName;
     saveProfile();
-    const pName = rawName || getDefaultSuitName(getEquippedCostume());
+    clearMatchState(stage);
 
+    const suit = getEquippedCostume();
+    const name = rawName || getDefaultSuitName(suit);
+    const roster = getMatchRoster(name);
+    const transBossEl = document.getElementById('transBossName');
+    if (transBossEl) transBossEl.textContent = roster.boss.name;
+    const card = selectedMode !== 'tournament' ? 'crown' : stage === 1 ? 'semi' : 'final';
+    seatOfflineFighters(OFFLINE_CARDS[card], roster, name, suit);
+
+    closeSheet();
+    lobbyOverlay.classList.add('hidden');
+    pauseOverlay.classList.add('hidden');
+    transitionOverlay.classList.add('hidden');
+    endOverlay.classList.add('hidden');
+    hudTop.classList.remove('hidden');
+    touchControls.classList.remove('hidden');
+    gameState = 'playing';
+    document.body.classList.add('in-match');
+    // Reactive opening rival speech bubbles (Part 1: Hades-style memory dialogue)
+    const openingBots = fighters.filter(f => !f.isPlayer);
+    const lead = roundStage === 2 ? openingBots[0] : openingBots[Math.floor(Math.random() * openingBots.length)];
+    const bm = lead && BOT_POOL.find(b => b.name === lead.name);
+    if (bm) setSpeech(lead, getOpeningLine(bm), 2.6);
+    updateHudPills(true);
+    // P0-2: Immediately reset timer display so old time/0 never flashes during 3-2-1
+    lastTimerSec = Math.ceil(matchTime);
+    hudTimer.textContent = String(lastTimerSec);
+    hudTimer.classList.remove('text-red-400', 'timer-urgent');
+    hudTimer.classList.add('text-yellow-300');
+    if (selectedMode === 'boss') initialCrownHolder = fighters.find(f => f.isBoss).name;
+  }
+
+  // Nothing of the match before may be left: no effects, no timers, no shrunken roof.
+  function clearMatchState(stage) {
+    lastSurgeHidden = lastDashCd = lastParryCd = null;
+    cdOverlayOpen = false;
+    comboPill.classList.add('hidden');
+    eventBannerText.classList.add('hidden');
     roundStage = stage;
-    lastTimerSec = -1;
     openingGraceTimer = 0.2;
     initialCrownHolder = null;
     arenaLeft = BASE_ARENA_LEFT;
@@ -4530,99 +4567,49 @@
     lastBeepSec = 4;
     playerCombo = 0;
     comboTimer = 0;
-    comboPill.classList.add('hidden');
     bannerTimer = 0;
-    eventBannerText.classList.add('hidden');
-    resetInputs();
-
-    const playerSuit = getEquippedCostume();
-
-    if (stage === 1 || storyActive || onlineMode) {
-      playerStats = { hits: 0, parries: 0, kos: 0 };
-    }
-    // Always clear spectators on match start so eliminated Semi-Final rivals never
-    // linger in the Grand Final (stage 2) or any other match background.
+    // Eliminated Semi-Final rivals never linger in the Grand Final or any other match background.
     spectators = [];
+    // The final keeps counting from the semi-final. Every other match starts at zero.
+    if (stage === 1 || storyActive || onlineMode) playerStats = { hits: 0, parries: 0, kos: 0 };
+    resetInputs();
+  }
 
-    const roster = getMatchRoster(pName);
-    const transBossEl = document.getElementById('transBossName');
-    if (transBossEl) transBossEl.textContent = roster.boss.name;
-
-    // Guarantee no two fighters in the same offline match wear the same suit.
-    const usedMatchSuits = new Set([playerSuit.id]);
-    const pickUniqueSuit = (preferred) => {
-      if (preferred && !usedMatchSuits.has(preferred.id)) {
-        usedMatchSuits.add(preferred.id);
-        return preferred;
-      }
-      const fallback = COSTUMES.find(c => !usedMatchSuits.has(c.id)) || preferred || COSTUMES[0];
-      usedMatchSuits.add(fallback.id);
-      return fallback;
-    };
-
-    if (selectedMode === 'tournament') {
-      if (stage === 1) {
-        matchTime = 50;
-        hudModeLabel.textContent = 'Tournament';
-        hudRoundLabel.textContent = 'Semi-Final (4)';
-        fighters = [
-          createFighter({ id: 'p', name: pName, isPlayer: true, costume: playerSuit, x: 260, facing: 1, stocks: 1 }),
-          createFighter({ id: 'b1', name: roster.semi[0].name, archetype: roster.semi[0].archetype, costume: pickUniqueSuit(roster.semi[0].costume), x: 440, facing: -1, stocks: 1 }),
-          createFighter({ id: 'b2', name: roster.semi[1].name, archetype: roster.semi[1].archetype, costume: pickUniqueSuit(roster.semi[1].costume), x: 600, facing: -1, stocks: 1 }),
-          createFighter({ id: 'b3', name: roster.semi[2].name, archetype: roster.semi[2].archetype, costume: pickUniqueSuit(roster.semi[2].costume), x: 740, facing: -1, stocks: 1 })
-        ];
-        roundGoal = 'Fight! Last one on the roof goes to the final.';
-      } else {
-        matchTime = 60;
-        hudModeLabel.textContent = 'Tournament';
-        hudRoundLabel.textContent = 'Grand Final 1v1';
-        fighters = [
-          createFighter({ id: 'p', name: pName, isPlayer: true, costume: playerSuit, x: 300, facing: 1, stocks: 2 }),
-          createFighter({ id: 'boss', name: roster.boss.name, archetype: roster.boss.archetype, costume: pickUniqueSuit(roster.boss.costume), x: 700, facing: -1, stocks: 2 })
-        ];
-        roundGoal = 'Final! Knock them off twice to win the crown.';
-      }
-    } else {
-      matchTime = 60;
-      hudModeLabel.textContent = '1 vs All';
-      hudRoundLabel.textContent = 'Crown Steal';
-      fighters = [
-        createFighter({ id: 'p', name: pName, isPlayer: true, costume: playerSuit, x: 260, facing: 1, stocks: 99, isBoss: false }),
-        createFighter({ id: 'b1', name: roster.semi[0].name, archetype: roster.semi[0].archetype, costume: pickUniqueSuit(roster.semi[0].costume), x: 500, facing: -1, stocks: 99, isBoss: true }),
-        createFighter({ id: 'b2', name: roster.semi[1].name, archetype: roster.semi[1].archetype, costume: pickUniqueSuit(roster.semi[1].costume), x: 660, facing: -1, stocks: 99 }),
-        createFighter({ id: 'b3', name: roster.semi[2].name, archetype: roster.semi[2].archetype, costume: pickUniqueSuit(roster.semi[2].costume), x: 780, facing: -1, stocks: 99 })
-      ];
-      roundGoal = `Fight! ${roster.semi[0].name} has the crown. Knock them off to take it.`;
+  // The three offline line-ups. The player always comes first.
+  const OFFLINE_CARDS = {
+    semi: {
+      seconds: 50, mode: 'Tournament', round: 'Semi-Final (4)', stocks: 1, playerX: 260,
+      rivals: roster => roster.semi, at: [440, 600, 740], ids: ['b1', 'b2', 'b3'],
+      goal: () => 'Fight! Last one on the roof goes to the final.'
+    },
+    final: {
+      seconds: 60, mode: 'Tournament', round: 'Grand Final 1v1', stocks: 2, playerX: 300,
+      rivals: roster => [roster.boss], at: [700], ids: ['boss'],
+      goal: () => 'Final! Knock them off twice to win the crown.'
+    },
+    crown: {
+      seconds: 60, mode: '1 vs All', round: 'Crown Steal', stocks: 99, playerX: 260,
+      rivals: roster => roster.semi, at: [500, 660, 780], ids: ['b1', 'b2', 'b3'], firstHasCrown: true,
+      goal: roster => `Fight! ${roster.semi[0].name} has the crown. Knock them off to take it.`
     }
+  };
 
-    closeSheet();
-    lobbyOverlay.classList.add('hidden');
-    pauseOverlay.classList.add('hidden');
-    transitionOverlay.classList.add('hidden');
-    endOverlay.classList.add('hidden');
-    hudTop.classList.remove('hidden');
-    touchControls.classList.remove('hidden');
-    gameState = 'playing';
-    document.body.classList.add('in-match');
-    // Reactive opening rival speech bubbles (Part 1: Hades-style memory dialogue)
-    const openingBots = fighters.filter(f => !f.isPlayer);
-    if (openingBots.length > 0) {
-      const lead = roundStage === 2 ? openingBots[0] : openingBots[Math.floor(Math.random() * openingBots.length)];
-      const bm = BOT_POOL.find(b => b.name === lead.name);
-      if (bm) {
-        setSpeech(lead, getOpeningLine(bm), 2.6);
-      }
-    }
-    updateHudPills(true);
-    // P0-2: Immediately reset timer display so old time/0 never flashes during 3-2-1
-    lastTimerSec = Math.ceil(matchTime);
-    hudTimer.textContent = String(lastTimerSec);
-    hudTimer.classList.remove('text-red-400', 'timer-urgent');
-    hudTimer.classList.add('text-yellow-300');
-    if (selectedMode === 'boss') {
-      const startKing = fighters.find(f => f.isBoss);
-      initialCrownHolder = startKing ? startKing.name : null;
-    }
+  function seatOfflineFighters(card, roster, name, playerSuit) {
+    matchTime = card.seconds;
+    hudModeLabel.textContent = card.mode;
+    hudRoundLabel.textContent = card.round;
+    roundGoal = card.goal(roster);
+    fighters = [createFighter({ id: 'p', name, isPlayer: true, costume: playerSuit, x: card.playerX, facing: 1, stocks: card.stocks })];
+    // No two fighters in the same offline match wear the same suit.
+    const worn = new Set([playerSuit.id]);
+    card.rivals(roster).forEach((rival, i) => {
+      const costume = !worn.has(rival.costume.id) ? rival.costume : COSTUMES.find(c => !worn.has(c.id));
+      worn.add(costume.id);
+      fighters.push(createFighter({
+        id: card.ids[i], name: rival.name, archetype: rival.archetype, costume, x: card.at[i], facing: -1,
+        stocks: card.stocks, isBoss: !!card.firstHasCrown && i === 0
+      }));
+    });
   }
 
   function finishMatch(winner, reason) {
@@ -4883,7 +4870,7 @@
     transitionOverlay.classList.remove('hidden');
   }
 
-  // --- Module 4: Finite-State-Machine AI (RECOVER, EVADE, EDGEGUARD, PRESSURE, APPROACH) ---
+  // --- Rivals: Finite-State-Machine AI (RECOVER, EVADE, EDGEGUARD, PRESSURE, APPROACH) ---
   function tryBotDash(f, dir) {
     if (f.stunTimer > 0 || f.dashCooldown > 0) return false;
     f.facing = dir;
@@ -5057,6 +5044,7 @@
     }
   }
 
+  // --- Online guest: shows the host's match, with its own fighter a little ahead ---
   // Apply ONLY this guest's per-pid acknowledgement from the host snapshot.
   function applyGuestAckFromSnapshot(snap) {
     if (!snap) return;
@@ -5572,6 +5560,7 @@
     profile.career.totalParries += playerStats.parries;
   }
 
+  // --- Online host: what it sends to every guest, 30 times a second ---
   function sendOnlineHostSnapshot(last = false) {
     if (!(onlineMode && onlineRole === 'host' && onlineWs && onlineWs.readyState === 1 && gameState === 'playing')) return;
     if (onlineWs.bufferedAmount >= 8192) return;
@@ -6231,6 +6220,7 @@
     return null;
   }
 
+  // --- HUD: the cards at the top. A card changes only when its number does ---
   let hudRedrawCount = 0;
   let hudInnerHtmlCount = 0;
   let hudCardRefs = [];
@@ -7041,7 +7031,7 @@
     ctx.ellipse(0, 0, (f.grounded ? 22 : 14) * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = fighterAlpha;
-    // P1 mirror-match readability ring + wet-rooftop accent reflection. draw() already skips fighters out of view.
+    // P1 mirror-match readability ring + wet-rooftop accent reflection. drawFighters() already skips fighters out of view.
     if (!f.grounded) return;
     ctx.fillStyle = accent;
     ctx.globalAlpha = f.isPlayer ? 0.28 : 0.16;
@@ -7871,6 +7861,7 @@
     return lobbyCam;
   }
 
+  // --- One frame: aim the camera, then paint from the sky forward ---
   // Where the camera looks in this frame, in world units and screen pixels. One object, reused.
   const view = { scale: 1, x: 0, y: 0, camX: 0, shakeX: 0, shakeY: 0, portrait: false, roaming: false, spot: null };
 
@@ -9133,6 +9124,7 @@
     }
   }
 
+  // --- Messages from the room ---
   // What each message from the room does, by its type. msg.pid is stamped by the room, never by a player.
   const ROOM_MESSAGES = {
     __proto__: null,
