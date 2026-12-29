@@ -6545,21 +6545,6 @@
   }
 
   // The signal lamp is a sprite, so its soft halo is free.
-  // Gradients are made once on a spare canvas and shared by every brush.
-  const toneBrush = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
-  const tones = new Map();
-  function tone(name, x0, y0, x1, y1, stops) {
-    if (tones.has(name)) return tones.get(name);
-    let paint = toneBrush && toneBrush.createLinearGradient(x0, y0, x1, y1);
-    if (paint && typeof paint.addColorStop === 'function') {
-      for (let i = 0; i < stops.length; i++) paint.addColorStop(i / (stops.length - 1), stops[i]);
-    } else {
-      paint = stops[stops.length >> 1];
-    }
-    tones.set(name, paint);
-    return paint;
-  }
-
   // The bat mark, centred on 0,0 and 2 units wide.
   function batMark(brush, x, y, s) {
     brush.beginPath();
@@ -6611,6 +6596,21 @@
   }
 
   // --- Rendering (Module 3: Offscreen 2-Layer Parallax + Arena Lighting + Platforms) ---
+  // Gradients are made once on a spare canvas and shared by every brush.
+  const toneBrush = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+  const tones = new Map();
+  function tone(name, x0, y0, x1, y1, stops) {
+    if (tones.has(name)) return tones.get(name);
+    let paint = toneBrush && toneBrush.createLinearGradient(x0, y0, x1, y1);
+    if (paint && typeof paint.addColorStop === 'function') {
+      for (let i = 0; i < stops.length; i++) paint.addColorStop(i / (stops.length - 1), stops[i]);
+    } else {
+      paint = stops[stops.length >> 1];
+    }
+    tones.set(name, paint);
+    return paint;
+  }
+
   function drawBackground(camCenterX = WORLD_W / 2, painted = false) {
     const arena = getActiveArena();
     if (!painted) {
