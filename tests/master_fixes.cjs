@@ -356,6 +356,39 @@ test('quality: a rival keeps the coloured ring on the floor in every part of the
   assert.deepEqual([150, 480, 850].map(rings), [1, 1, 1]);
 });
 
+// ------------------------------------------------------------------ suits
+const STATES = [{}, { vx: 300 }, { vx: -300, dashTimer: 0.1 }, { attackTimer: 0.1 }, { attackTimer: 0.05, isAirAttack: true, grounded: false, vy: -300 }, { parryTimer: 0.2 }, { stunTimer: 0.2 }, { flashWhite: 0.1 }, { surgeTimer: 1 }, { attackWindup: 0.05 }];
+const NINE = `fighters = COSTUMES.map((c, i) => createFighter({ id: 'f' + i, name: 'F' + i, isPlayer: i === 0, costume: c, x: 100 + i * 90, facing: i % 2 ? 1 : -1, stocks: 2 }));`;
+test('suits: a fight creates no gradient, no path and no picture while it is drawn', () => {
+  const g = fight(load());
+  const frames = n => g.run(`for (let i = 0; i < ${n}; i++) { const state = ${JSON.stringify(STATES)}[i % ${STATES.length}]; for (const f of fighters) drawFighter(Object.assign(f, { vx: 0, vy: 0, grounded: true, dashTimer: 0, attackTimer: 0, attackWindup: 0, isAirAttack: false, parryTimer: 0, stunTimer: 0, flashWhite: 0, surgeTimer: 0, invulnTimer: 0 }, state), i * 17, 1, 1); }`);
+  g.run(`${NINE} document.__made = 0; { const old = document.createElement; document.createElement = tag => { if (tag === 'canvas') document.__made++; return old(tag); }; }`);
+  frames(STATES.length); // the first round paints and keeps the two pictures of each suit
+  const count = () => [g.calls.createLinearGradient, g.calls.createRadialGradient, g.calls.createConicGradient, g.calls.Path2D, g.window.document.__made].map(n => n || 0);
+  const before = count(), lines = g.calls.lineTo;
+  frames(200);
+  assert(g.calls.lineTo > lines + 10000, 'the suits must really be drawn');
+  assert.deepEqual(count(), before);
+});
+test('suits: they are drawn exactly as large as the fighter that takes the hits', () => {
+  const g = fight(load());
+  const sizes = json(g, `(() => { ${NINE} const out = []; for (const size of [1, 1.35]) for (const f of fighters) { f.scale = size; f.sx = f.sy = 1; const all = [], old = ctx.scale; ctx.scale = (x, y) => all.push(Math.abs(x), y); drawFighter(f, 0, 1, 1); ctx.scale = old; out.push(all[0], all[1]); } return out; })()`);
+  assert.deepEqual(sizes, [...Array(18).fill(1), ...Array(18).fill(1.35)]);
+});
+test('suits: a made-up style name from another player draws the plain suit', () => {
+  const g = fight(load());
+  for (const name of ['constructor', '__proto__', 'toString', 'hasOwnProperty', '']) {
+    g.run(`fighters[1].hasCustomStyle = true; fighters[1].costume = COSTUMES[0]; fighters[1].batEars = fighters[1].batEmblem = ${JSON.stringify(name)}; drawFighter(fighters[1], 0, 1, 1)`);
+  }
+});
+test('suits: the lobby hero is drawn fresh, fighters in a match use the stored pictures', () => {
+  const g = load();
+  const stored = code => g.run(`{ const old = ctx.drawImage; window.__n = 0; ctx.drawImage = img => { if (img.width === 144) window.__n++; }; ${code}; ctx.drawImage = old; } window.__n`);
+  assert.equal(stored('draw(1)'), 0, 'stored pictures are three times fighter size, the lobby shows more than six');
+  fight(g);
+  assert(stored('fighters.forEach(f => { f.costume = COSTUMES[1]; f.invulnTimer = 0; f.vx = 300; }); draw(1)') >= 4);
+});
+
 // ------------------------------------------------------------------ room server
 function room() {
   const src = fs.readFileSync(workerFile, 'utf8').replaceAll('\r', '');
