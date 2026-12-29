@@ -2,7 +2,7 @@
 
 **2026-12-29 · Bug fixes, nine suits and refactor · branch `feat/e2e-fix-refactor-suits`**
 
-**Next action** Review and merge the pull request, then deploy the Worker (`cd worker && npx wrangler deploy`), then publish the page.
+**Next action** Review the pull request, deploy the Worker from this branch (`cd worker && npx wrangler deploy`), then merge. Merging may publish the page straight away through GitHub Pages, so the Worker goes first.
 
 - **Report:** [docs/report-2026-12-29](docs/report-2026-12-29/README.md) has every bug with its place, fix and test, the suit tables, before and after pictures, and the frame times.
 - **Verification:** gate exit 0 (23 passed, 0 failed, 58/58 mutants, P0=0, P1=0). The six browser suites exit 0 with Playwright's Chromium in place of Chrome. 43 scenarios in a real browser pass, on `main` 26 did.
