@@ -197,10 +197,13 @@ function winChecks() {
   assert.equal(node('end').hidden, false, 'the end screen must open');
   assert.doesNotMatch(node('endRewardBanner').textContent, /REVENGE/);
   assert.equal(node('endResult').textContent, 'You won!');
+  // finishMatch() answers once per match, so each case below is a new match.
+  env.gameState = 'playing';
   rivalry.Malak.last = 'bot';
   finish(env.fighters[0], 'Last bat standing');
   assert.match(node('endRewardBanner').textContent, /REVENGE \+15/);
   assert.equal(rivalry.Malak.last, 'player');
+  env.gameState = 'playing';
   finish(env.fighters[1], 'Took the crown');
   assert.equal(node('endResult').textContent, 'You lost');
   assert.equal(node('endWinnerName').textContent, 'Malak wins');

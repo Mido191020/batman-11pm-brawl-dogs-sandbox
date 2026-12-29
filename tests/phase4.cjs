@@ -19,10 +19,12 @@ const host = {
 const idle = { alive: true, grounded: true, attackTimer: 0, attackWindup: 0, activeSwingStep: 0 };
 function snapshot(fighter) {
   host.lastNetSnapshotAt = 0;
-  host.fighters = [{ ...idle, id: 'p1', jumpsLeft: 2, ...fighter }];
+  host.fighters = [{ ...idle, id: 'p1', jumpsLeft: 2, tally: { hits: 5, parries: 3, kos: 1 }, ...fighter }];
   host.sendOnlineHostSnapshot();
-  assert.equal(packet.fighters[0].length, 15);
+  // 15 columns as before, then hits, counters and knock-outs for the end card.
+  assert.equal(packet.fighters[0].length, 18);
   assert.equal(packet.fighters[0][14], 2);
+  assert.deepEqual(Array.from(packet.fighters[0].slice(15)), [5, 3, 1]);
   return packet.fighters[0][10];
 }
 vm.createContext(host);

@@ -549,6 +549,7 @@
     .score b { display: block; font: 700 26px/1.1 var(--display); color: var(--text); }
     #endRewardBanner { margin-bottom: 14px; padding: 9px 14px; border-radius: 12px; background: #10352c; color: #b6f5da; font-size: 14px; font-weight: 600; text-align: center; }
     #btnPlayAgain { min-height: 56px; font-size: 20px; margin-bottom: 14px; }
+    .end-goal { min-height: 44px; margin-bottom: 12px; color: var(--accent); font-size: 14px; }
     .end-more { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 8px; }
     .end-more .btn { padding: 0 8px; font-size: 14px; }
     #copyToast { margin-top: 10px; text-align: center; color: var(--green); font-size: 14px; font-weight: 600; }
@@ -560,6 +561,7 @@
       #endOverlay .card { max-width: 660px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; align-content: center; }
       #endOverlay .result { grid-row: 1 / span 2; }
       #endOverlay .score { margin: 0 0 8px; }
+      #endOverlay .end-goal { margin: 0 0 8px; }
       .versus { margin: 8px 0; }
       .versus img { width: 72px; height: 72px; }
       .quote { margin-bottom: 10px; }
@@ -943,6 +945,7 @@
           <div><b id="statKOs">0</b>Knock-outs</div>
         </div>
         <p id="endRewardBanner"></p>
+        <button id="btnEndGoal" type="button" class="btn btn-wide end-goal hidden"></button>
       </div>
       <div>
         <button id="btnPlayAgain" type="button" class="btn-gold btn-wide">Play again</button>
@@ -1418,6 +1421,7 @@
   profile.leaderboard = profile.leaderboard.filter(e => e && typeof e === 'object').map(e => ({
     name: String(e.name || '').slice(0, 24),
     suit: String(e.suit || '').slice(0, 32),
+    mode: String(e.mode || '').slice(0, 32),
     parries: Number(e.parries) || 0,
     kos: Number(e.kos) || 0,
     you: !!e.you
@@ -2420,6 +2424,7 @@
   let lastWinnerName = '';
   let lastWinnerLine = '';
   let lastMatchCoins = 0;
+  let lastVictory = null;
 
   const BOT_POOL = [
     {
@@ -2895,7 +2900,7 @@
       lbEl.textContent = '';
       if (!profile.leaderboard.length) lbEl.append(build('p', 'soft', 'Finish a match to see your first run here.'));
       profile.leaderboard.forEach((r, i) => {
-        lbEl.append(build('div', 'row', build('div', '', build('b', '', `${i + 1}. ${r.name}`), build('small', '', r.suit)),
+        lbEl.append(build('div', 'row', build('div', '', build('b', '', `${i + 1}. ${r.name}`), build('small', '', r.mode ? `${r.mode} · ${r.suit}` : r.suit)),
           build('small', 'nums', `${r.kos} knock-outs, ${r.parries} counters`)));
       });
     }
@@ -3827,6 +3832,8 @@
       sx: 1,
       sy: 1,
       lastHitBy: null,
+      strikeHits: [],
+      tally: { hits: 0, parries: 0, kos: 0 },
 
       aiThink: 0,
       aiTargetId: null,
@@ -4197,6 +4204,7 @@
     f.isDashAttack = f.dashTimer > 0 && f.grounded;
     f.attackWindup = controls ? (f.isDashAttack ? 0.055 : (f.isAirAttack ? 0.065 : 0.072)) : 0.24; // Clear Arkham warning window for players to parry!
     f.attackHitDone = false;
+    f.strikeHits = [];
     // Real 3-hit combo chain: only advances on hit-confirm (whiffing never grants a free Finisher!)
     if (f.isDashAttack) {
       f.comboStep = 2;
@@ -4245,14 +4253,30 @@
         life: 1.45,
         returning: false,
         deflected: false,
+        hitIds: [],
         color: f.batTrim || (f.isBoss ? '#facc15' : f.accent)
       });
     }
     return true;
   }
 
+  // A counter, or a batarang sent back. Everyone has a tally; quests and records are for the player here.
+  function creditParry(f) {
+    if (f.tally) f.tally.parries++;
+    if (!f.isPlayer) return;
+    playerStats.parries++;
+    profile.missions.counters.progress++;
+    profile.career.totalParries++;
+    saveProfileThrottled();
+  }
+
   function applyHit(attacker, victim, dmg, baseKnock, isHeavy = false, hitOpts = {}) {
     if (!victim.alive || victim.invulnTimer > 0) return;
+    // S14: one swing or one batarang lands on the same rival once.
+    if (hitOpts.hitIds) {
+      if (hitOpts.hitIds.includes(victim.id)) return;
+      hitOpts.hitIds.push(victim.id);
+    }
 
     // Victim Parry check
     if (victim.parryTimer > 0) {
@@ -4282,12 +4306,7 @@
         attacker.lastHitBy = victim.id;
       }
       if (typeof victim.surge === 'number') victim.surge = Math.min(100, victim.surge + 28);
-      if (victim.isPlayer) {
-        playerStats.parries++;
-        profile.missions.counters.progress++;
-        profile.career.totalParries = (profile.career.totalParries || 0) + 1;
-        saveProfileThrottled();
-      }
+      creditParry(victim);
       spawnBurst(victim.x + dir * 24, victim.y - 36 * victim.scale, '#facc15', 16, 320, 'parry', dir);
       addPopup(victim.x, victim.y - 82 * victim.scale, 'COUNTER! ⚡', '#facc15', 23);
       return;
@@ -4331,6 +4350,7 @@
     if (typeof attacker.surge === 'number' && attacker.surgeTimer <= 0) attacker.surge = Math.min(100, attacker.surge + (isHeavy || isMeteorSpike ? 16 : 11));
     if (typeof victim.surge === 'number' && victim.surgeTimer <= 0) victim.surge = Math.min(100, victim.surge + 10);
 
+    if (attacker.tally) attacker.tally.hits++;
     if (attacker.isPlayer) {
       playerStats.hits++;
       playerCombo++;
@@ -4382,6 +4402,7 @@
     const botMeta = BOT_POOL.find(b => b.name === victim.name);
     if (botMeta && !victim.isPlayer) addPopup(Math.max(95, Math.min(WORLD_W - 95, victim.x)), ARENA_Y - 140, `"${botMeta.koLine}"`, '#e2e8f0', 13);
     const killer = victim.lastHitBy ? fighters.find(f => f.id === victim.lastHitBy) : null;
+    if (killer && killer.tally) killer.tally.kos++;
     if (killer && killer.isPlayer) {
       if (profile.flair.includes('ko_ring') && ringBeams.length < 8) {
         ringBeams.push({ x: Math.max(30, Math.min(WORLD_W - 30, bx + 14)), color: '#facc15', life: 0.72, maxLife: 0.72 });
@@ -4496,7 +4517,7 @@
 
     const playerSuit = getEquippedCostume();
 
-    if (stage === 1 || storyActive) {
+    if (stage === 1 || storyActive || onlineMode) {
       playerStats = { hits: 0, parries: 0, kos: 0 };
     }
     // Always clear spectators on match start so eliminated Semi-Final rivals never
@@ -4585,6 +4606,15 @@
   }
 
   function finishMatch(winner, reason) {
+    // Two knock-outs in one step, or a late result from the host, must not pay twice.
+    if (gameState === 'gameover') return;
+    if (onlineMode && onlineRole === 'host') {
+      sendOnlineHostSnapshot(true); // the last knock-out, for the guests' end cards
+      onlineMatchRunning = false;
+      for (const pl of onlinePlayers) pl.playing = false;
+    } else if (onlineMode) {
+      readOnlineTally();
+    }
     gameState = 'gameover';
     document.body.classList.remove('in-match');
     resetInputs();
@@ -4654,18 +4684,14 @@
 
     const eq = getEquippedCostume();
     const winSuitObj = winner.isPlayer && !onlineMode ? eq : winner.costume;
-    window.__lastVictoryMeta = {
+    const label = matchLabel(wasStory ? clearedCh : 0);
+    const wonStory = wasStory && clearedCh === 5 && winner.isPlayer;
+    lastVictory = {
       winnerName: winner.name,
       reason,
       suitName: winSuitObj.name,
       arenaName: getActiveArena().name,
-      modeLabel: wasStory && clearedCh === 5 && winner.isPlayer
-        ? 'STORY ENDING · MIDNIGHT LEGEND'
-        : wasStory
-        ? `STORY CH.${clearedCh} · ROAD TO 11 PM`
-        : onlineMode
-        ? (fighters.length > 2 ? `ONLINE ${fighters.length}P · CROWN CLASH` : 'ONLINE 1V1 · CROWN CLASH')
-        : selectedMode === 'boss' ? '1 VS ALL · CROWN STEAL' : '11 PM ROOFTOP FINAL',
+      modeLabel: (wonStory ? 'Story cleared' : label).toUpperCase(),
       isPlayer: !!winner.isPlayer,
       hits: playerStats.hits,
       parries: playerStats.parries,
@@ -4674,11 +4700,7 @@
       streak: profile.streak,
     };
     document.getElementById('endCostumeImg').src = winSuitObj.img;
-    document.getElementById('endBadge').textContent = wasStory
-      ? (clearedCh === 5 && winner.isPlayer ? '👑 Midnight Legend · Story Cleared!' : `Story Chapter ${clearedCh}`)
-      : onlineMode
-      ? (fighters.length > 2 ? `Online ${fighters.length}P · Crown Clash` : 'Online 1v1 · Crown Clash')
-      : (selectedMode === 'boss' ? '1 vs All · Crown Steal' : '11 PM Rooftop Final');
+    document.getElementById('endBadge').textContent = wonStory ? '👑 Midnight Legend · Story cleared!' : label;
     if (wasStory && storyPrevArena !== null) {
       profile.arena = storyPrevArena;
       storyPrevArena = null;
@@ -4697,19 +4719,16 @@
     document.getElementById('endResult').textContent = winner.isPlayer ? 'You won!' : 'You lost';
     endOverlay.classList.toggle('won', !!winner.isPlayer);
     document.getElementById('endWinnerName').textContent = winner.isPlayer ? winner.name : `${winner.name} wins`;
-    const tourneyStageLabel = onlineMode
-      ? (fighters.length > 2 ? `Online ${fighters.length}P` : 'Online 1v1')
-      : (selectedMode === 'tournament'
-        ? (roundStage === 1 ? 'Semi-Final (4)' : 'Grand Final 1v1')
-        : '');
+    const round = onlineMode || wasStory || selectedMode !== 'tournament' ? '' : roundStage === 1 ? 'Semi-final · ' : 'Final · ';
     const ownedTitle = profile.flair.includes('title_night') ? 'Night Watch · ' : '';
-    document.getElementById('endTitleLine').textContent = `${ownedTitle}${tourneyStageLabel ? `${tourneyStageLabel} · ${reason}` : reason}`;
+    document.getElementById('endTitleLine').textContent = `${ownedTitle}${round}${reason}`;
     // Track top 5 leaderboard runs locally (never attribute player stats to a bot winner or log 0/0 bot wins)
     const playerFighter = fighters.find(f => f.isPlayer) || winner;
     if (winner.isPlayer || playerStats.kos > 0 || playerStats.parries > 0) {
       profile.leaderboard.push({
         name: winner.isPlayer ? winner.name : playerFighter.name,
         suit: (winSuitObj || getEquippedCostume()).name,
+        mode: label,
         parries: playerStats.parries,
         kos: playerStats.kos,
         you: winner.isPlayer
@@ -4720,18 +4739,8 @@
     saveProfile();
     renderMissions();
 
-    const nextLocked = COSTUMES.find(c => !profile.unlocked.includes(c.id));
-    const nextFlair = FLAIR_SHOP.find(fl => !profile.flair.includes(fl.id));
-    const goalHint = nextLocked
-      ? (profile.coins >= nextLocked.cost
-          ? ` · Ready to unlock ${nextLocked.name}!`
-          : ` · ${nextLocked.cost - profile.coins} more to unlock ${nextLocked.name}`)
-      : (nextFlair
-          ? (profile.coins >= nextFlair.cost
-              ? ` · Shop ready: ${nextFlair.name}!`
-              : ` · ${nextFlair.cost - profile.coins} more for ${nextFlair.name}`)
-          : ' · All flair unlocked!');
-    document.getElementById('endRewardBanner').textContent = `+${lastMatchCoins} Goth-Coins${revengeBonus > 0 ? ' · REVENGE +15 ⚔️' : ''}${winner.isPlayer ? ' · +1 Crown 👑' : ''}${goalHint}`;
+    setEndNote(`+${lastMatchCoins} Goth-Coins${revengeBonus > 0 ? ' · REVENGE +15 ⚔️' : ''}${winner.isPlayer ? ' · +1 Crown 👑' : ''}`);
+    syncEndGoal();
     document.getElementById('statHits').textContent = String(playerStats.hits);
     document.getElementById('statParries').textContent = String(playerStats.parries);
     document.getElementById('statKOs').textContent = String(playerStats.kos);
@@ -4740,7 +4749,33 @@
     if (typeof syncOnlineEndScreen === 'function') syncOnlineEndScreen();
   }
 
+  // One name for a match, on the HUD, the end card, the picture and the best runs.
+  function matchLabel(story = 0) {
+    return story ? `Story · Chapter ${story}`
+      : onlineMode ? `Online · ${fighters.length} players`
+      : selectedMode === 'boss' ? '1 vs All' : 'Tournament';
+  }
+
+  // The line under the result. The ONVO build may start with it hidden.
+  function setEndNote(text) {
+    const line = document.getElementById('endRewardBanner');
+    line.textContent = text;
+    line.classList.remove('hidden');
+  }
+
+  // What the coins are for: the next thing in the shop, one tap away.
+  function syncEndGoal() {
+    const button = document.getElementById('btnEndGoal');
+    const next = FLAIR_SHOP.find(fl => !profile.flair.includes(fl.id));
+    button.classList.toggle('hidden', !next);
+    if (!next) return;
+    const short = next.cost - profile.coins;
+    button.textContent = short > 0 ? `${short} coins to unlock ${next.name} → Locker` : `You can unlock ${next.name} → Locker`;
+  }
+
   function checkMatchEnd() {
+    // A story goal can end the match earlier in this same step.
+    if (gameState !== 'playing') return;
     if (onlineMode && onlineRole === 'guest') return;
     if (selectedMode === 'boss') {
       if (matchTime <= 0) {
@@ -5578,12 +5613,25 @@
     if (flags & 256) f.attackWindup = Math.min(240, ms) / 1000;
   }
 
-  function sendOnlineHostSnapshot() {
+  // The host counts for everyone. Our own row carries our hits, counters and knock-outs.
+  function readOnlineTally() {
+    const rows = guestTargetState && Array.isArray(guestTargetState.fighters) ? guestTargetState.fighters : [];
+    const mine = rows.find(row => row[0] === onlineSelfPid);
+    if (!mine) return;
+    const [hits, parries, kos] = mine.slice(15, 18).map(n => Math.max(0, Math.min(999, Math.floor(Number(n)) || 0)));
+    if (hits === undefined) return; // an older host does not send them
+    playerStats = { hits, parries: parries || 0, kos: kos || 0 };
+    profile.missions.counters.progress += playerStats.parries;
+    profile.missions.kos.progress += playerStats.kos;
+    profile.career.totalParries += playerStats.parries;
+  }
+
+  function sendOnlineHostSnapshot(last = false) {
     if (!(onlineMode && onlineRole === 'host' && onlineWs && onlineWs.readyState === 1 && gameState === 'playing')) return;
     if (onlineWs.bufferedAmount >= 8192) return;
     const nowMs = performance.now();
     // Two 60Hz steps are 33.3ms. Leave room for frame jitter or every other send slips a step.
-    if (nowMs - lastNetSnapshotAt < 30) return;
+    if (nowMs - lastNetSnapshotAt < 30 && !last) return;
     lastNetSnapshotAt = nowMs;
     const ackByPid = {};
     const ageByPid = {};
@@ -5631,7 +5679,10 @@
         Number((ff.batarangCooldown || 0).toFixed(1)),
         Number((ff.dashCooldown || 0).toFixed(1)),
         Number((ff.parryCooldown || 0).toFixed(1)),
-        ff.jumpsLeft
+        ff.jumpsLeft,
+        ff.tally.hits,
+        ff.tally.parries,
+        ff.tally.kos
       ]),
       projectiles: projectiles.map(pr => [
         pr.id || 0,
@@ -5945,7 +5996,7 @@
                   suddenDeath ? 120 : (isHeavy ? 18 : 11),
                   suddenDeath ? 920 : (isHeavy ? 320 : 210),
                   isHeavy || suddenDeath,
-                  { isAir: f.isAirAttack, isDash: f.isDashAttack, isMelee: true }
+                  { isAir: f.isAirAttack, isDash: f.isDashAttack, isMelee: true, hitIds: f.strikeHits }
                 );
                 f.attackHitDone = true;
                 if (f.stunTimer > 0) break; // Parried — stop immediately!
@@ -6142,6 +6193,7 @@
           // Deflect Batarang back with Parry!
           if (o.parryTimer > 0 && !pr.deflected) {
             pr.deflected = true;
+            pr.hitIds = []; // it flies for someone else now
             sendOnlineFx('parry', pr.x, pr.y, '#facc15', 'DEFLECT!', true);
             pr.ownerId = o.id;
             const _defSpd = Math.min(Math.abs(pr.vx) * 1.2, 1200);
@@ -6152,16 +6204,13 @@
             sfxParry();
             hitstop = 0.06;
             shakeMag = 7;
-            if (o.isPlayer) {
-              playerStats.parries++;
-              profile.missions.counters.progress++;
-            }
+            creditParry(o);
             spawnBurst(pr.x, pr.y, '#facc15', 12, 260);
             addPopup(o.x, o.y - 78 * o.scale, 'DEFLECT!', '#facc15', 20);
             break;
           }
           const owner = fighters.find(f => f.id === pr.ownerId) || { id: pr.ownerId, x: pr.x, costume: COSTUMES[0] };
-          applyHit(owner, o, pr.deflected ? 16 : 10, pr.deflected ? 310 : 235, pr.deflected, { isAir: false, isDash: false, isMelee: false });
+          applyHit(owner, o, pr.deflected ? 16 : 10, pr.deflected ? 310 : 235, pr.deflected, { isAir: false, isDash: false, isMelee: false, hitIds: pr.hitIds });
           hit = true;
           break;
         }
@@ -8666,13 +8715,11 @@
         onlineWs.send(JSON.stringify({ type: 'start', arena: getActiveArena().id, seed: Date.now() % 100000 }));
       } else {
         onlineWs.send(JSON.stringify({ type: 'event', kind: 'rematch_req' }));
-        const rb = document.getElementById('endRewardBanner');
-        if (rb) rb.textContent = 'Rematch requested — waiting for Host...';
+        setEndNote('You asked for a rematch. Waiting for the host.');
       }
       return;
     }
     if (onlineMode) closeOnlineRoom(true);
-    if (typeof onlineWs !== 'undefined') onlineWs = null;
     if (btnPause) btnPause.classList.remove('hidden');
     if (lastWasStory) {
       launchStoryChapter(lastStoryChapter || 1);
@@ -8697,7 +8744,8 @@
     disarmLeave();
     goToLobby();
   });
-  btnPauseExit.addEventListener('click', goToLobby);
+  // Pause and this end card belong to matches against the computer. If we wait in a room, we stay in it.
+  btnPauseExit.addEventListener('click', () => goToLobby(true));
 
   // --- Story Mode (Beta): Road to 11:00 PM (isolated secondary mode) ---
   let storyActive = false;
@@ -8807,7 +8855,7 @@
         ];
       }
       roundGoal = ch === 3 ? 'Knock off 2 rivals and stay on the roof.' : ch === 2 ? 'Beat them both. You have one life.' : 'Knock them off the roof!';
-      hudModeLabel.textContent = `Story CH.${ch}`;
+      hudModeLabel.textContent = matchLabel(ch);
       hudRoundLabel.textContent = `${cfg.time} · ${cfg.title}`;
       updateHudPills(true);
     };
@@ -9222,7 +9270,7 @@
         stocks: 2
       });
     });
-    hudModeLabel.textContent = seats.length > 2 ? `Online ${seats.length}P` : 'Online 1v1';
+    hudModeLabel.textContent = matchLabel();
     hudRoundLabel.textContent = `Room ${onlineRoomCode || ''}`;
     const pingEl = document.getElementById('hudPingPill');
     if (pingEl) { pingEl.textContent = '--ms'; pingEl.classList.remove('hidden'); }
@@ -9436,13 +9484,8 @@
         if (sender) setSpeech(sender, EMOTE_TEXT[msg.emote] || '🦇', 1.8);
       } else if (msg.type === 'event' && msg.kind === 'rematch_req' && onlineRole === 'host') {
         if (msg.pid) onlineRematchVotes.add(msg.pid);
-        const rb = document.getElementById('endRewardBanner');
-        if (rb) {
-          const votes = onlineRematchVotes.size;
-          rb.textContent = votes > 1
-            ? `${votes} fighters requested a Rematch! Tap Rematch to start.`
-            : 'A player asked for a rematch. Tap Rematch to start.';
-        }
+        const votes = onlineRematchVotes.size;
+        setEndNote(`${votes > 1 ? `${votes} players` : 'A player'} asked for a rematch. Tap Rematch to start.`);
       } else if (msg.type === 'event' && msg.kind === 'match_end' && onlineRole === 'guest') {
         onlineMatchRunning = false;
         for (const pl of onlinePlayers) pl.playing = false;
@@ -9473,8 +9516,7 @@
           if (msg.pid && remoteInputs[msg.pid]) remoteInputs[msg.pid].disconnected = true;
           if (!Object.values(remoteInputs).some(r => !r.disconnected)) onlineGuestDisconnected = true;
           if (!endOverlay.classList.contains('hidden')) {
-            const rb = document.getElementById('endRewardBanner');
-            if (rb) rb.textContent = 'A fighter left the room — tap Rematch to continue.';
+            setEndNote('A player left the room.');
           }
         }
       } else if (msg.type === 'error') {
@@ -9629,7 +9671,12 @@
       }
     });
   });
-  btnEndToLobby.addEventListener('click', () => { if (onlineMode && onlineRoomCode) backToOnlineRoom(); else goToLobby(); });
+  btnEndToLobby.addEventListener('click', () => { if (onlineMode && onlineRoomCode) backToOnlineRoom(); else goToLobby(true); });
+  document.getElementById('btnEndGoal').addEventListener('click', () => {
+    goToLobby(true);
+    openSheet('suits');
+    document.getElementById('flairGrid').scrollIntoView({ block: 'nearest' });
+  });
 
   function showShareToast(msg) {
     copyToast.textContent = msg;
@@ -9653,12 +9700,12 @@
     const cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     const c = cv.getContext('2d');
-    const meta = window.__lastVictoryMeta || {
+    const meta = lastVictory || {
       winnerName: lastWinnerName || 'Batman',
       reason: lastWinnerLine || 'is The Real Batman tonight!',
       suitName: getEquippedCostume().name,
       arenaName: getActiveArena().name,
-      modeLabel: '11 PM ROOFTOP FINAL',
+      modeLabel: 'TOURNAMENT',
       hits: playerStats.hits,
       parries: playerStats.parries,
       kos: playerStats.kos,

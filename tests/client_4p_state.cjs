@@ -145,6 +145,7 @@ function makeClientContext() {
     extractFunctionBlock(html, 'function ensureRemoteInput('),
     extractFunctionBlock(html, 'function resetOnlineRound('),
     extractFunctionBlock(html, 'function createFighter('),
+    extractFunctionBlock(html, 'function matchLabel('),
     extractFunctionBlock(html, 'function startOnlineMatch('),
     extractFunctionBlock(html, 'function swingClass('),
     extractFunctionBlock(html, 'function swingFlags('),
@@ -215,8 +216,8 @@ function makeClientContext() {
       assert.equal(state.onlineGuestDisconnected, false, `${n}P: seats should be connected`);
       assert.equal(state.skipNextRawFrameSample, true, `${n}P: must skip cold transition frame`);
       assert.equal(state.gameState, 'playing', `${n}P: should enter playing state`);
-      if (n === 2) assert.equal(state.hudModeLabel.textContent, 'Online 1v1');
-      else assert.equal(state.hudModeLabel.textContent, `Online ${n}P`);
+      // One name everywhere, built by the real matchLabel(). It used to be 'Online 1v1' or 'Online 3P' here and other names elsewhere.
+      assert.equal(state.hudModeLabel.textContent, `Online · ${n} players`);
     }
   }
   console.log('PASS startOnlineMatch 2P/3P/4P: unique p1..p4 ids, single self isPlayer, inward facing, spaced spawns');

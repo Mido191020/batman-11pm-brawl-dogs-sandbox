@@ -28,46 +28,46 @@ flowchart LR
 ## 1. File Footprint
 | File | Lines | Role |
 |---|---:|---|
-| `index.html` | 10029 | Single-file zero-CDN client (CSS `1-51`, HTML `52-1026`, JS `1027-10026`) |
+| `index.html` | 10076 | Single-file zero-CDN client (CSS `1-51`, HTML `52-1029`, JS `1030-10073`) |
 | `worker/src/index.js` | 422 | Cloudflare Durable Object relay (`BrawlRoom`, 2-4P, zero timers) |
 | `sw.js` | 58 | Service Worker (3500ms timeout, invite query stripped from cache keys) |
 
 ## 2. Key Client Entry Points (`index.html`)
 | Function | Line |
 |---|---:|
-| `capePortrait()` | L1103 |
-| `scheduleNoirBeat()` | L1660 |
-| `updateRitualClock()` | L2962 |
-| `paintLandmarks()` | L3013 |
-| `buildParallaxLayers()` | L3445 |
-| `resizeCanvas()` | L3546 |
-| `resetInputs()` | L3581 |
-| `releaseJumpCut()` | L3878 |
-| `applyMovementDrag()` | L4127 |
-| `tryJump()` | L4137 |
-| `finishMatch()` | L4587 |
-| `checkMatchEnd()` | L4743 |
-| `updateAI()` | L4873 |
-| `syncOnlineGuest()` | L5175 |
-| `sendOnlineHostSnapshot()` | L5581 |
-| `update()` | L5677 |
-| `updateHudPills()` | L6297 |
-| `getNameplateSprite()` | L6907 |
-| `drawMidnightRose()` | L6962 |
-| `drawFighter()` | L7042 |
-| `getSuitLayers()` | L7323 |
-| `paintTorso()` | L7375 |
-| `paintHead()` | L7531 |
-| `drawCapeFighter()` | L7694 |
-| `draw()` | L8092 |
-| `loop()` | L8385 |
-| `adaptResolution()` | L8444 |
-| `renderStoryModal()` | L8732 |
-| `closeOnlineRoom()` | L8939 |
-| `renderOnlineRoster()` | L9042 |
-| `resetOnlineRound()` | L9086 |
-| `startOnlineMatch()` | L9147 |
-| `connectOnlineRoom()` | L9236 |
+| `capePortrait()` | L1106 |
+| `scheduleNoirBeat()` | L1664 |
+| `updateRitualClock()` | L2967 |
+| `paintLandmarks()` | L3018 |
+| `buildParallaxLayers()` | L3450 |
+| `resizeCanvas()` | L3551 |
+| `resetInputs()` | L3586 |
+| `releaseJumpCut()` | L3885 |
+| `applyMovementDrag()` | L4134 |
+| `tryJump()` | L4144 |
+| `finishMatch()` | L4608 |
+| `checkMatchEnd()` | L4776 |
+| `updateAI()` | L4908 |
+| `syncOnlineGuest()` | L5210 |
+| `sendOnlineHostSnapshot()` | L5629 |
+| `update()` | L5728 |
+| `updateHudPills()` | L6346 |
+| `getNameplateSprite()` | L6956 |
+| `drawMidnightRose()` | L7011 |
+| `drawFighter()` | L7091 |
+| `getSuitLayers()` | L7372 |
+| `paintTorso()` | L7424 |
+| `paintHead()` | L7580 |
+| `drawCapeFighter()` | L7743 |
+| `draw()` | L8141 |
+| `loop()` | L8434 |
+| `adaptResolution()` | L8493 |
+| `renderStoryModal()` | L8780 |
+| `closeOnlineRoom()` | L8987 |
+| `renderOnlineRoster()` | L9090 |
+| `resetOnlineRound()` | L9134 |
+| `startOnlineMatch()` | L9195 |
+| `connectOnlineRoom()` | L9284 |
 
 ## 3. Worker Entry Points (`worker/src/index.js`)
 | Function / Method | Line |
@@ -89,5 +89,5 @@ flowchart LR
 - **Hard invariants:** Zero-CDN `index.html`, zero `ctx.shadowBlur`, flat rooftops (`platforms: []`, `vents: []`), 9 free suits, canonical `batStyle` (`ears`/`emblem`/`trim`), canonical `"rematch_req"`, `sw.js` `response.type !== 'opaque' && response.type !== 'error'`.
 
 ## 5. Verification Suites (`tests/*.cjs`)
-- `cache.cjs`, `client_4p_state.cjs`, `copy.cjs`, `dog_v2_guardrails.cjs`, `dst_room.cjs`, `effects.cjs`, `fuzz_real_code.cjs`, `gameplay.cjs`, `mutation_real_gate.cjs`, `online_rooms.cjs`, `perf_static_budget.cjs`, `phase0.cjs`, `phase1.cjs`, `phase2.cjs`, `phase3.cjs`, `phase4.cjs`, `phase5.cjs`, `phase6.cjs`, `phase7.cjs`, `playtest_bots.cjs`, `relay.cjs`, `review_fixes.cjs`, `sudden_death.cjs`, `ui_screens.cjs`, `ui_shell.cjs`, `watchdog.cjs`
+- `cache.cjs`, `client_4p_state.cjs`, `copy.cjs`, `dog_v2_guardrails.cjs`, `dst_room.cjs`, `effects.cjs`, `fuzz_real_code.cjs`, `gameplay.cjs`, `master_fixes.cjs`, `mutation_real_gate.cjs`, `online_rooms.cjs`, `perf_static_budget.cjs`, `phase0.cjs`, `phase1.cjs`, `phase2.cjs`, `phase3.cjs`, `phase4.cjs`, `phase5.cjs`, `phase6.cjs`, `phase7.cjs`, `playtest_bots.cjs`, `relay.cjs`, `review_fixes.cjs`, `sudden_death.cjs`, `ui_screens.cjs`, `ui_shell.cjs`, `watchdog.cjs`
 - Master runner: `node scripts/verify_all.cjs` (CI: `.github/workflows/full-auto-verify.yml`, Node 24).
