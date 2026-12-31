@@ -253,9 +253,11 @@
     .stat:hover, .icon-btn:hover { border-color: #5b719c; }
     .stat b { font: 700 16px/1 var(--display); color: var(--text); font-variant-numeric: tabular-nums; }
     .stat .ico { width: 18px; height: 18px; color: var(--accent); }
+    .clock-dot { width: 8px; height: 8px; border-radius: 99px; background: var(--green); flex: none; }
     .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; flex: none; border-radius: 12px; background: rgba(9, 14, 28, 0.9); border: 1px solid var(--line); color: var(--text); }
+    @media (max-width: 899px), (max-height: 520px) { .desktop-only-pill { display: none !important; } }
 
-    #heroStage { grid-area: stage; display: flex; align-items: flex-end; justify-content: center; min-height: 0; pointer-events: none; padding-bottom: 10px; }
+    #heroStage { grid-area: stage; display: flex; align-items: flex-end; justify-content: center; min-height: 0; pointer-events: none; padding-bottom: 52px; }
     .hero-tag { text-align: center; text-wrap: balance; padding: 5px 16px 6px; border-radius: 999px; background: rgba(6, 10, 20, 0.84); border: 1px solid rgba(51, 65, 85, 0.65); }
     .hero-tag b { display: inline; font: 700 14px/1.2 var(--display); color: var(--accent); }
     .hero-tag small { display: inline; font-size: 13px; color: var(--soft); margin-left: 8px; }
@@ -804,11 +806,12 @@
   <div id="lobbyOverlay" class="lobby">
     <div class="lobby-rail">
       <div class="lobby-actions">
-        <button id="btnStartGame" type="button" class="btn-gold"><b>Fight</b><small id="fightSummary">Tournament at the Clocktower</small></button>
+        <button id="btnStartGame" type="button" class="btn-gold"><b>Fight</b><small id="fightSummary">vs PC · Tournament · Clocktower</small></button>
         <button id="btnOnlineOpen" type="button" class="btn btn-sky play-btn"><svg class="ico"><use href="#i-friends"/></svg><span><b>ONLINE 2-4P</b><small id="onlineOpenNote">Online, 2 to 4 players</small></span></button>
         <button id="btnStoryOpen" type="button" class="btn play-btn"><svg class="ico"><use href="#i-book"/></svg><span><b>STORY</b><small id="storyOpenNote">Chapter 1 of 5</small></span></button>
         <button id="btnMatchSetup" type="button" class="btn"><svg class="ico"><use href="#i-sliders"/></svg>Change match</button>
       </div>
+      <div id="railModeHome"></div>
       <nav class="lobby-dock" aria-label="More">
         <button id="dockSuits" type="button" class="dock-btn"><svg class="ico"><use href="#i-cowl"/></svg>Suits</button>
         <button id="dockRivals" type="button" class="dock-btn"><span id="rivalsDot" class="hidden dot red"></span><svg class="ico"><use href="#i-target"/></svg>Rivals</button>
@@ -823,8 +826,10 @@
         <input id="playerNameInput" type="text" maxlength="16" placeholder="Your name" aria-label="Your name" class="field" autocomplete="off" spellcheck="false">
       </div>
       <div class="lobby-top-right">
+        <div id="pillClock" class="stat desktop-only-pill" title="Next 11:00 PM Midnight Ritual"><span class="clock-dot"></span><b id="lobbyClockVal" class="nums">00:00:00</b></div>
         <button id="pillStreak" type="button" class="stat" title="Days in a row"><svg class="ico"><use href="#i-flame"/></svg><b id="uiStreak">0</b><span id="uiStreakWord" class="stat-word">days</span></button>
         <button id="pillCoins" type="button" class="stat" title="Spend coins"><svg class="ico"><use href="#i-coin"/></svg><b id="uiCoins">0</b><span class="stat-word">coins</span></button>
+        <button id="btnMuteLobby" type="button" class="icon-btn desktop-only-pill" title="Sound" aria-label="Sound"><svg class="ico"><use id="muteLobbyIcon" href="#i-sound"/></svg></button>
         <button id="btnSettings" type="button" class="icon-btn" title="Settings" aria-label="Settings"><svg class="ico"><use href="#i-gear"/></svg></button>
       </div>
     </div>
@@ -834,9 +839,10 @@
         <div class="brand-eyebrow"><svg id="batmanLogo" aria-hidden="true" viewBox="6 39 180 114"><ellipse cx='96' cy='96' rx='87' ry='54' fill='#ffcf28'/><path d='M18 104C22 74 44 60 66 61C58 72 64 84 85 83L89 64L93 74H99L103 64L107 83C128 84 134 72 126 61C148 60 170 74 174 104C160 97 146 101 142 114C131 105 117 107 110 118C103 119 99 125 96 134C93 125 89 119 82 118C75 107 61 105 50 114C46 101 32 97 18 104Z' fill='#090c15'/></svg><span>11:00 PM Midnight Ritual</span></div>
         <h1>The Real <span id="heroTitleAccent">BATMAN</span></h1>
       </div>
+      <div class="hero-tag"><b id="stageSuitName">Night Vigilante</b><small id="stageSuitTrait">All-round rooftop fighter</small></div>
       <div id="setupHome">
         <div id="matchSetup" class="setup">
-          <div>
+          <div id="modeSetupGroup">
             <h3>Match</h3>
             <div class="mode-row" role="group" aria-label="Match">
               <button id="modeTournament" type="button" class="pick mode-card" aria-pressed="true"><b>Tournament</b><small>4P → 1v1 Final</small></button>
@@ -864,7 +870,7 @@
       </div>
     </div>
 
-    <div id="heroStage"><div class="hero-tag"><b id="stageSuitName">Night Vigilante</b><small id="stageSuitTrait">All-round rooftop fighter</small></div></div>
+    <div id="heroStage"><span style="height:1px"></span></div>
   </div>
 
   <!-- One sheet, six pages -->
@@ -2723,7 +2729,7 @@
     syncDifficultyUI();
     const level = DIFFICULTY_SETTINGS[profile.difficulty] || DIFFICULTY_SETTINGS.normal;
     document.getElementById('levelNote').textContent = LEVEL_NOTES[profile.difficulty] || LEVEL_NOTES.normal;
-    document.getElementById('fightSummary').textContent = `${lobbyMode === 'boss' ? '1 vs All' : 'Tournament'} · ${ARENA_LABELS[roof] || 'Rooftop'} · ${level.label}`;
+    document.getElementById('fightSummary').textContent = `vs PC · ${lobbyMode === 'boss' ? '1 vs All' : 'Tournament'} · ${ARENA_LABELS[roof] || 'Rooftop'}`;
   }
   document.querySelectorAll('#arenaPicker .arena-pill').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -2804,8 +2810,8 @@
     document.getElementById('storyOpenNote').textContent = profile.storyCleared ? 'All chapters cleared' : `Chapter ${profile.storyChapter || 1} of 5`;
     const musicOn = profile.musicEnabled !== false && !profile.muted;
     document.querySelectorAll('.music-switch').forEach(b => b.setAttribute('aria-pressed', String(musicOn)));
-    document.querySelectorAll('.sound-switch, #btnMuteHud').forEach(b => b.setAttribute('aria-pressed', String(!profile.muted)));
-    document.getElementById('muteHudIcon').setAttribute('href', profile.muted ? '#i-mute' : '#i-sound');
+    document.querySelectorAll('.sound-switch, #btnMuteHud, #btnMuteLobby').forEach(b => b.setAttribute('aria-pressed', String(!profile.muted)));
+    document.querySelectorAll('#muteHudIcon, #muteLobbyIcon').forEach(el => el.setAttribute('href', profile.muted ? '#i-mute' : '#i-sound'));
     const hasClaimable = Object.values(profile.missions).some(m => m.progress >= m.goal && !m.claimed);
     missionsDot.classList.toggle('hidden', !hasClaimable);
     renderWantedBoard();
@@ -3011,7 +3017,13 @@
   // The match choices sit in the lobby when there is room, and in their own sheet when there is not.
   const roomyLobby = window.matchMedia('(min-width: 900px) and (min-height: 680px) and (orientation: landscape)');
   function placeMatchSetup() {
-    document.getElementById(roomyLobby.matches ? 'setupHome' : 'panelSetup').appendChild(document.getElementById('matchSetup'));
+    const setup = document.getElementById('matchSetup');
+    const modeGrp = document.getElementById('modeSetupGroup');
+    document.getElementById(roomyLobby.matches ? 'setupHome' : 'panelSetup').appendChild(setup);
+    if (modeGrp) {
+      if (roomyLobby.matches) document.getElementById('railModeHome').appendChild(modeGrp);
+      else setup.prepend(modeGrp);
+    }
     if (roomyLobby.matches && sheetBackdrop.dataset.sheet === 'setup') closeSheet();
   }
   if (roomyLobby.addEventListener) roomyLobby.addEventListener('change', placeMatchSetup);
@@ -3029,6 +3041,8 @@
     const m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
     const s = String(diff % 60).padStart(2, '0');
     ritualCountdown.textContent = `${h}:${m}:${s}`;
+    const lc = document.getElementById('lobbyClockVal');
+    if (lc) lc.textContent = `${h}:${m}:${s}`;
   }
   updateRitualClock();
   setInterval(updateRitualClock, 1000);
@@ -3053,7 +3067,7 @@
     if (!profile.muted) sfxParry();
   }
   document.querySelectorAll('.music-switch').forEach(b => b.addEventListener('click', toggleMusic));
-  document.querySelectorAll('.sound-switch, #btnMuteHud').forEach(b => b.addEventListener('click', toggleMute));
+  document.querySelectorAll('.sound-switch, #btnMuteHud, #btnMuteLobby').forEach(b => b.addEventListener('click', toggleMute));
 
   // What the player picked in the lobby. Story and online matches borrow selectedMode, so keep the pick apart.
   let lobbyMode = 'tournament';
