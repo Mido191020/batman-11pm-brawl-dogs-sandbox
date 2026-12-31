@@ -9121,6 +9121,11 @@
     if (matchSocket !== onlineWs) return;
     const now = performance.now();
     if (hostWentSilent(now)) {
+      // ONVO owns the seat. Its display code is not a relay room key.
+      if (isOnvoRoom()) {
+        backToOnlineRoom('The host stopped responding. Back in the ONVO room.');
+        return;
+      }
       const code = onlineRoomCode;
       goToLobby();
       showMobileToast('The host stopped responding. Back in the room.', 4000);

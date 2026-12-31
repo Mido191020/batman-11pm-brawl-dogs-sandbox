@@ -32,7 +32,7 @@ flowchart LR
 ## 1. File Footprint
 | File | Lines | Role |
 |---|---:|---|
-| `index.html` | 10079 | Single-file zero-CDN client (CSS `1-44`, HTML `45-1026`, JS `1027-10076`) |
+| `index.html` | 10084 | Single-file zero-CDN client (CSS `1-44`, HTML `45-1026`, JS `1027-10081`) |
 | `worker/src/index.js` | 438 | Cloudflare Durable Object relay (`BrawlRoom`, 2-4P, zero timers) |
 | `sw.js` | 58 | Service Worker (3500ms timeout, invite query stripped from cache keys) |
 
@@ -91,10 +91,10 @@ flowchart LR
 | `closeOnlineRoom()` | L8933 |
 | `renderOnlineRoster()` | L9036 |
 | `resetOnlineRound()` | L9080 |
-| `startOnlineMatch()` | L9143 |
-| `connectOnlineRoom()` | L9232 |
-| `takeGuestInput()` | L9429 |
-| `openOnlineSocket()` | L9484 |
+| `startOnlineMatch()` | L9148 |
+| `connectOnlineRoom()` | L9237 |
+| `takeGuestInput()` | L9434 |
+| `openOnlineSocket()` | L9489 |
 
 ## 3. Worker Entry Points (`worker/src/index.js`)
 | Function / Method | Line |

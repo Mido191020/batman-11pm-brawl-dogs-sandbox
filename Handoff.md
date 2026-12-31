@@ -85,3 +85,11 @@ Applied dirty-flagging for `tSurgeBtn`/`tDashBtn`/`tParryBtn`/`cdOverlay`, bound
 Based on b2943cbe. Removed the three undocumented recordings and switched the menu to the existing CC0-labelled battle file. Windows Chrome passed both baseline and revised gates, 29/29 each, 62/62 mutants. A two-client Wrangler loopback test passed both WebSocket upgrades and live snapshots. The isolated ONVO package in ../bird51-qa/dist passed a two-client simulated SDK mount test. The bridge and build script are in ../bird51-qa. Do not upload the old dist directory, which still includes the excluded files.
 
 ONVO games_get confirmed Real Batman game-06f718d891dc v13. The repository only defines production batman-11pm-rooms. Cloudflare returned 10007 for batman-11pm-rooms-staging. Next verify a separate hosted staging relay and real ONVO room before promoting anything. No remote branch changes, deployment or publication.
+
+## Controlled ONVO test and UI comparison · 2026-12-31
+
+The Store stayed at v13. Verified the original link ID with v13, switched only the play link to v14, tested a private room with a signed-in Edge host and an InPrivate guest, then restored the same link to v13. Both joined and started. Host simulation advanced very slowly, and the guest showed "Connecting to room" while ONVO listed both seats. No reliable strike, rejoin or match-end proof. Both clients were closed. Do not merge or publish based on this test.
+
+The first-parent sequence is 8fc13a1 → #49 a6f8947 → #50 f19f421 → suit restoration 90a5537. At 1366×768 Fight measured 227×56 before and after #49, then 340×84 after #50. On 390×844 it grew from 366×48 to 366×78. Hit grew from 68 to 80. The compact UI revision 92ea1f1 uses 292×62 desktop, 366×58 portrait and 68 for Hit. Windows gate 29/29. The interactive 60-frame report is in ../bird51-qa/visual/comparison.html.
+
+The separate recovery change keeps the guest in its ONVO room after host silence. Two local Chrome clients passed simulated packet loss and retained both seats. The original host stall remains unresolved. Next reproduce with both clients visible on separate devices and verify the platform transport independently. No revised public test or Store submission.
