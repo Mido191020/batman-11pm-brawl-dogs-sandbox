@@ -8378,6 +8378,7 @@
   function loop(now) {
     const workStart = performance.now();
     if (!lastTime) lastTime = now;
+    if (typeof hiddenHostClock !== 'undefined' && hiddenHostClock && now < lastTime) now = lastTime;
     const rawMs = Math.max(0, now - lastTime);
     const frameDt = Math.min(0.10, rawMs / 1000); // Spiral-of-Death guard
     lastTime = now;
@@ -8574,7 +8575,7 @@
   // host looked away. A worker clock keeps the host's simulation going.
   let hiddenHostClock = null;
   function syncHiddenHostClock() {
-    const needed = document.hidden && onlineMode && onlineRole === 'host' && gameState === 'playing';
+    const needed = (document.hidden || isOnvoRoom()) && onlineMode && onlineRole === 'host' && gameState === 'playing';
     if (needed && !hiddenHostClock && typeof Worker === 'function') {
       try {
         const url = URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 16)'], { type: 'text/javascript' }));
@@ -8584,6 +8585,7 @@
         hiddenHostClock.onmessage = () => {
           syncHiddenHostClock();
           if (!hiddenHostClock) return;
+          if (!document.hidden && performance.now() - lastTime < 34) return;
           const now = performance.now();
           accumulator += Math.min(0.25, Math.max(0, now - lastTime) / 1000);
           lastTime = now;
@@ -8926,6 +8928,7 @@
     returnArena();
     onlineMode = false;
     onlineResumePending = false;
+    if (typeof syncHiddenHostClock === 'function') syncHiddenHostClock();
     for (const k of Object.keys(remoteInputs)) delete remoteInputs[k];
     resetOnlineRound();
   }
@@ -8965,6 +8968,10 @@
 
   // The match is dead. Leave it and join the same room again.
   function rejoinOnlineRoom(code) {
+    if (isOnvoRoom()) {
+      backToOnlineRoom();
+      return;
+    }
     if (!code) return;
     const om = document.getElementById('onlineModal');
     if (om) om.classList.remove('hidden');
@@ -9228,6 +9235,7 @@
     // The ONVO bridge has no ping of its own, so the number would stay at "--ms".
     if (pingEl) { pingEl.textContent = '--ms'; pingEl.classList.toggle('hidden', isOnvoRoom()); }
     if (onlinePingTimer) clearInterval(onlinePingTimer);
+    if (typeof syncHiddenHostClock === 'function') syncHiddenHostClock();
     guestWatchStartedAt = performance.now();
     const matchSocket = onlineWs;
     onlinePingTimer = setInterval(() => onlineMatchTick(matchSocket), 2000);
@@ -9470,6 +9478,10 @@
       if (!Object.values(remoteInputs).some(r => !r.disconnected)) onlineGuestDisconnected = true;
       showBanner(`${leftPid.toUpperCase()} disconnected — Bot took over`, 2.6, 'sky');
     } else if (msg.role === 'host') {
+      if (isOnvoRoom()) {
+        backToOnlineRoom('The host left. Back in the ONVO room.');
+        return;
+      }
       // The room never hands over a running match. Rejoin, and the first one back hosts.
       const room = onlineRoomCode;
       goToLobby();
