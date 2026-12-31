@@ -4996,14 +4996,19 @@
     return target;
   }
 
-  // 1 vs All hunts the crown holder. A menace hunts whoever stands closest to the edge. Everyone else, the nearest.
+  // 1 vs All hunts the crown holder. A menace hunts whoever stands closest to the edge.
+  // In offline free-for-all, ensure at least one rival actively engages the human player
+  // instead of all three bots clumping together on the far side of the roof.
   function chooseRival(f, huntsEdge) {
     const huntsCrown = selectedMode === 'boss' && !f.isBoss;
+    const player = !onlineMode && !huntsCrown ? fighters.find(o => o.isPlayer && o.alive && o.id !== f.id) : null;
+    const playerHasRival = player && fighters.some(o => o.id !== f.id && o.alive && !o.isPlayer && o.aiTargetId === player.id);
     let best = null, bestScore = Infinity;
     for (const o of fighters) {
       if (o.id === f.id || !o.alive) continue;
       if (huntsCrown && o.isBoss) return o;
-      const score = huntsEdge && !huntsCrown ? Math.min(o.x - arenaLeft, arenaRight - o.x) : Math.abs(o.x - f.x);
+      let score = huntsEdge && !huntsCrown ? Math.min(o.x - arenaLeft, arenaRight - o.x) : Math.abs(o.x - f.x);
+      if (player && o.id === player.id) score *= playerHasRival ? 0.85 : 0.42;
       if (score < bestScore) { bestScore = score; best = o; }
     }
     return best;
