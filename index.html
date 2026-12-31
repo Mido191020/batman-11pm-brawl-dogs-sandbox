@@ -156,132 +156,183 @@
     .pick:hover { border-color: #5b719c; }
     .pick[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-wash); }
 
-    /* --- Lobby --- */
+    /* --- Lobby (Original a6f8947 Gothic Noir Hierarchy + A11y >=40px/12px) --- */
     .lobby {
       position: absolute;
       inset: 0;
       z-index: 30;
       display: grid;
-      grid-template: "rail top" auto "rail stage" minmax(0, 1fr) "rail dock" auto / 292px minmax(0, 1fr);
-      gap: 12px 28px;
-      padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+      grid-template:
+        "rail top" auto
+        "rail center" auto
+        "rail stage" minmax(0, 1fr)
+        / 264px minmax(0, 1fr);
+      gap: 10px 24px;
+      padding: var(--safe-t) var(--safe-r) var(--safe-b) 0;
       pointer-events: none;
-      background: linear-gradient(90deg, rgba(5, 8, 18, 0.95) 0, rgba(5, 8, 18, 0.9) 300px, rgba(5, 8, 18, 0) 520px);
     }
-    .lobby > *, .lobby-rail > * { pointer-events: auto; }
-    .lobby-rail { grid-area: rail; display: flex; flex-direction: column; justify-content: center; gap: 18px; min-width: 0; }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand svg { width: 54px; height: 35px; flex: none; }
-    .brand h1 { margin: 0; font: 700 26px/1 var(--display); text-wrap: balance; }
+    .lobby > *, .lobby-rail > *, .lobby-center > * { pointer-events: auto; }
+    .lobby-rail {
+      grid-area: rail;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+      min-width: 0;
+      padding: 16px 18px 16px max(18px, var(--safe-l));
+      background: rgba(5, 8, 17, 0.92);
+      border-right: 1px solid rgba(51, 65, 85, 0.55);
+    }
+    .lobby-center {
+      grid-area: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding-top: 8px;
+      pointer-events: none;
+    }
+    .brand { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+    .brand-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(6, 10, 20, 0.86);
+      border: 1px solid rgba(255, 207, 40, 0.35);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .brand svg { width: 34px; height: 22px; flex: none; }
+    .brand h1 { margin: 0; font: 700 40px/1 var(--display); letter-spacing: 0.01em; text-shadow: 0 3px 18px rgba(0, 0, 0, 0.85); }
     .brand h1 span { color: var(--accent); }
     .lobby-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 10px; }
-    #btnStartGame { grid-column: 1 / -1; flex-direction: column; gap: 2px; min-height: 62px; padding: 4px 8px; border-radius: 13px; }
-    #btnStartGame b { font-size: 26px; line-height: 1; }
-    #btnStartGame small { font: 600 13px/1.2 system-ui, sans-serif; }
-    .play-btn { justify-content: flex-start; text-align: left; min-height: 50px; padding: 0 10px; grid-column: 1 / -1; }
-    .play-btn b { display: block; font: 700 15px/1.2 var(--display); }
-    .play-btn small { display: block; font-size: 13px; font-weight: 500; color: var(--soft); line-height: 1.25; }
-    .play-btn .ico { width: 22px; height: 22px; }
+    #btnStartGame { grid-column: 1 / -1; flex-direction: column; gap: 2px; min-height: 58px; padding: 4px 8px; border-radius: 12px; }
+    #btnStartGame b { font-size: 24px; line-height: 1; letter-spacing: 0.06em; text-transform: uppercase; }
+    #btnStartGame small { font: 600 12px/1.2 system-ui, sans-serif; }
+    .play-btn { justify-content: center; text-align: center; min-height: 44px; padding: 0 12px; grid-column: 1 / -1; background: rgba(11, 18, 34, 0.9); }
+    .play-btn b { display: block; font: 700 14px/1.2 var(--display); letter-spacing: 0.04em; }
+    .play-btn small { display: block; font-size: 12px; font-weight: 500; color: var(--soft); line-height: 1.2; }
+    .play-btn .ico { width: 18px; height: 18px; }
     #btnStoryOpen .ico { color: var(--accent); }
     #btnMatchSetup { min-height: 44px; display: none; grid-column: 1 / -1; }
 
-    .setup { display: grid; gap: 14px; }
-    .setup h3 { font-size: 14px; color: var(--soft); margin-bottom: 7px; }
-    .mode-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .mode-card { padding: 9px 11px; min-height: 62px; }
-    .mode-card b { display: block; font: 700 15px/1.2 var(--display); }
-    .mode-card small { display: block; text-wrap: balance; font-size: 12.5px; line-height: 1.25; color: var(--soft); margin-top: 2px; }
-    #arenaPicker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .arena-pill { overflow: hidden; padding: 0; text-align: center; }
-    .arena-pill img { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; }
-    .arena-pill span { display: block; padding: 5px 2px 6px; font-size: 12.5px; font-weight: 700; line-height: 1.2; }
+    .setup { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .setup h3 { display: none; }
+    .mode-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 420px; }
+    .mode-card { padding: 7px 10px; min-height: 44px; background: rgba(9, 14, 28, 0.88); }
+    .mode-card b { display: block; font: 700 14px/1.15 var(--display); }
+    .mode-card small { display: block; font-size: 12px; line-height: 1.2; color: var(--soft); margin-top: 1px; }
+    #arenaPicker { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 4px; border-radius: 999px; background: rgba(6, 10, 20, 0.86); border: 1px solid rgba(51, 65, 85, 0.7); }
+    .arena-pill { overflow: hidden; padding: 0 14px; min-height: 40px; border-radius: 999px; border-width: 1px; background: transparent; text-align: center; display: inline-flex; align-items: center; justify-content: center; }
+    .arena-pill img { display: none; }
+    .arena-pill span { display: block; padding: 0; font-size: 12.5px; font-weight: 700; line-height: 1.2; letter-spacing: 0.04em; text-transform: uppercase; }
     .arena-pill[data-won="true"] span::after { content: ' ★'; color: var(--accent); }
-    .level-note { font-size: 12.5px; color: var(--soft); margin-top: 6px; }
+    #difficultyPicker { border-radius: 999px; padding: 3px; background: rgba(6, 10, 20, 0.86); }
+    #difficultyPicker > button { min-height: 40px; padding: 0 14px; border-radius: 999px; font-size: 12.5px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .level-note { display: none; }
 
-    .lobby-top { grid-area: top; display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
-    .player-card { display: flex; align-items: center; gap: 7px; padding: 2px 5px 2px 3px; border-radius: 14px; background: rgba(10, 17, 34, 0.9); border: 1px solid var(--line); min-width: 0; }
+    /* Inside the mobile "Change match" sheet, show headings and full layout */
+    #panelSetup .setup { align-items: stretch; gap: 14px; }
+    #panelSetup .setup h3 { display: block; font-size: 14px; color: var(--soft); margin-bottom: 7px; }
+    #panelSetup .mode-row { max-width: none; }
+    #panelSetup #arenaPicker { display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 14px; padding: 0; background: none; border: 0; }
+    #panelSetup .arena-pill { border-radius: 12px; padding: 0; flex-direction: column; background: var(--panel-2); border-width: 2px; }
+    #panelSetup .arena-pill img { display: block; width: 100%; aspect-ratio: 2 / 1; object-fit: cover; }
+    #panelSetup .arena-pill span { padding: 5px 4px 6px; text-transform: none; letter-spacing: 0; }
+    #panelSetup .level-note { display: block; font-size: 12.5px; color: var(--soft); margin-top: 6px; }
+
+    .lobby-top { grid-area: top; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .lobby-top-right { display: flex; align-items: center; gap: 8px; }
+    .player-card { display: flex; align-items: center; gap: 7px; padding: 2px 6px 2px 3px; border-radius: 14px; background: rgba(9, 14, 28, 0.9); border: 1px solid var(--line); min-width: 0; }
     .player-card img { width: 38px; height: 38px; border-radius: 10px; object-fit: cover; flex: none; }
-    .player-card .field { min-height: 44px; width: 150px; padding: 0 10px; border-radius: 9px; }
-    .stat { display: inline-flex; align-items: center; gap: 7px; min-height: 46px; padding: 0 10px; border-radius: 14px; background: rgba(10, 17, 34, 0.9); border: 1px solid var(--line); font-size: 14px; color: var(--soft); white-space: nowrap; }
+    .player-card .field { min-height: 42px; width: 150px; padding: 0 10px; border-radius: 9px; }
+    .stat { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 10px; border-radius: 12px; background: rgba(9, 14, 28, 0.9); border: 1px solid var(--line); font-size: 13px; color: var(--soft); white-space: nowrap; }
     .stat:hover, .icon-btn:hover { border-color: #5b719c; }
-    .stat b { font: 700 18px/1 var(--display); color: var(--text); font-variant-numeric: tabular-nums; }
-    .stat .ico { color: var(--accent); }
-    .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; flex: none; border-radius: 14px; background: rgba(10, 17, 34, 0.9); border: 1px solid var(--line); color: var(--text); }
+    .stat b { font: 700 16px/1 var(--display); color: var(--text); font-variant-numeric: tabular-nums; }
+    .stat .ico { width: 18px; height: 18px; color: var(--accent); }
+    .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; flex: none; border-radius: 12px; background: rgba(9, 14, 28, 0.9); border: 1px solid var(--line); color: var(--text); }
 
-    #heroStage { grid-area: stage; display: flex; align-items: flex-end; justify-content: center; min-height: 0; pointer-events: none; }
-    .hero-tag { text-align: center; text-wrap: balance; padding: 5px 16px 6px; border-radius: 12px; background: rgba(6, 10, 20, 0.82); }
-    .hero-tag b { display: block; font: 700 17px/1.2 var(--display); color: var(--accent); }
-    .hero-tag small { display: block; font-size: 13px; color: var(--soft); }
+    #heroStage { grid-area: stage; display: flex; align-items: flex-end; justify-content: center; min-height: 0; pointer-events: none; padding-bottom: 10px; }
+    .hero-tag { text-align: center; text-wrap: balance; padding: 5px 16px 6px; border-radius: 999px; background: rgba(6, 10, 20, 0.84); border: 1px solid rgba(51, 65, 85, 0.65); }
+    .hero-tag b { display: inline; font: 700 14px/1.2 var(--display); color: var(--accent); }
+    .hero-tag small { display: inline; font-size: 13px; color: var(--soft); margin-left: 8px; }
 
-    .lobby-dock { grid-area: dock; display: flex; justify-content: center; gap: 10px; }
-    .dock-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 98px; min-height: 54px; border-radius: 14px; background: rgba(10, 17, 34, 0.92); border: 1px solid var(--line); font-size: 14px; font-weight: 700; }
+    .lobby-dock { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+    .dock-btn { position: relative; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px; border-radius: 12px; background: rgba(11, 18, 34, 0.9); border: 1px solid var(--line); font-size: 14px; font-weight: 700; }
     .dock-btn:hover { border-color: #5b719c; background: var(--panel-2); }
-    .dock-btn .ico { width: 20px; height: 20px; color: var(--accent); }
-    .dot { position: absolute; top: 8px; right: 12px; min-width: 12px; height: 12px; border-radius: 99px; background: var(--green); }
+    .dock-btn .ico { width: 18px; height: 18px; color: var(--accent); }
+    .dot { position: absolute; top: 8px; right: 12px; min-width: 10px; height: 10px; border-radius: 99px; background: var(--green); }
     .dot.red { background: var(--red); }
 
-    @media (min-width: 900px) and (min-height: 680px) and (orientation: landscape) { .lobby { padding: 20px 28px; } }
+    @media (min-width: 900px) and (min-height: 680px) and (orientation: landscape) { .lobby { padding: 0 24px 0 0; } .lobby-top { padding-top: 16px; } }
     /* Less room: the match choices move into their own sheet */
     @media (max-width: 899px), (max-height: 679px) {
       #btnMatchSetup { display: flex; }
       #setupHome { display: none; }
-      .lobby-rail { gap: 12px; }
-      .lobby-actions { gap: 9px; }
+      .lobby-rail { gap: 8px; }
+      .lobby-actions { gap: 8px; }
     }
     /* Phone held sideways */
     @media (max-height: 500px) and (orientation: landscape) {
-      .lobby { grid-template-columns: minmax(224px, 29%) minmax(0, 1fr); gap: 8px 20px; }
-      .brand svg { width: 44px; height: 28px; }
-      .brand h1 { font-size: 19px; }
-      #btnStartGame { min-height: 56px; }
-      #btnStartGame b { font-size: 23px; }
-      .play-btn { min-height: 46px; }
-      .hero-tag { padding: 3px 14px 4px; }
+      .lobby {
+        grid-template: "rail top" auto "rail stage" minmax(0, 1fr) / minmax(224px, 30%) minmax(0, 1fr);
+        gap: 6px 16px;
+        padding: var(--safe-t) var(--safe-r) var(--safe-b) 0;
+      }
+      .lobby-center { display: none; }
+      .lobby-rail { padding: 8px 12px 8px max(12px, var(--safe-l)); gap: 6px; }
+      #btnStartGame { min-height: 48px; }
+      #btnStartGame b { font-size: 20px; }
+      #btnStartGame small { display: none; }
+      .play-btn { min-height: 42px; }
+      .play-btn small { display: none; }
+      #btnMatchSetup { min-height: 42px; }
+      .lobby-dock { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 2px; }
+      .dock-btn { min-height: 42px; font-size: 12.5px; padding: 0 6px; gap: 4px; }
+      .dock-btn .ico { width: 15px; height: 15px; }
+      .hero-tag { padding: 3px 12px 4px; }
       .hero-tag small { display: none; }
-      .dock-btn { min-height: 48px; width: 90px; gap: 2px; }
-      .stat, .icon-btn { min-height: 48px; height: 48px; }
-      .player-card img { width: 38px; height: 38px; }
-      .player-card .field { width: 116px; min-height: 44px; }
-    }
-    @media (max-height: 350px) and (orientation: landscape) {
-      .brand { display: none; }
-      #btnStartGame { min-height: 52px; }
-      .play-btn { min-height: 48px; }
+      .stat, .icon-btn { min-height: 42px; height: 42px; }
+      .player-card img { width: 34px; height: 34px; }
+      .player-card .field { width: 112px; min-height: 40px; }
     }
     @media (max-width: 760px) { #pillStreak { display: none; } .stat-word { display: none; } }
     /* Phone or tablet held upright: thumbs reach the bottom */
     @media (orientation: portrait) {
       .lobby {
-        grid-template: "top" auto "brand" auto "stage" minmax(0, 1fr) "actions" auto "dock" auto / minmax(0, 1fr);
-        gap: 10px;
-        max-width: none;
-        background: linear-gradient(180deg, rgba(5, 8, 18, 0.86) 0, rgba(5, 8, 18, 0) 26%, rgba(5, 8, 18, 0) 48%, rgba(5, 8, 18, 0.94) 66%);
+        grid-template: "top" auto "center" auto "stage" minmax(0, 1fr) "actions" auto "dock" auto / minmax(0, 1fr);
+        gap: 8px;
+        padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+        background: linear-gradient(180deg, rgba(5, 8, 18, 0.84) 0, rgba(5, 8, 18, 0) 26%, rgba(5, 8, 18, 0) 52%, rgba(5, 8, 18, 0.94) 70%);
       }
-      .lobby > *, .lobby-actions, .brand { width: 100%; max-width: 560px; margin-inline: auto; }
-      .lobby-rail { display: contents; }
+      .lobby > *, .lobby-actions, .lobby-center, .lobby-dock { width: 100%; max-width: 560px; margin-inline: auto; }
+      .lobby-rail { display: contents; background: none; border-right: 0; padding: 0; }
       #setupHome { display: none; }
       #btnMatchSetup { display: flex; }
-      .brand { grid-area: brand; justify-content: center; }
-      .brand h1 { font-size: 26px; }
-      .brand svg { width: 52px; height: 33px; }
+      .lobby-center { padding-top: 2px; }
+      .brand-eyebrow { display: none; }
+      .brand h1 { font-size: 28px; }
       .lobby-actions { grid-area: actions; }
       .lobby-top { justify-content: space-between; }
       .player-card { flex: 1; }
       .player-card .field { width: 100%; }
-      .stat { padding: 0 12px; }
-      .play-btn { grid-column: auto; padding: 0 12px; }
+      .stat { padding: 0 10px; }
+      .play-btn { grid-column: auto; padding: 0 10px; }
       .play-btn .ico { display: none; }
-      #btnStartGame { min-height: 58px; }
-      .dock-btn { width: auto; flex: 1; min-height: 50px; font-size: 13px; }
-      .lobby-dock { gap: 8px; }
+      #btnStartGame { min-height: 54px; }
+      .lobby-dock { grid-area: dock; flex-direction: row; gap: 6px; margin-top: 0; }
+      .dock-btn { width: auto; flex: 1; flex-direction: column; min-height: 48px; padding: 4px 2px; font-size: 12.5px; gap: 3px; }
     }
     @media (orientation: portrait) and (max-height: 700px) {
       .brand { display: none; }
-      #btnStartGame { min-height: 54px; }
-      #btnStartGame b { font-size: 23px; }
-      .play-btn { min-height: 46px; }
-      #btnMatchSetup { min-height: 44px; }
-      .dock-btn { min-height: 48px; }
+      #btnStartGame { min-height: 50px; }
+      #btnStartGame b { font-size: 22px; }
+      .play-btn { min-height: 44px; }
+      #btnMatchSetup { min-height: 42px; }
+      .dock-btn { min-height: 44px; }
     }
     /* Dressing room: only the fighter and the suits stay on screen */
     body.dressing .lobby { grid-template: "stage" minmax(0, 1fr) / minmax(0, 1fr); padding-right: calc(min(500px, 54vw) + 24px); background: none; }
@@ -749,26 +800,47 @@
     </div>
   </div>
 
-  <!-- LOBBY: what to play on the left, your fighter on the right, everything else in the dock -->
+  <!-- LOBBY: original a6f8947 slim left sidebar + centered title/controls + unobstructed rooftop -->
   <div id="lobbyOverlay" class="lobby">
     <div class="lobby-rail">
-      <div class="brand">
-        <svg id="batmanLogo" aria-hidden="true" viewBox="6 39 180 114"><ellipse cx='96' cy='96' rx='87' ry='54' fill='#ffcf28'/><path d='M18 104C22 74 44 60 66 61C58 72 64 84 85 83L89 64L93 74H99L103 64L107 83C128 84 134 72 126 61C148 60 170 74 174 104C160 97 146 101 142 114C131 105 117 107 110 118C103 119 99 125 96 134C93 125 89 119 82 118C75 107 61 105 50 114C46 101 32 97 18 104Z' fill='#090c15'/></svg>
-        <h1>The Real <span id="heroTitleAccent">Batman</span></h1>
-      </div>
       <div class="lobby-actions">
         <button id="btnStartGame" type="button" class="btn-gold"><b>Fight</b><small id="fightSummary">Tournament at the Clocktower</small></button>
-        <button id="btnOnlineOpen" type="button" class="btn btn-sky play-btn"><svg class="ico"><use href="#i-friends"/></svg><span><b>Play with friends</b><small id="onlineOpenNote">Online, 2 to 4 players</small></span></button>
-        <button id="btnStoryOpen" type="button" class="btn play-btn"><svg class="ico"><use href="#i-book"/></svg><span><b>Story</b><small id="storyOpenNote">Chapter 1 of 5</small></span></button>
+        <button id="btnOnlineOpen" type="button" class="btn btn-sky play-btn"><svg class="ico"><use href="#i-friends"/></svg><span><b>ONLINE 2-4P</b><small id="onlineOpenNote">Online, 2 to 4 players</small></span></button>
+        <button id="btnStoryOpen" type="button" class="btn play-btn"><svg class="ico"><use href="#i-book"/></svg><span><b>STORY</b><small id="storyOpenNote">Chapter 1 of 5</small></span></button>
         <button id="btnMatchSetup" type="button" class="btn"><svg class="ico"><use href="#i-sliders"/></svg>Change match</button>
+      </div>
+      <nav class="lobby-dock" aria-label="More">
+        <button id="dockSuits" type="button" class="dock-btn"><svg class="ico"><use href="#i-cowl"/></svg>Suits</button>
+        <button id="dockRivals" type="button" class="dock-btn"><span id="rivalsDot" class="hidden dot red"></span><svg class="ico"><use href="#i-target"/></svg>Rivals</button>
+        <button id="dockMissions" type="button" class="dock-btn"><span id="missionsDot" class="hidden dot"></span><svg class="ico"><use href="#i-list"/></svg>Quests</button>
+        <button id="dockHelp" type="button" class="dock-btn"><svg class="ico"><use href="#i-help"/></svg>How to play</button>
+      </nav>
+    </div>
+
+    <div class="lobby-top">
+      <div class="player-card">
+        <img id="lobbyAvatarImg" alt="">
+        <input id="playerNameInput" type="text" maxlength="16" placeholder="Your name" aria-label="Your name" class="field" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="lobby-top-right">
+        <button id="pillStreak" type="button" class="stat" title="Days in a row"><svg class="ico"><use href="#i-flame"/></svg><b id="uiStreak">0</b><span id="uiStreakWord" class="stat-word">days</span></button>
+        <button id="pillCoins" type="button" class="stat" title="Spend coins"><svg class="ico"><use href="#i-coin"/></svg><b id="uiCoins">0</b><span class="stat-word">coins</span></button>
+        <button id="btnSettings" type="button" class="icon-btn" title="Settings" aria-label="Settings"><svg class="ico"><use href="#i-gear"/></svg></button>
+      </div>
+    </div>
+
+    <div class="lobby-center">
+      <div class="brand">
+        <div class="brand-eyebrow"><svg id="batmanLogo" aria-hidden="true" viewBox="6 39 180 114"><ellipse cx='96' cy='96' rx='87' ry='54' fill='#ffcf28'/><path d='M18 104C22 74 44 60 66 61C58 72 64 84 85 83L89 64L93 74H99L103 64L107 83C128 84 134 72 126 61C148 60 170 74 174 104C160 97 146 101 142 114C131 105 117 107 110 118C103 119 99 125 96 134C93 125 89 119 82 118C75 107 61 105 50 114C46 101 32 97 18 104Z' fill='#090c15'/></svg><span>11:00 PM Midnight Ritual</span></div>
+        <h1>The Real <span id="heroTitleAccent">BATMAN</span></h1>
       </div>
       <div id="setupHome">
         <div id="matchSetup" class="setup">
           <div>
             <h3>Match</h3>
             <div class="mode-row" role="group" aria-label="Match">
-              <button id="modeTournament" type="button" class="pick mode-card" aria-pressed="true"><b>Tournament</b><small>Beat 3 rivals, then win a final</small></button>
-              <button id="modeBoss" type="button" class="pick mode-card" aria-pressed="false"><b>1 vs All</b><small>Steal the crown and keep it</small></button>
+              <button id="modeTournament" type="button" class="pick mode-card" aria-pressed="true"><b>Tournament</b><small>4P → 1v1 Final</small></button>
+              <button id="modeBoss" type="button" class="pick mode-card" aria-pressed="false"><b>1 vs All</b><small>Steal the Crown</small></button>
             </div>
           </div>
           <div>
@@ -792,24 +864,7 @@
       </div>
     </div>
 
-    <div class="lobby-top">
-      <div class="player-card">
-        <img id="lobbyAvatarImg" alt="">
-        <input id="playerNameInput" type="text" maxlength="16" placeholder="Your name" aria-label="Your name" class="field" autocomplete="off" spellcheck="false">
-      </div>
-      <button id="pillStreak" type="button" class="stat" title="Days in a row"><svg class="ico"><use href="#i-flame"/></svg><b id="uiStreak">0</b><span id="uiStreakWord">days in a row</span></button>
-      <button id="pillCoins" type="button" class="stat" title="Spend coins"><svg class="ico"><use href="#i-coin"/></svg><b id="uiCoins">0</b><span class="stat-word">coins</span></button>
-      <button id="btnSettings" type="button" class="icon-btn" title="Settings" aria-label="Settings"><svg class="ico"><use href="#i-gear"/></svg></button>
-    </div>
-
     <div id="heroStage"><div class="hero-tag"><b id="stageSuitName">Night Vigilante</b><small id="stageSuitTrait">All-round rooftop fighter</small></div></div>
-
-    <nav class="lobby-dock" aria-label="More">
-      <button id="dockSuits" type="button" class="dock-btn"><svg class="ico"><use href="#i-cowl"/></svg>Suits</button>
-      <button id="dockMissions" type="button" class="dock-btn"><span id="missionsDot" class="hidden dot"></span><svg class="ico"><use href="#i-list"/></svg>Quests</button>
-      <button id="dockRivals" type="button" class="dock-btn"><span id="rivalsDot" class="hidden dot red"></span><svg class="ico"><use href="#i-target"/></svg>Rivals</button>
-      <button id="dockHelp" type="button" class="dock-btn"><svg class="ico"><use href="#i-help"/></svg>How to play</button>
-    </nav>
   </div>
 
   <!-- One sheet, six pages -->
