@@ -32,69 +32,69 @@ flowchart LR
 ## 1. File Footprint
 | File | Lines | Role |
 |---|---:|---|
-| `index.html` | 10171 | Single-file zero-CDN client (CSS `1-44`, HTML `45-1081`, JS `1082-10168`) |
+| `index.html` | 10189 | Single-file zero-CDN client (CSS `1-44`, HTML `45-1087`, JS `1088-10186`) |
 | `worker/src/index.js` | 438 | Cloudflare Durable Object relay (`BrawlRoom`, 2-4P, zero timers) |
 | `sw.js` | 58 | Service Worker (3500ms timeout, invite query stripped from cache keys) |
 
 ## 2. Key Client Entry Points (`index.html`)
 | Function | Line |
 |---|---:|
-| `capePortrait()` | L1166 |
-| `scheduleNoirBeat()` | L1738 |
-| `updateRitualClock()` | L3021 |
-| `paintLandmarks()` | L3072 |
-| `buildParallaxLayers()` | L3504 |
-| `resizeCanvas()` | L3605 |
-| `resetInputs()` | L3645 |
-| `releaseJumpCut()` | L3948 |
-| `applyMovementDrag()` | L4197 |
-| `tryJump()` | L4207 |
-| `finishMatch()` | L4663 |
-| `showEndCard()` | L4783 |
-| `checkMatchEnd()` | L4826 |
-| `openFinal()` | L4884 |
-| `updateAI()` | L4938 |
-| `chooseRival()` | L4985 |
-| `syncOnlineGuest()` | L5204 |
-| `sendGuestInput()` | L5246 |
-| `stepGuestFighter()` | L5298 |
-| `predictOwnFighter()` | L5401 |
-| `correctOwnFighter()` | L5446 |
-| `followHost()` | L5491 |
-| `sendOnlineHostSnapshot()` | L5612 |
-| `update()` | L5700 |
-| `stepFighter()` | L5874 |
-| `runToward()` | L5917 |
-| `steerFighter()` | L5939 |
-| `stepStrike()` | L5964 |
-| `moveFighter()` | L6032 |
-| `stepCrates()` | L6097 |
-| `stepProjectiles()` | L6149 |
-| `stepCamera()` | L6240 |
-| `updateHudPills()` | L6340 |
-| `getRoseLayers()` | L6873 |
-| `getNameplateSprite()` | L6915 |
-| `drawMidnightRose()` | L6970 |
-| `drawFighter()` | L7043 |
-| `getFloorPicture()` | L7133 |
-| `drawNameplate()` | L7254 |
-| `getSuitLayers()` | L7313 |
-| `paintTorso()` | L7367 |
-| `paintHead()` | L7523 |
-| `drawCapeFighter()` | L7686 |
-| `aimView()` | L8115 |
-| `draw()` | L8145 |
-| `drawFighters()` | L8267 |
-| `loop()` | L8453 |
-| `adaptResolution()` | L8513 |
-| `renderStoryModal()` | L8803 |
-| `closeOnlineRoom()` | L9011 |
-| `renderOnlineRoster()` | L9118 |
-| `resetOnlineRound()` | L9162 |
-| `startOnlineMatch()` | L9230 |
-| `connectOnlineRoom()` | L9320 |
-| `takeGuestInput()` | L9517 |
-| `openOnlineSocket()` | L9576 |
+| `capePortrait()` | L1172 |
+| `scheduleNoirBeat()` | L1744 |
+| `updateRitualClock()` | L3034 |
+| `paintLandmarks()` | L3087 |
+| `buildParallaxLayers()` | L3519 |
+| `resizeCanvas()` | L3620 |
+| `resetInputs()` | L3660 |
+| `releaseJumpCut()` | L3963 |
+| `applyMovementDrag()` | L4212 |
+| `tryJump()` | L4222 |
+| `finishMatch()` | L4678 |
+| `showEndCard()` | L4798 |
+| `checkMatchEnd()` | L4841 |
+| `openFinal()` | L4899 |
+| `updateAI()` | L4953 |
+| `chooseRival()` | L5000 |
+| `syncOnlineGuest()` | L5219 |
+| `sendGuestInput()` | L5261 |
+| `stepGuestFighter()` | L5313 |
+| `predictOwnFighter()` | L5416 |
+| `correctOwnFighter()` | L5461 |
+| `followHost()` | L5506 |
+| `sendOnlineHostSnapshot()` | L5627 |
+| `update()` | L5715 |
+| `stepFighter()` | L5889 |
+| `runToward()` | L5932 |
+| `steerFighter()` | L5954 |
+| `stepStrike()` | L5979 |
+| `moveFighter()` | L6047 |
+| `stepCrates()` | L6112 |
+| `stepProjectiles()` | L6164 |
+| `stepCamera()` | L6255 |
+| `updateHudPills()` | L6355 |
+| `getRoseLayers()` | L6888 |
+| `getNameplateSprite()` | L6930 |
+| `drawMidnightRose()` | L6985 |
+| `drawFighter()` | L7058 |
+| `getFloorPicture()` | L7148 |
+| `drawNameplate()` | L7269 |
+| `getSuitLayers()` | L7328 |
+| `paintTorso()` | L7382 |
+| `paintHead()` | L7538 |
+| `drawCapeFighter()` | L7701 |
+| `aimView()` | L8130 |
+| `draw()` | L8163 |
+| `drawFighters()` | L8285 |
+| `loop()` | L8471 |
+| `adaptResolution()` | L8531 |
+| `renderStoryModal()` | L8821 |
+| `closeOnlineRoom()` | L9029 |
+| `renderOnlineRoster()` | L9136 |
+| `resetOnlineRound()` | L9180 |
+| `startOnlineMatch()` | L9248 |
+| `connectOnlineRoom()` | L9338 |
+| `takeGuestInput()` | L9535 |
+| `openOnlineSocket()` | L9594 |
 
 ## 3. Worker Entry Points (`worker/src/index.js`)
 | Function / Method | Line |

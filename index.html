@@ -220,7 +220,7 @@
     #btnMatchSetup { min-height: 44px; display: none; grid-column: 1 / -1; }
 
     .setup { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-    .setup h3 { display: none; }
+    .setup h3, #railModeHome h3 { display: none; }
     .mode-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 420px; }
     .mode-card { padding: 7px 10px; min-height: 44px; background: rgba(9, 14, 28, 0.88); }
     .mode-card b { display: block; font: 700 14px/1.15 var(--display); }
@@ -308,7 +308,7 @@
         grid-template: "top" auto "center" auto "stage" minmax(0, 1fr) "actions" auto "dock" auto / minmax(0, 1fr);
         gap: 8px;
         padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
-        background: linear-gradient(180deg, rgba(5, 8, 18, 0.84) 0, rgba(5, 8, 18, 0) 26%, rgba(5, 8, 18, 0) 52%, rgba(5, 8, 18, 0.94) 70%);
+        background: linear-gradient(180deg, rgba(5, 8, 18, 0.84) 0, rgba(5, 8, 18, 0) 24%, rgba(5, 8, 18, 0) 64%, rgba(5, 8, 18, 0.94) 76%);
       }
       .lobby > *, .lobby-actions, .lobby-center, .lobby-dock { width: 100%; max-width: 560px; margin-inline: auto; }
       .lobby-rail { display: contents; background: none; border-right: 0; padding: 0; }
@@ -3022,7 +3022,8 @@
     document.getElementById(roomyLobby.matches ? 'setupHome' : 'panelSetup').appendChild(setup);
     if (modeGrp) {
       if (roomyLobby.matches) document.getElementById('railModeHome').appendChild(modeGrp);
-      else setup.prepend(modeGrp);
+      else if (setup.prepend) setup.prepend(modeGrp);
+      else setup.appendChild(modeGrp);
     }
     if (roomyLobby.matches && sheetBackdrop.dataset.sheet === 'setup') closeSheet();
   }
@@ -8104,8 +8105,8 @@
   function measureLobbySpot() {
     const r = heroStage.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return;
-    const y = r.bottom - heroStage.firstElementChild.offsetHeight - 22;
-    const tall = Math.max(70, Math.min(210, (y - r.top) * 0.48, r.width * 0.55));
+    const y = r.bottom - 22;
+    const tall = Math.max(70, Math.min(260, (y - r.top) * 0.72, r.width * 0.75));
     lobbySpot = { x: r.left + r.width / 2, y, k: tall / LOBBY_HERO_HEIGHT };
   }
   if (typeof ResizeObserver === 'function') new ResizeObserver(measureLobbySpot).observe(heroStage);
@@ -8134,19 +8135,22 @@
       scale = Math.min(width / 580, height / WORLD_H);
       camCenterX = smoothCamX;
     }
-    const spot = gameState === 'lobby' ? stepLobbyCam() : null;
+    const dressing = document.body.classList.contains('dressing');
+    const spot = gameState === 'lobby' && dressing ? stepLobbyCam() : null;
     if (spot) {
-      // The city fills the screen behind the menus. The fighter gets a closer camera below.
+      // Dressing room: zoom in on the hero beside the suit drawer.
       scale = Math.max(scale, height * (isPortrait ? 0.95 : 1) / WORLD_H);
       camCenterX = isPortrait ? 505 : WORLD_W / 2;
     }
     const touchActiveLandscape = !isPortrait && gameState === 'playing' && height <= 520 && (!document.body.classList.contains('desktop-mode') || document.body.classList.contains('force-touch'));
     const landscapeLift = touchActiveLandscape ? Math.min(54, height * 0.12) : 0;
+    const pcRailShift = (gameState === 'lobby' && !spot && width >= 900 && height >= 540) ? 132 : 0;
+    const portraitLobbyDrop = (gameState === 'lobby' && !spot && isPortrait) ? -Math.min(44, height * 0.05) : (!isPortrait && gameState === 'lobby' && !spot && height <= 500 ? 18 : 0);
     const inFight = gameState === 'playing' || gameState === 'gameover';
     const shaking = inFight && shakeMag > 0.15;
     view.scale = scale;
-    view.x = width / 2 - camCenterX * scale + (spot && !isPortrait ? width * 0.18 : 0);
-    view.y = (height - WORLD_H * scale) / 2 - landscapeLift;
+    view.x = width / 2 - camCenterX * scale + pcRailShift + (spot && !isPortrait ? width * 0.18 : 0);
+    view.y = (height - WORLD_H * scale) / 2 - landscapeLift + portraitLobbyDrop;
     view.camX = camCenterX;
     view.shakeX = (shaking ? (Math.random() - 0.5) * shakeMag * 2 : 0) + (inFight ? camKickX : 0);
     view.shakeY = (shaking ? (Math.random() - 0.5) * shakeMag * 2 : 0) + (inFight ? camKickY : 0);
