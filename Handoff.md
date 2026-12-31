@@ -79,3 +79,9 @@ Applied dirty-flagging for `tSurgeBtn`/`tDashBtn`/`tParryBtn`/`cdOverlay`, bound
 - **Story Ch.1 pacing fix:** Raised Ch.1 from `1` to `2` stocks in `index.html` after the 100-game soak (`4aefd94`) showed `9.4s` median / `2.8s` min Ch.1 duration.
 - **OpenCode governance:** Restart any OpenCode session started before `opencode.json` was added so `"edit": "deny"` and `"git push*": "deny"` take effect.
 - Physical iOS/Android touch and live Cloudflare WAN tests remain manual-only.
+
+## Windows release verification 2026-12-31
+
+Based on b2943cbe. Removed the three undocumented recordings and switched the menu to the existing CC0-labelled battle file. Windows Chrome passed both baseline and revised gates, 29/29 each, 62/62 mutants. A two-client Wrangler loopback test passed both WebSocket upgrades and live snapshots. The isolated ONVO package in ../bird51-qa/dist passed a two-client simulated SDK mount test. The bridge and build script are in ../bird51-qa. Do not upload the old dist directory, which still includes the excluded files.
+
+ONVO games_get confirmed Real Batman game-06f718d891dc v13. The repository only defines production batman-11pm-rooms. Cloudflare returned 10007 for batman-11pm-rooms-staging. Next verify a separate hosted staging relay and real ONVO room before promoting anything. No remote branch changes, deployment or publication.

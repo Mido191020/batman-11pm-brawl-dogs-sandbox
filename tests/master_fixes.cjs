@@ -407,7 +407,7 @@ function withSound(g) {
 }
 test('sound: the fight has its own music, and the menu music returns afterwards', () => {
   const g = withSound(load());
-  assert.deepEqual(g.playing(), ['gotham_intro']);
+  assert.deepEqual(g.playing(), ['gotham_battle_cc0']);
   fight(g, 1);
   g.wait(3000);
   assert.deepEqual(g.playing(), ['gotham_tension_cc0'], 'only the fight track, faded in');
@@ -416,7 +416,7 @@ test('sound: the fight has its own music, and the menu music returns afterwards'
   assert.deepEqual(g.playing(), ['gotham_tension_cc0'], 'a pause keeps the track');
   g.run('goToLobby()');
   g.wait(3000);
-  assert.deepEqual(g.playing(), ['gotham_intro']);
+  assert.deepEqual(g.playing(), ['gotham_battle_cc0']);
 });
 test('sound: music comes back after every way of silencing it', () => {
   const g = withSound(load());
@@ -425,7 +425,7 @@ test('sound: music comes back after every way of silencing it', () => {
     off(); g.wait(1500);
     assert.deepEqual(g.playing(), [], name + ' off is silent');
     on(); g.wait(1500);
-    assert.deepEqual(g.playing(), ['gotham_intro'], name + ' on again plays');
+    assert.deepEqual(g.playing(), ['gotham_battle_cc0'], name + ' on again plays');
   }
 });
 test('sound: a recording that cannot load does not silence the other one', () => {
@@ -433,7 +433,7 @@ test('sound: a recording that cannot load does not silence the other one', () =>
   g.run('localBgmFightFailed = true');
   fight(g, 1);
   g.wait(3000);
-  assert.deepEqual(g.playing(), ['gotham_intro']);
+  assert.deepEqual(g.playing(), ['gotham_battle_cc0']);
 });
 test('shop: the Neon Parry Ring you paid for colours your shield, and only yours', () => {
   const g = fight(load());
