@@ -6763,9 +6763,9 @@
     const arena = getActiveArena();
     const aw = arenaRight - arenaLeft;
 
-    // Rooftop main building body
+    // Rooftop main building body (trimmed at WORLD_H in lobby so portrait phones show Gothic skyline cleanly)
     ctx.fillStyle = cachedBodyGrad || '#1e293b';
-    ctx.fillRect(arenaLeft, ARENA_Y, aw, WORLD_H * 2);
+    ctx.fillRect(arenaLeft, ARENA_Y, aw, gameState === 'lobby' ? WORLD_H - ARENA_Y : WORLD_H * 2);
 
     // Subtle structural concrete pilasters & neon/amber strips on facade
     ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
@@ -8675,10 +8675,10 @@
   function syncHiddenHostClock() {
     const needed = (document.hidden || isOnvoRoom()) && onlineMode && onlineRole === 'host' && gameState === 'playing';
     if (needed && !hiddenHostClock && typeof Worker === 'function') {
+      let url = null;
       try {
-        const url = URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 16)'], { type: 'text/javascript' }));
+        url = URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 16)'], { type: 'text/javascript' }));
         hiddenHostClock = new Worker(url);
-        URL.revokeObjectURL(url);
         lastTime = performance.now();
         hiddenHostClock.onmessage = () => {
           syncHiddenHostClock();
@@ -8694,6 +8694,7 @@
           }
         };
       } catch (_) { hiddenHostClock = null; }
+      finally { if (url) URL.revokeObjectURL(url); }
     } else if (!needed && hiddenHostClock) {
       hiddenHostClock.terminate();
       hiddenHostClock = null;

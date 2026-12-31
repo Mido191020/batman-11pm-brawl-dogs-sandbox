@@ -112,6 +112,58 @@ const slice = (start, end) => {
   state.gameState = 'lobby';
   state.syncHiddenHostClock();
   assert.equal(workersTerminated, 1, 'Worker clock must terminate when match ends');
+
+  // If Worker construction throws (e.g., strict CSP), Blob URL must still be revoked
+  let revoked = 0;
+  const cspState = {
+    document: { hidden: false, addEventListener: () => {} },
+    performance: { now: () => 1000 },
+    URL: { createObjectURL: () => 'blob:csp-test', revokeObjectURL: () => { revoked++; } },
+    Blob: class MockBlob {},
+    Worker: class ThrowingWorker { constructor() { throw new Error('CSP blocked'); } },
+    onlineWs: { __isOnvoBridge: true, readyState: 1 },
+    onlineMode: true,
+    onlineRole: 'host',
+    gameState: 'playing',
+    FIXED_DT: 1 / 60,
+    accumulator: 0,
+    lastTime: 1000,
+    totalFixedTicks: 0,
+    update: () => {}
+  };
+  vm.runInNewContext([
+    slice('  function isOnvoRoom()', '\n  }\n') + '\n  }\n',
+    slice('  let hiddenHostClock = null;', '  document.addEventListener(\'visibilitychange\', syncHiddenHostClock);')
+  ].join('\n'), cspState);
+  cspState.syncHiddenHostClock();
+  assert.equal(revoked, 1, 'Blob URL must be revoked in finally block even if new Worker throws');
 }
 
-console.log('PASS onvo_clock_relay: relay identity invariant + ONVO host Worker clock invariant');
+// --- 3. AI targeting invariant: offline 4P bots must engage the player, not all clump ---
+{
+  const aiState = {
+    selectedMode: 'tournament',
+    onlineMode: false,
+    arenaLeft: 110,
+    arenaRight: 890,
+    fighters: [
+      { id: 'p1', isPlayer: true, isBoss: false, alive: true, x: 210, aiTargetId: null },
+      { id: 'b1', isPlayer: false, isBoss: false, alive: true, x: 395, aiTargetId: null },
+      { id: 'b2', isPlayer: false, isBoss: false, alive: true, x: 585, aiTargetId: null },
+      { id: 'b3', isPlayer: false, isBoss: false, alive: true, x: 770, aiTargetId: null }
+    ]
+  };
+  vm.runInNewContext(slice('  function chooseRival(', '\n  }\n') + '\n  }\n', aiState);
+
+  const t1 = aiState.chooseRival(aiState.fighters[1], false);
+  assert.equal(t1.id, 'p1', 'Closest unengaged bot must break off to engage the player');
+  aiState.fighters[1].aiTargetId = t1.id;
+
+  // 1 vs All mode must still prioritize the crown holder (boss)
+  aiState.selectedMode = 'boss';
+  aiState.fighters[3].isBoss = true;
+  const bossTarget = aiState.chooseRival(aiState.fighters[1], false);
+  assert.equal(bossTarget.id, 'b3', '1 vs All mode must still target the crown holder');
+}
+
+console.log('PASS onvo_clock_relay: relay identity + ONVO host clock + CSP revoke + AI player engagement');
