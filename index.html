@@ -6346,7 +6346,7 @@
   // --- Painted-once scenery. Sky, clouds, city and vignette become one opaque picture
   // at screen resolution, so a frame costs one 1:1 copy instead of many large blends. ---
   const SCENE_LOOK = {
-    gotham_tower: { sky: ['#050a1a', '#0d1c3a', '#24406a', '#6a5560'], glow: '255,168,84', haze: '118,160,214', cloud: '104,134,184', moon: [744, 122, 50, '#f7efd6'], signal: ['#fffbd8', '#ffe45c', '#e8b010'], beam: '255,226,110' },
+    gotham_tower: { sky: ['#040812', '#081020', '#0e1930', '#142038'], glow: '180,120,60', haze: '48,74,116', cloud: '32,50,82', moon: null, signal: ['#fff8c4', '#facc15', '#d49a0a'], beam: '250,204,21' },
     neon_helipad: { sky: ['#070619', '#15133f', '#3d1c63', '#8a2f74'], glow: '255,96,190', haze: '96,170,255', cloud: '130,88,200', moon: [548, 118, 62, '#ffdcf3'], signal: ['#ffffff', '#ff9ad6', '#e0408f'], beam: '120,214,255' },
     storm_spire: { sky: ['#080719', '#18143c', '#372d70', '#64508e'], glow: '164,136,255', haze: '150,140,232', cloud: '116,102,184', moon: null, signal: ['#ffffff', '#dcc4ff', '#9b6df0'], beam: '204,170,255' }
   };
@@ -8027,7 +8027,7 @@
   }
 
   // The lobby fighter stands in the space the menus leave free, and glides there when a menu opens or closes.
-  const LOBBY_HERO_SCALE = 1.7;
+  const LOBBY_HERO_SCALE = 1.32;
   const LOBBY_HERO_HEIGHT = 100 * LOBBY_HERO_SCALE;
   const heroStage = document.getElementById('heroStage');
   const lobbyCam = { x: 0, y: 0, k: 0, at: 0 };
@@ -8036,7 +8036,7 @@
     const r = heroStage.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return;
     const y = r.bottom - heroStage.firstElementChild.offsetHeight - 22;
-    const tall = Math.max(70, Math.min(430, (y - r.top) * 0.92, r.width * 0.95));
+    const tall = Math.max(70, Math.min(210, (y - r.top) * 0.48, r.width * 0.55));
     lobbySpot = { x: r.left + r.width / 2, y, k: tall / LOBBY_HERO_HEIGHT };
   }
   if (typeof ResizeObserver === 'function') new ResizeObserver(measureLobbySpot).observe(heroStage);
@@ -8093,7 +8093,27 @@
     const { scale, spot } = view;
 
     ctx.save();
-    const painted = drawScenePlate(scale, view.x, view.y, view.camX, view.shakeX, view.shakeY, view.roaming);
+    let lobbyNoirReady = false;
+    if (gameState === 'lobby' && typeof Image !== 'undefined') {
+      if (!window.__lobbyNoirImg) {
+        const img = new Image();
+        img.src = 'assets/bg/lobby_noir.jpg';
+        window.__lobbyNoirImg = img;
+      }
+      const bgImg = window.__lobbyNoirImg;
+      if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+        const ir = bgImg.naturalWidth / bgImg.naturalHeight;
+        const cr = width / height;
+        let dw = width, dh = height, dx = 0, dy = 0;
+        if (cr > ir) { dh = width / ir; dy = (height - dh) * 0.5; }
+        else { dw = height * ir; dx = (width - dw) * 0.5; }
+        ctx.drawImage(bgImg, dx, dy, dw, dh);
+        ctx.fillStyle = 'rgba(3, 5, 10, 0.30)';
+        ctx.fillRect(0, 0, width, height);
+        lobbyNoirReady = true;
+      }
+    }
+    const painted = lobbyNoirReady || drawScenePlate(scale, view.x, view.y, view.camX, view.shakeX, view.shakeY, view.roaming);
     if (!painted) {
       ctx.fillStyle = '#050811';
       ctx.fillRect(0, 0, width, height);
@@ -8101,7 +8121,7 @@
     ctx.translate(view.x + view.shakeX, view.y + view.shakeY);
     ctx.scale(scale, scale);
 
-    drawBackground(view.camX, painted);
+    if (!lobbyNoirReady) drawBackground(view.camX, painted);
     if (spot) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.translate(spot.x - WORLD_W * 0.5 * spot.k, spot.y - ARENA_Y * spot.k);
