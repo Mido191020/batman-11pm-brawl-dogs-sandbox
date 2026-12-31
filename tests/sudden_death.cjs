@@ -30,6 +30,7 @@ function extractFunction(src, name) {
 
 function runCheck(fighters, opts = {}) {
   const state = {
+    gameState: 'playing', // the end check only runs during a match
     onlineMode: true,
     onlineRole: 'host',
     selectedMode: 'tournament',

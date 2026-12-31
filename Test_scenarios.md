@@ -26,6 +26,13 @@ Use [the command guide](docs/OPENCODE_QA.md). Require an observed playing state 
 - **Automated:** `node tests/ui_shell.cjs` covers Pause after a trip to the lobby, the match picked in the lobby, key labels against real keys, and the round goal. `node tests/ui_screens.cjs` (Playwright) opens every screen at 1280×720, 844×390, 667×375, 390×844, 375×667 and 360×640 and checks button size, text size, nothing cut off, and Start visible in a room of four.
 - **By hand on a real phone:** reach every fight button with one thumb, type a name with the keyboard open, and send an invite from the share menu.
 
+## Fixes, suits and refactor of 2026-12-29
+
+- **Automated:** `node tests/master_fixes.cjs` runs the real page and Worker without a browser. It covers match end, saves, safety, controls, rooms, tips, ONVO, picture quality, sound, shop and suits. Add the start of a test's name as third argument to run that group only.
+- **Automated, browser:** `node tests/suit_silhouettes.cjs` compares the black outlines of all nine suits idle, running and striking. Two suits may share at most 85%.
+- **By hand (open):** in an ONVO room with two devices, pick different suits, fight, ask for a rematch and let the host leave. Expect sounds, sparks and the right suits on both screens once the bridge calls the new helpers.
+- **By hand (open):** one 4-player match on a real iPhone and a real Android phone. Expect no freeze during the match and music from the first tap.
+
 ## Future checks
 
 | ID | Action | Expected observation |

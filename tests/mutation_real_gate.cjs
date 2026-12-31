@@ -38,7 +38,40 @@ async function runNodeTest(cwd, suite, args = []) {
     throw new Error(suite + ' aborted: ' + (error.signal || error.code) + '\n' + (stderr || error.message).slice(0, 1000));
   }
 }
+// The bugs of the 2026-12-29 audit, put back one at a time. Each one runs only its own group of tests.
+const back = (id, group, from, to, file = 'index.html') => ({
+  id, file, suite: 'tests/master_fixes.cjs', args: ['index.html', 'worker/src/index.js', group],
+  mutate: src => src.replaceAll('\r', '').replace(from, () => to)
+});
 const MUTANTS = [
+  back('PAY_TWICE', 'match end: a finished', "if (gameState === 'gameover') return;\n", ''),
+  back('BORROWED_ROOF_SAVED', 'saved data: a story', 'pickedArena === null ? profile : { ...profile, arena: pickedArena }', 'profile'),
+  back('SUIT_CACHE_GROWS', 'security: at most', 'byRim.size >= 12', 'byRim.size >= 1e9'),
+  back('DIAGNOSTICS_PUBLIC', 'security: the diag', 'if (debugPage) window', 'window'),
+  back('ONLINE_PAUSE', 'controls: one rule', "return gameState === 'playing' && !onlineMode;", "return gameState === 'playing';"),
+  back('CTRL_SHORTCUTS', 'controls: the keys', '/^(Key[ACDEFJKLQSVWXZ]|', '/^('),
+  back('OLD_PICTURES_AFTER_TAB', 'online: a guest who', '      clearGuestPlayback();\n      resetInputs();\n', ''),
+  back('FX_ON_HOST', 'online: one function', "if (onlineRole !== 'guest' || !onlineMode", 'if (!onlineMode'),
+  back('TIPS_ONLINE', 'tips:', "if (gameState !== 'playing' || onlineMode || introTimer > 0) {", "if (gameState !== 'playing' || introTimer > 0) {"),
+  back('ONVO_ROOM_CODE', 'ONVO: in a', "sheet.classList.toggle('onvo-room', onvoRoom);", ''),
+  back('RESIZE_EVERY_TIME', 'quality: a slow', "if (gameState === 'playing' && resizedThisMatch) return;", ''),
+  back('NAMES_ON_NAMES', 'quality: name', 'if (top < otherTop + o.plateHeight && top + sprite.h > otherTop)', 'if (false)'),
+  back('MUSIC_GONE_AFTER_MUTE', 'sound: music', 'if (!track || track.paused || localBgmMode !== kind)', 'if (!track)'),
+  back('NO_FIGHT_MUSIC', 'sound: the fight', "const kind = inFight ? 'fight' : 'lobby';", "const kind = 'lobby';"),
+  back('PAID_RING_IGNORED', 'shop: the Neon', "f.isPlayer && profile.flair.includes('parry_cyan')", 'false'),
+  back('SUIT_LARGER_THAN_HITS', 'suits: they are', 'ctx.scale(f.facing * f.scale *', 'ctx.scale(1.16 * f.facing * f.scale *'),
+  back('GRADIENT_EVERY_FRAME', 'suits: a fight', '      ctx.fillStyle = gloveCol;\n', '      ctx.fillStyle = ctx.createLinearGradient(0, 0, 1, 1);\n'),
+  back('CATWOMAN_REPAINTED', 'suits: a fighter is', '? getRoseLayers() : null', '? null : null'),
+  back('FLOOR_PICTURES_GROW', 'security: at most', 'kept.size >= 12', 'kept.size >= 1e9'),
+  back('SOFT_LOBBY_HERO', 'suits: the lobby', '!isFlash && !f.closeUp &&', '!isFlash &&'),
+  back('SOFT_LOBBY_CATWOMAN', 'suits: the lobby', '!flash && !f.closeUp &&', '!flash &&'),
+  back('GHOST_FORGOTTEN', 'room server: a dead', 'Math.max(Number(m.lastSeenAt) || 0, this._seen?.get(s) || 0)', '(this._seen?.get(s) || 0)', 'worker/src/index.js'),
+  back('TERMINAL_SNAPSHOT_SKIPPED', 'match end: the terminal', 'if (!last && onlineWs.bufferedAmount >= 8192)', 'if (onlineWs.bufferedAmount >= 8192)'),
+  back('BAD_NUMERIC_OBJECT', 'saved data: a malformed object', "if (typeof v !== 'number' && typeof v !== 'string') return other;", ''),
+  back('NARROW_LABEL_WIDTH', 'quality: unequal-width', 'o.plateHalfW + sprite.halfW', 'sprite.halfW * 2'),
+  back('EARLY_GHOST_AFTER_WAKE', 'room server: a recent message', 'const grace = this._seen?.has(s) ? 0 : BrawlRoom.SEEN_SAVE_MS;', 'const grace = 0;', 'worker/src/index.js'),
+  back('SEEN_EVERY_MESSAGE', 'room server: the time', 'SEEN_SAVE_MS = 10000', 'SEEN_SAVE_MS = 0', 'worker/src/index.js'),
+  back('TRIM_UNCHECKED', 'room server: only', 'trim: cleanTrim(rawStyle.trim)', 'trim: String(rawStyle.trim || "").slice(0, 12)', 'worker/src/index.js'),
   {
     id: 'BOSS_CUE', file: 'index.html', suite: 'tests/phase4.cjs',
     mutate: src => src.replaceAll('\r', '').replace('} else if (f.isBoss) {\n      ctx.save();', '} if (f.isBoss) {\n      ctx.save();')
@@ -57,11 +90,11 @@ const MUTANTS = [
   },
   {
     id: 'GUEST_CUT', file: 'index.html', suite: 'tests/phase2.cjs',
-    mutate: src => src.replaceAll('\r', '').replace('ff.pendingJumpCut = !!shortHop', 'ff.pendingJumpCut = false')
+    mutate: src => src.replaceAll('\r', '').replace('ff.pendingJumpCut = step.shortHop', 'ff.pendingJumpCut = false')
   },
   {
     id: 'GUEST_SEND', file: 'index.html', suite: 'tests/phase2.cjs',
-    mutate: src => src.replaceAll('\r', '').replace('catch (_) { return; }\n        guestInputSeq', 'catch (_) {}\n        guestInputSeq')
+    mutate: src => src.replaceAll('\r', '').replace('catch (_) { return false; }\n    guestInputSeq', 'catch (_) {}\n    guestInputSeq')
   },
   {
     id: 'FROZEN_INPUT', file: 'index.html', suite: 'tests/phase2.cjs',
@@ -161,7 +194,7 @@ const MUTANTS = [
   },
   {
     id: 'ROOM_KEEPS_GHOSTS', file: 'worker/src/index.js', suite: 'tests/online_rooms.cjs',
-    mutate: src => src.replaceAll('\r', '').replace('now - last > BrawlRoom.GHOST_MS', 'false')
+    mutate: src => src.replaceAll('\r', '').replace('now - last > BrawlRoom.GHOST_MS + grace', 'false')
   },
   {
     id: 'ROOM_WATCHER_AS_RIVAL', file: 'worker/src/index.js', suite: 'tests/online_rooms.cjs',
@@ -280,7 +313,7 @@ async function runBatch() {
       }
       fs.writeFileSync(filePath, mutated, 'utf8');
       try {
-        const status = await runNodeTest(tmpDir, m.suite);
+        const status = await runNodeTest(tmpDir, m.suite, m.args);
         if (status === 1) {
           killed++;
         } else {

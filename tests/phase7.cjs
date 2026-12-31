@@ -12,7 +12,7 @@ async function check(browser, width, height) {
     deviceScaleFactor: 2, serviceWorkers: 'block' });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.route('**/*', route => route.request().url() === 'https://phase7.invalid/'
+  await page.route('**/*', route => route.request().url() === 'https://phase7.invalid/?debug=1'
     ? route.fulfill({ contentType: 'text/html', body: html }) : route.abort());
   await page.addInitScript(() => {
     const fill = CanvasRenderingContext2D.prototype.fillText;
@@ -33,7 +33,7 @@ async function check(browser, width, height) {
       return draw.call(this, image, ...args);
     };
   });
-  await page.goto('https://phase7.invalid/');
+  await page.goto('https://phase7.invalid/?debug=1');
   async function bounds() {
     const clipped = await page.evaluate(() => {
       const issues = [];

@@ -10,7 +10,8 @@ function section(start, end) {
 function fn(name) {
   return section('  function ' + name + '(', '\n  }') + '\n  }';
 }
-const controlBlock = section('      f.dropTimer = Math.max(0, f.dropTimer - dt);','      if (f.attackWindup > 0) {');
+// Who steers a fighter and what they do, as stepFighter() calls it, up to the strike.
+const controlBlock = section('    const seat = remoteSeat(f);','    stepStrike(f, dt);');
 const run = new Function('id', 'action', 'state', 'held', 'distance', 'onlineGuestDisconnected', `
   const gameState = 'playing', onlineMode = true, onlineRole = 'host', dt = 1/60;
   const ARENA_Y = 420, analogAxisX = 0;
@@ -18,6 +19,7 @@ const run = new Function('id', 'action', 'state', 'held', 'distance', 'onlineGue
   const remoteKeys = id === 'p2' ? held : {right:true};
   const inputBuffer = id === 'p1' ? action : {};
   const remoteBuffer = id === 'p2' ? action : {};
+  const firstGuestSeat = {keys: remoteKeys, buffer: remoteBuffer}, remoteInputs = {}, onlineSelfPid = 'p1';
   const f = { id, isPlayer:id === 'p1', alive:true, grounded:true, x:300, y:420, scale:1,
     facing:1, costume:{speedMult:1}, vx:0, vy:0, knockVx:0, invulnTimer:0, dashTimer:0,
     stunTimer:0, attackTimer:0, attackWindup:0, dashCooldown:0, comboStep:0, jumpsLeft:2, dropTimer:0, comboChainTimer:0, surgeTimer:0, titanTimer:0, ventCooldown:0, speechTimer:0, ...state };
@@ -26,7 +28,7 @@ const run = new Function('id', 'action', 'state', 'held', 'distance', 'onlineGue
   const projectiles = [];
   const spawnBurst = () => {}, sfxDash = spawnBurst, sfxStep = spawnBurst, sfxJump = spawnBurst, sfxBatarang = spawnBurst;
   function updateAI(bot) { bot.ai = true; startAttack(bot); }
-  ${['tryDash','tryBotDash','startAttack','throwBatarang','startParry','tryJump'].map(fn).join('\n')}
+  ${['tryDash','tryBotDash','startAttack','throwBatarang','startParry','tryJump','remoteSeat','runToward','steerFighter'].map(fn).join('\n')}
   ${controlBlock}
   return {f, action, projectiles};
 `);
@@ -61,9 +63,9 @@ assert.equal(both(quickTap.action,quickTap.f).f.vy,-552.5);
 assert.equal(both({jump:.13},{grounded:false,jumpsLeft:1}).f.jumpsLeft,0);
 assert.equal(both({jump:.13},{grounded:false,jumpsLeft:0}).f.vy,0);
 assert.ok(both({}, {grounded:false}, {right:true}).f.vx > 120);
-const predict = section('          const dir = (keys.right', '          if (hadLocalJump');
-const guestStep = new Function('ff','keys','dt',fn('applyMovementDrag')+predict+'return ff.vx;');
-const hostStep = new Function('f','dt',fn('applyMovementDrag')+section('      applyMovementDrag(f, dt);','      // Spring-back')+'return f.vx;');
+const predict = section('    const dir = (keys.right', '    if (step.jump');
+const guestStep = new Function('ff','keys','dt',fn('applyMovementDrag')+fn('runToward')+predict+'return ff.vx;');
+const hostStep = new Function('f','dt',fn('applyMovementDrag')+section('    applyMovementDrag(f, dt);','    // Spring-back')+'return f.vx;');
 for (const grounded of [true,false]) for (const vx of [-210,0,330]) {
   const {f} = both({}, {grounded,vx}, {right:true});
   assert.equal(guestStep({...f,vx},{right:true},1/60),hostStep(f,1/60));
@@ -102,6 +104,7 @@ const freeze = new Function('inputBuffer', 'hitstop', `
   let shakeMag=0;
   function stepParticles(){}
   ${fn('tickInputBuffer')}
+  ${fn('rememberPlaces')}
   ${section('    if (comboTimer > 0) {','    matchTime = Math.max(0, matchTime - dt);')}
 `);
 const frozenJump = {jump:.12};
@@ -115,6 +118,8 @@ const send = new Function('inputBuffer', `
   const onlineMode=true, onlineRole='guest', gameState='playing', keys={}, guestInputHistory=[];
   let guestInputSeq=0, lastSentInputSig='', lastNetInputAt=0, sent;
   const onlineWs={readyState:1,send(){throw Error('temporary failure')}};
+  const guestStep = {};
+  ${fn('sendGuestInput')}
   ${fn('syncOnlineGuest')}
   syncOnlineGuest(0,true);
   const failed = [inputBuffer.jump,inputBuffer.punch,guestInputSeq,guestInputHistory.length,lastSentInputSig];
@@ -127,8 +132,8 @@ assert.ok(send.sent.j && send.sent.cut && send.sent.p && send.sent.seq===1);
 assert.equal(send.guestInputHistory.length,1);
 assert.equal(wire.jump,0);
 
-const predictJump = new Function('ff','hadLocalJump','shortHop',
-  section('          if (hadLocalJump','          const gravityScale'));
+const predictJump = new Function('ff','jump','shortHop', 'const step = {jump, shortHop};' +
+  section('    if (step.jump','    ff.vy += GRAVITY'));
 const flyer={jumpsLeft:2,grounded:true};
 predictJump(flyer,true,true);
 assert.equal(flyer.vy,-650);

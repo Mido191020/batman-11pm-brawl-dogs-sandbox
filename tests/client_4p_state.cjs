@@ -81,7 +81,12 @@ function makeClientContext() {
     onlineRoomCode: 'ROOM',
     onlinePlayers: [],
     onlineGuestDisconnected: false,
-    onlinePrevArena: null,
+    pickedArena: null,
+    guestSnaps: [], guestPosHistory: [], guestClockSamples: [],
+    ARENA_IDS: ['gotham_tower', 'neon_helipad', 'storm_spire'],
+    storyActive: false,
+    storyClashTimer: null,
+    clearTimeout: noop,
     onlinePingTimer: null,
     onlineWs: null,
     selectedMode: 'idle',
@@ -108,6 +113,8 @@ function makeClientContext() {
     lastSentInputSig: '',
     lastNetInputAt: 0,
     lastNetSnapshotAt: 0,
+    totalFixedTicks: 60,
+    noteGuestSnapshot: noop,
     btnPause: makeEl(),
     hudModeLabel: makeEl(),
     hudRoundLabel: makeEl(),
@@ -144,15 +151,25 @@ function makeClientContext() {
     extractFunctionBlock(html, 'function applyGuestAckFromSnapshot('),
     extractFunctionBlock(html, 'function ensureRemoteInput('),
     extractFunctionBlock(html, 'function resetOnlineRound('),
+    extractFunctionBlock(html, 'function clearGuestPlayback('),
+    extractFunctionBlock(html, 'function isOnvoRoom('),
     extractFunctionBlock(html, 'function createFighter('),
+    extractFunctionBlock(html, 'function matchLabel('),
+    extractFunctionBlock(html, 'function cleanTrim('),
+    extractFunctionBlock(html, 'function borrowArena('),
+    extractFunctionBlock(html, 'function returnArena('),
+    extractFunctionBlock(html, 'function leaveStory('),
     extractFunctionBlock(html, 'function startOnlineMatch('),
+    html.match(/  const POSE = \{[^}]*\};/)[0],
+    extractFunctionBlock(html, 'function poseFlags('),
     extractFunctionBlock(html, 'function swingClass('),
     extractFunctionBlock(html, 'function swingFlags('),
     extractFunctionBlock(html, 'function sendOnlineHostSnapshot(')
   ].join('\n'), ctx);
 
   // Real ws.onmessage handler body (guest input + snapshot ack routing).
-  vm.runInContext('var ws = {};\nonlineWs = ws;\n' + sliceBlock('    ws.onmessage = (ev) => {', '    ws.onclose = () => {'), ctx);
+  vm.runInContext(sliceBlock('  const ROOM_MESSAGES = {', '  function openOnlineSocket('), ctx);
+  vm.runInContext('var ws = {};\nvar code = "ROOM";\nonlineWs = ws;\n' + sliceBlock('    ws.onmessage = (ev) => {', '    ws.onclose = () => {'), ctx);
   return { state, ctx };
 }
 
@@ -167,7 +184,7 @@ function makeClientContext() {
       state.onlineRole = selfPid === 'p1' ? 'host' : 'guest';
       state.onlineRoomCode = 'ROOM';
       state.onlinePlayers = [{ pid: 'p9', role: 'host' }, { pid: 'p8', role: 'guest' }];
-      state.onlinePrevArena = null;
+      state.pickedArena = null;
       state.btnPause = makeEl();
       state.gameState = 'lobby';
       state.remoteInputs = {
@@ -215,8 +232,8 @@ function makeClientContext() {
       assert.equal(state.onlineGuestDisconnected, false, `${n}P: seats should be connected`);
       assert.equal(state.skipNextRawFrameSample, true, `${n}P: must skip cold transition frame`);
       assert.equal(state.gameState, 'playing', `${n}P: should enter playing state`);
-      if (n === 2) assert.equal(state.hudModeLabel.textContent, 'Online 1v1');
-      else assert.equal(state.hudModeLabel.textContent, `Online ${n}P`);
+      // One name everywhere, built by the real matchLabel(). It used to be 'Online 1v1' or 'Online 3P' here and other names elsewhere.
+      assert.equal(state.hudModeLabel.textContent, `Online · ${n} players`);
     }
   }
   console.log('PASS startOnlineMatch 2P/3P/4P: unique p1..p4 ids, single self isPlayer, inward facing, spaced spawns');

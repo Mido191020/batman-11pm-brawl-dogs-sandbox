@@ -34,6 +34,8 @@ const CORE_NODE_SUITES = [
   'tests/copy.cjs',
   'tests/effects.cjs',
   'tests/watchdog.cjs',
+  'tests/onvo_clock_relay.cjs',
+  'tests/master_fixes.cjs',
   'tests/dog_v2_guardrails.cjs'
 ];
 
@@ -42,7 +44,8 @@ const OPTIONAL_PLAYWRIGHT_SUITES = [
   'tests/phase1.cjs',
   'tests/phase6.cjs',
   'tests/phase7.cjs',
-  'tests/ui_screens.cjs'
+  'tests/ui_screens.cjs',
+  'tests/suit_silhouettes.cjs'
 ];
 
 function parseRepeatCount(argv) {
@@ -119,7 +122,7 @@ function runPipeline() {
       script: OPTIONAL_PLAYWRIGHT_SUITES.join(','),
       status: 'SKIP',
       durationMs: 0,
-      output: 'Playwright not installed (5 browser E2E suites run automatically when playwright is present)'
+      output: `Playwright not installed (${OPTIONAL_PLAYWRIGHT_SUITES.length} browser E2E suites run automatically when playwright is present)`
     });
   }
 

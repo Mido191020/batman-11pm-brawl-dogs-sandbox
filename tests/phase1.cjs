@@ -4,7 +4,7 @@ const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
-const url = pathToFileURL(path.resolve('index.html')).href;
+const url = pathToFileURL(path.resolve('index.html')).href + '?debug=1';
 const dir = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : null;
 if (dir) fs.mkdirSync(dir, {recursive:true});
 const errors = [];

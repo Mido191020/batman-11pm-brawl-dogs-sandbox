@@ -178,7 +178,7 @@ function winChecks() {
   const env = {
     document: { body: node('body'), getElementById: node }, window: {},
     onlineMode: false, onlineRole: null, onlineWs: null, selectedMode: 'tournament', roundStage: 2, gameState: 'playing',
-    storyActive: false, storyCurrentChapter: 1, storyLostLast: {}, storyPrevArena: null, storyBossPhase2: false,
+    storyActive: false, storyCurrentChapter: 1, storyLostLast: {}, storyBossPhase2: false,
     lastWasStory: false, lastStoryChapter: 1, lastMatchCoins: 0, lastWinnerName: '', lastWinnerLine: '',
     DIFFICULTY_SETTINGS: { normal: { coinMult: 1 } }, COSTUMES: [suit], FLAIR_SHOP: [],
     playerStats: { hits: 3, parries: 1, kos: 2 },
@@ -188,7 +188,7 @@ function winChecks() {
     getRivalry: name => rivalry[name] || (rivalry[name] = { w: 0, l: 0, last: 'bot' }),
     getActiveArena: () => ({ id: 'gotham_tower', name: 'Clocktower' }), getEquippedCostume: () => suit,
     resetInputs: noop, sfxCrown: noop, sfxVictory: noop, sfxDefeat: noop, saveProfile: noop, syncLobbyUI: noop,
-    renderMissions: noop, rebuildArenaVisuals: noop
+    renderMissions: noop, rebuildArenaVisuals: noop, syncOnlineEndScreen: noop
   };
   const finish = vm.runInNewContext(`${code}\nfinishMatch`, env);
   // An ordinary win first: this is the case that used to freeze the game.
@@ -197,10 +197,13 @@ function winChecks() {
   assert.equal(node('end').hidden, false, 'the end screen must open');
   assert.doesNotMatch(node('endRewardBanner').textContent, /REVENGE/);
   assert.equal(node('endResult').textContent, 'You won!');
+  // finishMatch() answers once per match, so each case below is a new match.
+  env.gameState = 'playing';
   rivalry.Malak.last = 'bot';
   finish(env.fighters[0], 'Last bat standing');
   assert.match(node('endRewardBanner').textContent, /REVENGE \+15/);
   assert.equal(rivalry.Malak.last, 'player');
+  env.gameState = 'playing';
   finish(env.fighters[1], 'Took the crown');
   assert.equal(node('endResult').textContent, 'You lost');
   assert.equal(node('endWinnerName').textContent, 'Malak wins');

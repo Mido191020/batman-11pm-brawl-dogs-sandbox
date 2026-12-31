@@ -14,10 +14,10 @@ function effectScene(state) {
   const scene = {
     gameState:state, signalAngle:0, getActiveArena:()=>({}), RAIN_COUNT:0, perfLowMode:false,
     lightningFlash:0, shakeMag:0, camKickX:0, camKickY:0, impactFlash:0,
-    ringBeams:pair(), trails:pair(), popups:pair().map(o=>({...o,y:100,vy:-8})),
+    popupPool:[], ringBeams:pair(), trails:pair(), popups:pair().map(o=>({...o,y:100,vy:-8})),
     particleCount:2, particlePool:pair().map(o=>({...o,x:0,y:0,vx:8,vy:4}))
   };
-  const helpers = ['stepParticles','stepMatchEffects','update'].filter(n=>html.includes('  function '+n+'('));
+  const helpers = ['stepParticles','stepMatchEffects','stepWeather','settleEffects','update'].filter(n=>html.includes('  function '+n+'('));
   vm.runInNewContext(helpers.map(source).join('\n')+'\nupdate(.25)',scene);
   return scene;
 }

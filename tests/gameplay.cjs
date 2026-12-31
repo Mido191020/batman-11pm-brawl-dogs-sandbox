@@ -30,7 +30,7 @@ async function play() {
       let seed=123;
       Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
     });
-    await page.goto('https://gameplay.invalid/');
+    await page.goto('https://gameplay.invalid/?debug=1');
     const read = ()=>page.evaluate(()=>window.readPlayer());
     const click = id=>page.locator('#'+id).click();
     const waitState = state=>page.waitForFunction(s=>window.readPlayer().gameState===s,state);

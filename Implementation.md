@@ -31,6 +31,13 @@ Phases 0–10 have behavioral coverage. The latest standalone measurements fell 
 - Sprint 11A benchmark and trace are complete (see `Handoff.md` and `docs/PERFORMANCE.md`). Sprint 11B remains open pending a single-variable `adaptResolution()` / compositor stall experiment.
 - PR #22 Issues #1–#6 (security, 3–4P UI, flair/leaderboard, physics/netcode, render caches, visual/audio polish) are implemented and verified on `agy/09-verify-and-4p` (uncommitted on `66acdab` awaiting human review).
 
+## Sprint 18 — Bug fixes, nine suits and refactor (2026-12-29, in review)
+
+- **Done:** the repository side of the fix blueprint, the bugs found in 43 browser scenarios, nine redrawn suits, and the large functions split into named steps. Evidence is in [the report](docs/report-2026-12-29/README.md).
+- **Closes** risks S11B, S12, S14 and S18 in the [risk register](Security_issues.md).
+- **Sprint 11B stays open:** a slow phone now resizes at most once per match, but the paired frame-rate study of T11B has not been repeated.
+- **Left for the owner:** Worker deployment, the ONVO bridge file, real phones and a WAN match.
+
 ## Proposed queue
 
 | Sprint | Gap and candidate deliverable | Exit evidence |
@@ -43,4 +50,4 @@ Phases 0–10 have behavioral coverage. The latest standalone measurements fell 
 | 16 | Evaluate progression without locking existing free suits | S16 / T16 |
 | 17 | Assess one offline-safe module boundary and CI cost | S17 / T17 |
 
-Only 11A is scheduled. Revisit later proposals when the current result is known. Split a proposal before starting it if it needs multiple independent changes.
+Sprint 18 was requested directly and ran outside this queue. Revisit later proposals when the current result is known. Split a proposal before starting it if it needs multiple independent changes.

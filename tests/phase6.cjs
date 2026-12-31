@@ -140,7 +140,15 @@ async function run() {
   assert.equal(fresh.pending, false, 'buffer leaked into rematch');
   assert.equal(fresh.x,700);
   await click(h,'btnOnlineLeave');
-  await until(async () => (await state(g)).gameState === 'lobby' && !(await state(g)).onlineRole, 'mid-match host left');
+  await until(async () => {
+    const next = await state(g);
+    // The guest leaves the dead match and reconnects to the same room. With
+    // the sole original host gone, the remaining player becomes the new host.
+    return next.gameState === 'lobby' && !next.onlineMode && next.onlineRole === 'host' && next.onlineRoomCode === 'TEST';
+  }, 'mid-match host left and guest rejoined as host');
+  const recovered = await snapshot(g);
+  assert.equal(recovered.held, false, 'held input leaked after host disconnected');
+  assert.equal(recovered.pending, false, 'buffer leaked after host disconnected');
   assert.deepEqual(errors,[]);
   console.log('PASS jump cut, rematch, disconnect, no page errors');
 }
