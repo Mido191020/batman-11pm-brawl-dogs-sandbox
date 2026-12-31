@@ -1431,7 +1431,11 @@
     const group = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
     const list = v => (Array.isArray(v) ? v : []);
     const text = (v, max, other = '') => (typeof v === 'string' ? v.slice(0, max) : other);
-    const count = (v, other = 0) => (Number.isFinite(Number(v)) && v !== null ? Math.max(0, Math.min(1e9, Math.floor(Number(v)))) : other);
+    const count = (v, other = 0) => {
+      if (typeof v !== 'number' && typeof v !== 'string') return other;
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.max(0, Math.min(1e9, Math.floor(n))) : other;
+    };
     const oneOf = (v, options, other) => (options.includes(v) ? v : other);
     const s = group(saved), style = group(s.batStyle), career = group(s.career), wins = group(s.arenaWins), quests = group(s.missions);
     const p = Object.assign({}, DEFAULT_PROFILE, s, {
@@ -5552,7 +5556,9 @@
   // --- Online host: what it sends to every guest, 30 times a second ---
   function sendOnlineHostSnapshot(last = false) {
     if (!(onlineMode && onlineRole === 'host' && onlineWs && onlineWs.readyState === 1 && gameState === 'playing')) return;
-    if (onlineWs.bufferedAmount >= 8192) return;
+    // WebSockets preserve message ordering: queue the terminal picture before match_end,
+    // even when ordinary periodic snapshots are suppressed by backpressure.
+    if (!last && onlineWs.bufferedAmount >= 8192) return;
     const nowMs = performance.now();
     // Two 60Hz steps are 33.3ms. Leave room for frame jitter or every other send slips a step.
     if (nowMs - lastNetSnapshotAt < 30 && !last) return;
@@ -6764,14 +6770,12 @@
     belt: new Path2D('M-7 -5L2 -3L7 -4L7 -1L2 0L-7 -2Z'),
     hair: new Path2D('M0 0C-13 -13 -22 8 -34 0Q-28 10 -17 5Q-22 10 -29 9Q-21 14 -12 6Q-6 0 0 4Z'),
     strand: new Path2D('M-3 0Q-11 -5 -22 3Q-9 -1 -3 0Z'),
-    collar: new Path2D('M-8 -20L-10.5 -28L-3 -24.5L5 -24L9.5 -27L8.5 -18L2 -20.5Z'),
-    hood: new Path2D('M-8 2L-9 -5L-11.5 -16.5L-3.4 -8.4Q0 -9.4 4 -8.4L11 -16.5L8.6 -4L9 2L5 8L0 8L-6 5Z'),
-    ears: new Path2D('M-9.8 -13L-4.6 -7.4L-7.8 -5.4ZM9.4 -13L5.4 -7.4L8 -6Z'),
+    hood: new Path2D('M-8 2L-10 -13L-3 -8Q0 -9 4 -8L10 -13L8 -3L9 2L5 8L0 8L-6 5Z'),
+    ears: new Path2D('M-8.5 -10L-4 -7L-7 -5ZM8.5 -10L6 -7L8 -6Z'),
     face: new Path2D('M-3 2L3 3L6 1L9 2L6 7L3 8L-1 6Z'),
-    eye: new Path2D('M-2.4 -1.4L4 -.2L2.4 2L-.4 1.6ZM5.6 -.2L8.8 -1.4L8.4 1.4L6.6 1.6Z'),
-    strap: new Path2D('M-9 -6.6L9.4 -7.4L9.2 -3.6L-8.8 -2.6Z'),
-    lenses: new Path2D('M-7.4 -5.2L-4 -8.4L2 -7L1 -3L-5.6 -2.4ZM3.4 -7L6.6 -8.6L10 -7L8.6 -3.2L4.2 -3Z'),
-    glint: new Path2D('M-6 -5L-3 -7.2L-1.4 -6.8L-4.6 -3.8ZM4.8 -5.4L7 -7.4L8 -7L6 -4.4Z')
+    eye: new Path2D('M-2 -1L4 0L2 1.8L0 1.4ZM6 0L8 -1L8 1L7 1Z'),
+    lenses: new Path2D('M-7 -5Q-4 -9 2 -5Q0 1 -6 -3Z M3 -5Q6 -8 9 -6Q9 -2 5 -2Z'),
+    glint: new Path2D('M-6 -5L-3 -6L-5 -4ZM5 -5L7 -6L6 -4Z')
   };
 
   function rosePaint(ctx, part, color, edge, flash) {
@@ -6785,30 +6789,28 @@
   }
 
   function paintRoseBody(ctx, flash) {
-    rosePaint(ctx, roseParts.jacket, '#1e1229', '#ff9cc6', flash);
-    rosePaint(ctx, roseParts.collar, '#120b1c', '#ff9cc6', flash);
-    rosePaint(ctx, roseParts.panel, '#6d3f6b', null, flash);
-    rosePaint(ctx, roseParts.zipper, '#e8bfdc', null, flash);
-    rosePaint(ctx, roseParts.belt, '#ff5f93', null, flash);
-    ctx.fillStyle = flash ? '#fff' : '#ffe9bd';
-    ctx.fillRect(.4, -4.6, 4, 4.4);
+    rosePaint(ctx,roseParts.jacket, '#281932', '#ed8fb9', flash);
+    rosePaint(ctx,roseParts.panel, '#865482', null, flash);
+    rosePaint(ctx,roseParts.zipper, '#e8bfdc', null, flash);
+    rosePaint(ctx,roseParts.belt, '#ed7197', null, flash);
+    ctx.fillStyle = flash ? '#fff' : '#ffe1ad';
+    ctx.fillRect(1, -3.7, 3.2, 3);
   }
 
   function paintRoseHead(ctx, flash, recoil) {
-    rosePaint(ctx, roseParts.hood, '#120b1c', '#ff9cc6', flash);
-    rosePaint(ctx, roseParts.ears, '#c23468', null, flash);
-    rosePaint(ctx, roseParts.face, '#f7c4a4', null, flash);
-    rosePaint(ctx, roseParts.eye, recoil ? '#ff485c' : '#a8f5a2', null, flash);
-    rosePaint(ctx, roseParts.strap, '#3a2447', null, flash);
-    rosePaint(ctx, roseParts.lenses, '#e0246f', '#ffc3d6', flash);
-    rosePaint(ctx, roseParts.glint, '#fff', null, flash);
+    rosePaint(ctx,roseParts.hood, '#1b1227', '#f488b6', flash);
+    rosePaint(ctx,roseParts.ears, '#ff6c9e', null, flash);
+    rosePaint(ctx,roseParts.face, '#ffbd9e', null, flash);
+    rosePaint(ctx,roseParts.eye, recoil ? '#ff485c' : '#fffde5', null, flash);
+    rosePaint(ctx,roseParts.lenses, '#df226e', '#ffb9bc', flash);
+    rosePaint(ctx,roseParts.glint, '#fff', null, flash);
   }
 
   function paintRoseLimb(ctx, part, lit, flash) {
     const leather = part === roseParts.boot || part === roseParts.glove;
-    rosePaint(ctx, part, leather ? '#120b1c' : lit ? '#3a2447' : '#1e1328', lit ? '#c98cbc' : '#7d5179', flash);
-    rosePaint(ctx, roseParts.seam, lit ? (leather ? '#5b4170' : '#ff6c9e') : '#61426d', null, flash);
-    if (leather) rosePaint(ctx, roseParts.cuff, '#ff6c9e', null, flash);
+    rosePaint(ctx, part, leather ? '#170f22' : lit ? '#452c50' : '#271930', lit ? '#ba80ad' : '#82567f', flash);
+    rosePaint(ctx, roseParts.seam, lit ? '#b08dbd' : '#61426d', null, flash);
+    if (leather) rosePaint(ctx, roseParts.cuff, '#fc669e', null, flash);
   }
 
   // Her body, mask and limbs keep their shape. Each is painted once, at three times fighter size, and then only moved and turned.
@@ -6965,7 +6967,7 @@
     ctx.translate(-5, -3);
     ctx.rotate(-0.16 - wave * 0.025 + speed * 0.2);
     ctx.scale(0.9 + speed * 0.25 - dragX * 0.012, 1);
-    rosePaint(ctx, roseParts.hair, '#261732', '#c98cbc', flash);
+    rosePaint(ctx, roseParts.hair, '#261732', '#af729f', flash);
     rosePaint(ctx, roseParts.strand, '#bc749f', null, flash);
     ctx.restore();
     if (stored && !recoil) ctx.drawImage(stored.head, -13, -18, 26, 28);
@@ -7131,7 +7133,7 @@
       ctx.ellipse(0, -30, 26 + pulse, 40, 0, 0, Math.PI * 2);
       ctx.stroke();
       // Layer 2: inner bright core
-      ctx.strokeStyle = getSuitArt(suit).surge;
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.34)';
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.ellipse(0, -30, 24 + pulse, 38, 0, 0, Math.PI * 2);
@@ -7195,6 +7197,7 @@
   }
 
   function drawNameplate(f, rx, topY, nowMs, viewScale) {
+    const nameplateFrame = drawFighters.nameplateFrame || 0;
     ctx.save();
     // Scale text independently of the arena on small touch displays. Keep long names bounded.
     const mobileLabel = IS_COARSE_POINTER && viewScale * 12 < 11;
@@ -7203,13 +7206,24 @@
     const sprite = getNameplateSprite(f.name, fillColor, fontSize, mobileLabel);
     // Climb over the names already drawn in this frame. The list runs in drawing order.
     let plateTopY = topY;
-    const line = fontSize + 4;
     for (let i = 0; i < fighters.length && fighters[i] !== f; i++) {
       const o = fighters[i];
-      if (!o.alive || Math.abs(o.x - f.x) > sprite.halfW * 2) continue;
-      if (Math.abs(o.plateY - plateTopY) < line) { plateTopY = o.plateY - line; i = -1; }
+      // A culled fighter or a label from the last frame must not displace this one.
+      if (!o.alive || o.plateFrame !== nameplateFrame ||
+          Math.abs(o.plateX - rx) >= o.plateHalfW + sprite.halfW) continue;
+      const top = plateTopY - sprite.baselineY;
+      const otherTop = o.plateY - o.plateBaselineY;
+      if (top < otherTop + o.plateHeight && top + sprite.h > otherTop) {
+        plateTopY = otherTop - sprite.h + sprite.baselineY - 2;
+        i = -1;
+      }
     }
+    f.plateFrame = nameplateFrame;
+    f.plateX = rx;
     f.plateY = plateTopY;
+    f.plateHalfW = sprite.halfW;
+    f.plateBaselineY = sprite.baselineY;
+    f.plateHeight = sprite.h;
     ctx.drawImage(sprite.canvas, rx - sprite.halfW, plateTopY - sprite.baselineY, sprite.w, sprite.h);
     if (f.isPlayer && gameState === 'playing' && !f.isBoss && !(f.attackWindup > 0) && !(f.speechTimer > 0)) {
       const bob = Math.sin(nowMs * 0.008) * 3;
@@ -7231,10 +7245,10 @@
       ctx.translate(0, f.isBoss || f.attackWindup > 0 ? -30 : Math.min(0, 14 - fontSize));
       ctx.fillStyle = f.isPlayer ? 'rgba(250,204,21,0.95)' : 'rgba(255,255,255,0.94)';
       ctx.beginPath();
-      ctx.roundRect(bx - tw / 2, topY - 38, tw, 18, 6);
+      ctx.roundRect(bx - tw / 2, plateTopY - 38, tw, 18, 6);
       ctx.fill();
       ctx.fillStyle = '#0f172a';
-      ctx.fillText(f.speechText, bx, topY - 26);
+      ctx.fillText(f.speechText, bx, plateTopY - 26);
     }
     ctx.restore();
   }
@@ -7252,6 +7266,7 @@
       const brush = surface.getContext('2d');
       if (!brush) return null;
       brush.setTransform(3, 0, 0, 3, 72, top * 3);
+      brush.lineJoin = brush.lineCap = 'round';
       paint(brush);
       return surface;
     }
@@ -7262,482 +7277,524 @@
       byRim = new Map();
       suitLayers.set(suit, byRim);
     }
-    // S11B: other players choose their own trim. Keep the newest twelve and let the oldest go.
+    // Bound cache growth when players change trim.
     if (byRim.size >= 12) byRim.delete(byRim.keys().next().value);
     byRim.set(rimKey, layers);
     return layers;
   }
 
-  // --- Suit art: flat ink shapes in fighter units. Feet at y = 0, facing right. ---
-  // One unit is 0.84 px on an upright phone, so nothing here is smaller than about 1.2 units.
-  // Each suit uses three values: deep (shadow), body, plane (lit). Bright colours are kept for eyes, emblem and hands.
-
-  // Half of a bat, from the middle to the wing tip and back. The other half is its mirror.
-  function mirrored(half) {
-    const all = half.slice();
-    for (let i = half.length - 2; i >= 0; i -= 2) if (half[i]) all.push(-half[i], half[i + 1]);
-    return all;
-  }
-  const BAT_CLASSIC = mirrored([0,-1.6, 1,-3.8, 1.9,-1.8, 3.6,-2.2, 4.6,-4.8, 9.2,-3.2, 6.6,2.2, 3.2,.6, 0,5.2]);
-  const BAT_BEYOND = mirrored([0,-2.4, 1.4,-4.4, 2.4,-2.2, 5,-3, 11,-6, 7.6,1, 4.6,-.4, 2.8,3.6, 0,8.6]);
-  const BAT_OVAL = mirrored([0,-1.2, .9,-2.9, 1.7,-1.2, 3,-3.1, 6.6,-1.4, 4.9,1.8, 2.4,.6, 0,3.5]);
-  const BAT_SHARP = mirrored([0,-1.8, 1,-3.6, 1.7,-1.7, 3.8,-5, 8.4,-4, 5.8,.9, 3.7,-.4, 2,2.6, 0,6]);
-  const FEMALE_TORSO = [-9.8,-45, 9.8,-45, 9,-39.5, 6.2,-32.5, 5.6,-27.5, 7.8,-22, -7.8,-22, -5.6,-27.5, -6.2,-32.5, -9,-39.5];
-  const FEMALE_MOON = [[-9,-39.5, -9.8,-45, -3.4,-45.4], [3.4,-45.4, 9.8,-45, 9,-39.5]];
-  const FIN_GAUNTLET = [-2.6,3, -4,-2, -7.4,-6.4, -1.4,-4, -2.4,-8, 3.2,-3.6, 7.4,-3, 7.4,3];
-  const SMALL_GAUNTLET = [-2,2.3, -4.8,-4.4, -.2,-2.7, 6,-2.4, 6,2.4];
-
-  const SUIT_ART = {
-    // The classic: tall blade ears, cape draped from the neck, three scallops, three-finned gauntlets.
-    vigilante: {
-      rim: 'rgba(196, 211, 238, 0.86)', edge: 'rgba(148, 163, 184, 0.6)', surge: 'rgba(254, 240, 138, 0.34)',
-      deep: '#0b0f18', body: '#262a2f', plane: '#4a5360', cowl: '#121826', brow: '#3a465c', skin: '#e8c3a5', eye: '#ffffff',
-      focus: '#fbc51f', glove: '#141b2a', guard: '#7a8ca5', boot: '#101528', cuff: '#96a9bf', belt: '#d59f12', buckle: '#fff0a0',
-      ears: [[-8.8,-2.5, -10,-12, -8.8,-21.4, -5,-13, -2.4,-9.4], [2.4,-9.4, 5.2,-13, 9,-21.4, 9.8,-12, 9,-3]],
-      torso: [-13.4,-43.6, -5.4,-48.2, 5.4,-48.2, 13.2,-43.8, 11.4,-37, 8.4,-22, -8.4,-22, -11.4,-37],
-      mantle: [-13.4,-43.6, -5.4,-48.4, 5.4,-48.4, 13.2,-43.8, 6.4,-43.2, 1.5,-41.2, -4,-43.2],
-      moon: [[-11.4,-37, -13.4,-43.6, -5.4,-48.2], [5.4,-48.2, 13.2,-43.8, 11.4,-37]],
-      planes: [[3.4,-41, 11.4,-42.4, 9.8,-34.6, 6.4,-31.6, 1.5,-33], [1.5,-31.6, 6.6,-30.4, 5.6,-27.6, 1.5,-27.2]],
-      emblem: BAT_CLASSIC, gauntlet: FIN_GAUNTLET, leg: 4, toe: 6, stance: 14
-    },
-    // The machine: fins swept back, shoulder plates that point up, a cloak split in two, one line of light for eyes.
-    cyber: {
-      rim: 'rgba(104, 212, 255, 0.88)', edge: 'rgba(56, 189, 248, 0.6)', surge: 'rgba(125, 211, 252, 0.4)',
-      deep: '#0a111b', body: '#151b24', plane: '#31475e', cowl: '#101a29', brow: '#2f4a63', eye: '#5fd9ff',
-      focus: '#5fd9ff', glove: '#0b86c9', guard: '#2aa6e6', boot: '#203955', cuff: '#5fd9ff', belt: '#0b6fa8', buckle: '#a5e8ff',
-      ears: [[-9.4,-1.4, -17.4,-15.4, -1.4,-9], [.6,-8.6, -8,-21, 6,-8]],
-      torso: [-17,-47, -8.6,-46.8, 8.6,-46.8, 16.6,-47, 14,-39.6, 9.4,-36.4, 7.8,-22, -7.8,-22, -9.4,-36.4, -14.4,-39.6],
-      moon: [[-14.4,-39.6, -17,-47, -8.6,-46.8], [8.6,-46.8, 16.6,-47, 14,-39.6]],
-      planes: [[-17,-47, -9,-46.8, -9.6,-41.4, -14.4,-39.6], [16.6,-47, 8.8,-46.8, 9.4,-41.4, 14,-39.6], [6.8,-40.4, 9.2,-35, 7,-28.4, 5,-30.6]],
-      gauntlet: [-3,2.9, -4.6,-1.4, -9.4,-7.6, 1.2,-5, 7.4,-3.2, 7.4,2.9], leg: 4, toe: 6, stance: 14
-    },
-    // The glider: the slimmest body, the tallest ears, a full mask and a stiff red wing in place of a cape.
-    crimson: {
-      rim: 'rgba(255, 128, 118, 0.88)', edge: 'rgba(239, 68, 68, 0.66)', surge: 'rgba(252, 129, 129, 0.4)',
-      deep: '#080a11', body: '#15171e', plane: '#343844', cowl: '#0a0d15', brow: '#2b303d', eye: '#ffffff',
-      focus: '#ff3b34', glove: '#c02222', guard: '#ec5148', boot: '#101528', cuff: '#ff7a70', belt: '#991b1b', buckle: '#ffb3ab',
-      ears: [[-9,-2.6, -10,-22.8, -4.6,-9], [4,-9, 9.2,-22.8, 9.2,-3.4]],
-      torso: [-12.8,-43.4, -6.4,-47.4, 6.4,-47.4, 12.8,-43.4, 11,-38.4, 6.6,-27, 7,-22, -7,-22, -6.6,-27, -11,-38.4],
-      moon: [[-11,-38.4, -12.8,-43.4, -6.4,-47.4], [6.4,-47.4, 12.8,-43.4, 11,-38.4]],
-      planes: [[-12.8,-43.4, -6.4,-47.4, 6.4,-47.4, 12.8,-43.4, 7.4,-43.6, 1.5,-41.6, -4.8,-43.6], [6.4,-33, 7.6,-30.2, 5.4,-26.8, 3,-28.4]],
-      emblem: BAT_BEYOND, gauntlet: [-2,2.6, -8.6,-5.8, .4,-3.4, 7,-2.9, 7,2.6], leg: 3.2, toe: 8, stance: 16
-    },
-    // The bell: cowl and cape are one piece from the jaw down, and the cape closes around both sides.
-    dark89: {
-      rim: 'rgba(188, 203, 230, 0.84)', edge: 'rgba(148, 163, 184, 0.6)', surge: 'rgba(254, 240, 138, 0.34)',
-      deep: '#05070b', body: '#0e1116', plane: '#2d3441', cowl: '#0a0e16', brow: '#2c3648', skin: '#e8c3a5', eye: '#ffe36b',
-      focus: '#ffd21f', glove: '#0c1019', guard: '#a8862e', boot: '#0b0f1a', cuff: '#a8862e', belt: '#e0ad14', buckle: '#fff3ae',
-      ears: [[-9.6,-1, -11.2,-17.6, -2.2,-9.6], [2.2,-9.6, 10.6,-17.6, 9.6,-2]],
-      torso: [-9,-51, 8.6,-51, 11,-46, 15.6,-39.4, 13.4,-33, 9.2,-34, 8.8,-22, -8.8,-22, -10,-33, -16.4,-31, -16,-39.4, -11.6,-46],
-      mantle: [-9,-51, 8.6,-51, 11,-46, 15.6,-39.4, 13.4,-33, 9.4,-40.6, 1.5,-43.4, -6.6,-40.6, -10,-33, -16.4,-31, -16,-39.4, -11.6,-46],
-      moon: [[-16.4,-31, -16,-39.4, -11.6,-46, -9,-51], [8.6,-51, 11,-46, 15.6,-39.4, 13.4,-33]],
-      planes: [[3.6,-30.4, 7.8,-32, 7,-27.4, 2,-27.2]],
-      emblem: BAT_OVAL, oval: true, gauntlet: FIN_GAUNTLET, leg: 4.6, toe: 6, stance: 11
-    },
-    // The tank: upright ears, a high collar around the neck, square plates, straight-cut cloak, and the only light body with a dark bat.
-    stealth: {
-      rim: 'rgba(166, 230, 255, 0.9)', edge: 'rgba(110, 196, 236, 0.66)', surge: 'rgba(186, 230, 253, 0.42)',
-      deep: '#4d5a69', body: '#9aa3ac', plane: '#dbe3eb', cowl: '#8f9caa', brow: '#dbe3eb', skin: '#ecd9cb', eye: '#58d2ff',
-      focus: '#131a26', glove: '#5a6b7d', guard: '#c3d0dc', boot: '#93aec6', cuff: '#58d2ff', belt: '#1b2a3b', buckle: '#58d2ff',
-      ears: [[-9.4,-2, -9.8,-17.6, -4.8,-8.6], [4.8,-8.6, 9.6,-17.6, 9.4,-2.8]],
-      collar: [-13,-45, -13.6,-52, -6,-55.4, -4,-47, 5,-46.6, 11.6,-49.6, 12.6,-45],
-      torso: [-17.4,-46.4, -8,-47.4, 8,-47.4, 17,-46.4, 17,-39, 10.4,-37.2, 9.2,-22, -9.2,-22, -10.4,-37.2, -17.4,-38.4],
-      moon: [[-17.4,-38.4, -17.4,-46.4, -8,-47.4], [8,-47.4, 17,-46.4, 17,-39]],
-      planes: [[-17.4,-46.4, -8,-47.4, -8.6,-41.4, -17.4,-41.4], [17,-46.4, 8,-47.4, 8.6,-41.4, 17,-41.4], [-6.8,-42.6, 9.4,-42.6, 8.4,-32, 1.5,-28.6, -5.8,-32]],
-      emblem: BAT_CLASSIC, gauntlet: [-3.4,3.2, -5.4,-5, 7.6,-4.6, 7.6,3.2], leg: 5, toe: 7, stance: 14
-    },
-    // Long red hair down the back over a swallow-tailed cape with red lining.
-    batwoman: {
-      rim: 'rgba(255, 122, 112, 0.88)', edge: 'rgba(239, 68, 68, 0.68)', surge: 'rgba(252, 129, 129, 0.4)',
-      deep: '#090a10', body: '#14161d', plane: '#363844', cowl: '#0f111a', brow: '#343848', skin: '#f5cfb5', eye: '#ffffff', lips: '#c81e2c',
-      focus: '#ff3b34', glove: '#c02222', guard: '#ec5148', boot: '#101528', cuff: '#ff7a70', belt: '#dc2626', buckle: '#ffb3ab',
-      ears: [[-8.2,-3, -9.4,-19.8, -2,-8.4], [2,-8.4, 8.8,-19.8, 8.4,-3.4]],
-      torso: FEMALE_TORSO,
-      moon: FEMALE_MOON,
-      planes: [[1.5,-43.6, 8.6,-43.6, 7.4,-37.4, 1.5,-33.6], [1.6,-31.6, 5,-32.4, 4.8,-28, 1.6,-27.4]],
-      emblem: BAT_SHARP, gauntlet: SMALL_GAUNTLET, leg: 3.1, toe: 6, stance: 14
-    },
-    // Short flicked hair and a short, wide cape with gold lining.
-    batgirl: {
-      rim: 'rgba(255, 216, 92, 0.86)', edge: 'rgba(250, 204, 21, 0.62)', surge: 'rgba(216, 180, 254, 0.42)',
-      deep: '#150d28', body: '#33225a', plane: '#6547a6', cowl: '#2a1658', brow: '#5a3f98', skin: '#f5cfb5', eye: '#fff7d6', lips: '#b4405c',
-      focus: '#ffcc21', glove: '#d1930f', guard: '#ffc93c', boot: '#cc8616', cuff: '#ffe07a', belt: '#facc15', buckle: '#fff6c2',
-      ears: [[-8.4,-2, -12.2,-13.6, -2.8,-8], [2.8,-8, 11,-14.4, 8.4,-3]],
-      torso: FEMALE_TORSO,
-      moon: FEMALE_MOON,
-      planes: [[1.5,-43.6, 8.6,-43.6, 7.4,-37.4, 1.5,-33.6], [1.6,-31.6, 5,-32.4, 4.8,-28, 1.6,-27.4]],
-      emblem: BAT_CLASSIC, emblemSize: .86, gauntlet: SMALL_GAUNTLET, leg: 3.1, toe: 6, stance: 14
-    },
-    // No cowl: pearl ponytail, domino mask, black corset on a white suit, and a silk scarf with two ends.
-    rose_shadow: {
-      rim: 'rgba(255, 158, 204, 0.9)', edge: 'rgba(244, 114, 182, 0.7)', surge: 'rgba(251, 182, 214, 0.42)',
-      deep: '#8d93a6', body: '#e2e8f0', plane: '#ffffff', cowl: '#f5cfb5', eye: '#ffd3e8', skin: '#f5cfb5', lips: '#c4326d',
-      focus: '#ff5fa8', glove: '#c21c63', guard: '#ff6fae', boot: '#f7e2f3', cuff: '#ff7dbb', belt: '#db2777', buckle: '#ffd0e6',
-      torso: FEMALE_TORSO,
-      moon: FEMALE_MOON,
-      planes: [[1.5,-43.6, 9,-43.8, 8,-39, 1.5,-36]],
-      gauntlet: SMALL_GAUNTLET, leg: 3.1, toe: 6, stance: 14
-    }
-  };
-  const FEMALE_FACE = [.4,1.6, 4,1, 8.9,1.4, 8.7,4.6, 6,8.9, 2,8.4];
-  const CORSET = [-7.4,-37.2, 1.4,-33.8, 7.4,-37.2, 6.1,-32, 5.7,-27.5, 7.8,-22, -7.8,-22, -5.7,-27.5, -6.1,-32];
-  const FIST = [-2.6,-3.2, 2.4,-3.6, 4.2,-1.2, 4,2.2, 1.8,3.6, -2.6,3];
-
-  function getSuitArt(suit) {
-    return SUIT_ART[suit.id] || SUIT_ART.vigilante;
-  }
-
-  // Straight edges and sharp corners. dy moves the shape with the breathing body.
-  function inkFacet(ctx, color, points, edge, dy = 0, width = .8) {
+  // Local coordinates in the existing 3x torso and head buffers.
+  function inkFacet(ctx, color, points, edge) {
     ctx.beginPath();
-    ctx.moveTo(points[0], points[1] + dy);
-    for (let i = 2; i < points.length; i += 2) ctx.lineTo(points[i], points[i+1] + dy);
+    ctx.moveTo(points[0], points[1]);
+    for (let i = 2; i < points.length; i += 2) ctx.lineTo(points[i], points[i+1]);
     ctx.closePath();
     ctx.fillStyle = color;
     ctx.fill();
     if (edge) {
       ctx.strokeStyle = edge;
-      ctx.lineWidth = width;
+      ctx.lineWidth = .8;
       ctx.stroke();
     }
   }
 
-  function paintEmblem(ctx, art, dy) {
-    const size = art.emblemSize || 1;
-    ctx.save();
-    ctx.translate(1.5, -36.6 + dy);
-    if (art.oval) {
-      ctx.fillStyle = art.focus;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 8, 4.8, 0, 0, Math.PI * 2);
-      ctx.fill();
-      inkFacet(ctx, art.deep, art.emblem);
-    } else if (art.emblem) {
-      ctx.scale(size, size);
-      inkFacet(ctx, art.focus, art.emblem);
-    }
-    ctx.restore();
+  function getSuitFlags(suit) {
+    const sid = suit.id;
+    return {
+      sid,
+      isFemale: suit.gender === 'female',
+      isBatwoman: sid === 'batwoman',
+      isBatgirl: sid === 'batgirl',
+      isRoseShadow: sid === 'rose_shadow',
+    };
   }
 
   function paintTorso(ctx, suit, rimColor, isFlash, idleBob) {
-    const art = getSuitArt(suit), isFemale = suit.gender === 'female';
-    ctx.lineJoin = 'miter';
-    if (isFlash) {
-      if (art.collar) inkFacet(ctx, '#ffffff', art.collar, null, idleBob);
-      inkFacet(ctx, '#ffffff', art.torso, null, idleBob);
-      return;
-    }
-    if (art.collar) inkFacet(ctx, suit.cape, art.collar, art.edge, idleBob, 1);
-    // The neck comes first, so collar, cape and chest close around it.
-    ctx.fillStyle = art.skin && !art.mantle ? art.skin : art.deep;
-    ctx.fillRect(isFemale ? -3 : -3.8, -48.5 + idleBob, isFemale ? 6 : 7.6, 5);
-    inkFacet(ctx, art.body, art.torso, art.edge, idleBob, 1);
-    for (const plane of art.planes) inkFacet(ctx, art.plane, plane, null, idleBob);
-    if (suit.id === 'rose_shadow') {
-      inkFacet(ctx, '#1a0d24', CORSET, art.focus, idleBob, 1.2);
-      inkFacet(ctx, art.focus, [1.4,-36.8, 3.6,-33.8, 1.4,-30.8, -.8,-33.8], null, idleBob);
-      inkFacet(ctx, art.belt, [-4.4,-48.6, 5,-48.2, 7.6,-44.6, 1.4,-42.8, -6.4,-44.4], '#ffc4de', idleBob, 1); // the scarf goes round the neck
-    }
-    if (art.mantle) inkFacet(ctx, art.deep, art.mantle, art.edge, idleBob, 1);
-    // Moonlight falls on the shoulders only. Lower down the suit stays quiet.
-    ctx.strokeStyle = rimColor;
-    ctx.lineWidth = 1.4;
+    const { sid, isFemale, isBatwoman, isBatgirl, isRoseShadow } = getSuitFlags(suit);
+    const bodySuitColor = suit.suit;
+    const shoulderW = isFemale ? 9.8 : (sid === 'crimson' ? 13.6 : 12.6);
+    const waistW = isFemale ? 5.6 : (sid === 'crimson' ? 8.8 : 8.4);
+    ctx.fillStyle = isFlash ? '#ffffff' : (isRoseShadow ? '#e2e8f0' : bodySuitColor);
     ctx.beginPath();
-    for (const side of art.moon) {
-      ctx.moveTo(side[0], side[1] + idleBob);
-      for (let i = 2; i < side.length; i += 2) ctx.lineTo(side[i], side[i + 1] + idleBob);
+    if (isFemale) {
+      ctx.moveTo(-shoulderW, -45 + idleBob);
+      ctx.lineTo(shoulderW, -45 + idleBob);
+      ctx.bezierCurveTo(shoulderW - 0.6, -37 + idleBob, waistW + 0.5, -32 + idleBob, waistW, -27 + idleBob);
+      ctx.quadraticCurveTo(waistW + 2.2, -24 + idleBob, 7.8, -22 + idleBob);
+      ctx.lineTo(-7.8, -22 + idleBob);
+      ctx.quadraticCurveTo(-waistW - 2.2, -24 + idleBob, -waistW, -27 + idleBob);
+      ctx.bezierCurveTo(-waistW - 0.5, -32 + idleBob, -shoulderW + 0.6, -37 + idleBob, -shoulderW, -45 + idleBob);
+    } else {
+      ctx.moveTo(-shoulderW, -45 + idleBob);
+      ctx.lineTo(shoulderW, -45 + idleBob);
+      ctx.lineTo(waistW, -22 + idleBob);
+      ctx.lineTo(-waistW, -22 + idleBob);
     }
+    ctx.closePath();
+    ctx.fill();
+    // Clean classic silhouette rim-light (restored prior male Batman torso look without faceted shoulder spikes).
+    if (!isFlash) {
+      ctx.strokeStyle = rimColor;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    // Moonlight Rim-Light Outline along shoulders & silhouette
+    ctx.strokeStyle = rimColor;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(-shoulderW + 0.5, -45 + idleBob);
+    ctx.lineTo(shoulderW - 0.5, -45 + idleBob);
     ctx.stroke();
 
-    if (suit.id === 'cyber') {
-      // Hexagonal arc-core: a dark socket, a lit ring and a white heart.
-      inkFacet(ctx, art.deep, [1.5,-43.6, 7.6,-40, 7.6,-33, 1.5,-29.4, -4.6,-33, -4.6,-40], art.edge, idleBob, 1);
-      inkFacet(ctx, art.focus, [1.5,-41.4, 5.7,-39, 5.7,-34, 1.5,-31.6, -2.7,-34, -2.7,-39], null, idleBob);
-      inkFacet(ctx, '#f0fbff', [1.5,-39, 3.7,-37.7, 3.7,-35.3, 1.5,-34, -.7,-35.3, -.7,-37.7], null, idleBob);
-    } else {
-      paintEmblem(ctx, art, idleBob);
+    // Distinct 3px Neck (separates head cleanly from shoulders!)
+    ctx.fillStyle = isFlash ? '#ffffff' : (isBatgirl || isBatwoman || isRoseShadow ? '#e8bda0' : (sid === 'stealth' ? '#94a3b8' : '#0b0f19'));
+    ctx.fillRect(isFemale ? -3.0 : -3.8, -48.5 + idleBob, isFemale ? 6.0 : 7.6, 4.2);
+
+    if (!isFlash) {
+      if (sid === 'cyber') {
+        // Cyber Knight: glowing cyan hexagonal Arc-Core + circuit lines
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-9, -42 + idleBob); ctx.lineTo(-3, -35 + idleBob);
+        ctx.moveTo(9, -42 + idleBob); ctx.lineTo(3, -35 + idleBob);
+        ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.moveTo(1.5, -39 + idleBob); ctx.lineTo(6, -36.5 + idleBob); ctx.lineTo(6, -32 + idleBob);
+        ctx.lineTo(1.5, -29.5 + idleBob); ctx.lineTo(-3, -32 + idleBob); ctx.lineTo(-3, -36.5 + idleBob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath();
+        ctx.arc(1.5, -34.2 + idleBob, 2.0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (sid === 'crimson') {
+        // Batman Beyond: jet-black chest with large crisp glowing crimson bat emblem
+        ctx.fillStyle = '#070a12';
+        ctx.fillRect(-10, -44 + idleBob, 20, 14);
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.moveTo(1.5, -40 + idleBob);
+        ctx.lineTo(4.5, -42 + idleBob); ctx.lineTo(11.5, -40 + idleBob);
+        ctx.lineTo(8.5, -34 + idleBob); ctx.lineTo(4.5, -35 + idleBob);
+        ctx.lineTo(1.5, -29 + idleBob); ctx.lineTo(-1.5, -35 + idleBob);
+        ctx.lineTo(-5.5, -34 + idleBob); ctx.lineTo(-8.5, -40 + idleBob);
+        ctx.lineTo(-1.5, -42 + idleBob);
+        ctx.closePath();
+        ctx.fill();
+      } else if (isBatwoman) {
+        // Batwoman: sharp crimson winged bat emblem on matte-black tactical chest
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.moveTo(1, -39 + idleBob);
+        ctx.lineTo(3.5, -41 + idleBob); ctx.lineTo(8.5, -39.5 + idleBob);
+        ctx.lineTo(6.5, -34.5 + idleBob); ctx.lineTo(3.5, -35.5 + idleBob);
+        ctx.lineTo(1, -31.5 + idleBob); ctx.lineTo(-1.5, -35.5 + idleBob);
+        ctx.lineTo(-4.5, -34.5 + idleBob); ctx.lineTo(-6.5, -39.5 + idleBob);
+        ctx.lineTo(-1.5, -41 + idleBob);
+        ctx.closePath();
+        ctx.fill();
+      } else if (isRoseShadow) {
+        // Rose Vigilante: pearl-silver upper armor with sculpted obsidian corset/waist
+        ctx.fillStyle = '#1a0d24';
+        ctx.beginPath();
+        ctx.moveTo(-6.8, -36 + idleBob); ctx.lineTo(6.8, -36 + idleBob);
+        ctx.lineTo(7.4, -22 + idleBob); ctx.lineTo(-7.4, -22 + idleBob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#f472b6';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-6.5, -36 + idleBob); ctx.lineTo(1, -33 + idleBob); ctx.lineTo(6.5, -36 + idleBob);
+        ctx.stroke();
+      } else if (sid === 'dark89') {
+        // 1989 Dark Knight: true filled bright-yellow oval with crisp black bat silhouette inside
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.ellipse(1.5, -36 + idleBob, 7.6, 4.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0b0f19';
+        ctx.beginPath();
+        ctx.moveTo(1.5, -38.8 + idleBob);
+        ctx.lineTo(3, -37.2 + idleBob); ctx.lineTo(7.2, -37.8 + idleBob);
+        ctx.lineTo(5.4, -34.2 + idleBob); ctx.lineTo(3.2, -35 + idleBob);
+        ctx.lineTo(1.5, -32.6 + idleBob); ctx.lineTo(-0.2, -35 + idleBob);
+        ctx.lineTo(-2.4, -34.2 + idleBob); ctx.lineTo(-4.2, -37.8 + idleBob);
+        ctx.lineTo(0, -37.2 + idleBob);
+        ctx.closePath();
+        ctx.fill();
+      } else if (sid === 'stealth') {
+        // Arctic Stealth: crisp navy chest plate + ice-blue bat emblem
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-8, -42 + idleBob, 16, 11);
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.moveTo(1.5, -38.5 + idleBob);
+        ctx.lineTo(3.5, -40 + idleBob); ctx.lineTo(8.5, -39 + idleBob);
+        ctx.lineTo(6.5, -34.5 + idleBob); ctx.lineTo(3.5, -35.5 + idleBob);
+        ctx.lineTo(1.5, -32.5 + idleBob); ctx.lineTo(-0.5, -35.5 + idleBob);
+        ctx.lineTo(-3.5, -34.5 + idleBob); ctx.lineTo(-5.5, -39 + idleBob);
+        ctx.lineTo(-0.5, -40 + idleBob);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        // Night Vigilante & Batgirl: crisp gold winged Bat-Emblem
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.moveTo(1.5, -38.5 + idleBob);
+        ctx.lineTo(3.5, -40.2 + idleBob); ctx.lineTo(8.8, -39 + idleBob);
+        ctx.lineTo(6.8, -34.5 + idleBob); ctx.lineTo(3.8, -35.5 + idleBob);
+        ctx.lineTo(1.5, -32.5 + idleBob); ctx.lineTo(-0.8, -35.5 + idleBob);
+        ctx.lineTo(-3.8, -34.5 + idleBob); ctx.lineTo(-5.8, -39 + idleBob);
+        ctx.lineTo(-0.5, -40.2 + idleBob);
+        ctx.closePath();
+        ctx.fill();
+      }
     }
 
-    const waist = isFemale ? 6.4 : suit.id === 'crimson' ? 7.8 : 9.2, belt = isFemale ? 3 : 4.2;
-    ctx.fillStyle = art.belt;
-    ctx.fillRect(-waist, -26.6 + idleBob, waist * 2, belt);
-    // Two pouches on each side, cut out by the dark gaps between them.
-    if (!isFemale && suit.id !== 'crimson') {
-      ctx.fillStyle = art.deep;
-      for (let side = -1; side <= 1; side += 2) ctx.fillRect(1.5 + side * 4.6 - .6, -26.6 + idleBob, 1.2, belt);
+    // Utility Belt (sleek contoured belt for female / tactical belt for male)
+    if (isFemale) {
+      ctx.fillStyle = isFlash ? '#ffffff' : (isBatgirl ? '#facc15' : (isBatwoman ? '#dc2626' : (isRoseShadow ? '#db2777' : '#ec4899')));
+      ctx.fillRect(-waistW - 0.8, -26.5 + idleBob, (waistW + 0.8) * 2, 2.6);
+    } else {
+      ctx.fillStyle = isFlash ? '#ffffff' : (sid === 'cyber' || sid === 'stealth' ? '#0284c7' : sid === 'crimson' ? '#991b1b' : '#eab308');
+      ctx.fillRect(-waistW - 0.8, -26.5 + idleBob, (waistW + 0.8) * 2, 4.2);
+      ctx.fillStyle = isFlash ? '#ffffff' : (sid === 'cyber' || sid === 'stealth' ? '#7dd3fc' : sid === 'crimson' ? '#fca5a5' : '#fef08a');
+      ctx.fillRect(-2.6, -27.2 + idleBob, 5.2, 5.6);
     }
-    ctx.fillStyle = art.buckle;
-    ctx.fillRect(-1.2, -27.2 + idleBob, 5.2, belt + 1.2);
   }
 
   function paintHead(ctx, suit, rimColor, isFlash, headY, isBlinking, stunned) {
-    const art = getSuitArt(suit), sid = suit.id, isFemale = suit.gender === 'female';
+    const { sid, isFemale, isBatwoman, isBatgirl, isRoseShadow } = getSuitFlags(suit);
     const headR = isFemale ? 9.0 : 9.8;
-    const ink = color => isFlash ? '#ffffff' : color;
-    ctx.lineJoin = 'miter';
-    // Ears first. The skull then covers their roots, so ears and cowl read as one shape.
-    if (art.ears) for (const ear of art.ears) inkFacet(ctx, ink(art.cowl), ear, isFlash ? null : rimColor, headY, 1.3);
-    ctx.fillStyle = ink(art.cowl);
+    // Head base fill + moonlight rim outline
+    const headCol = isFlash ? '#ffffff'
+      : isBatwoman ? '#0f111a'
+      : isBatgirl ? '#2e1065'
+      : isRoseShadow ? '#f2c9ac'
+      : sid === 'stealth' ? '#cbd5e1'
+      : sid === 'crimson' ? '#090d16'
+      : sid === 'cyber' ? '#0f172a'
+      : '#0f172a';
+    ctx.fillStyle = headCol;
     ctx.beginPath();
     ctx.arc(0, headY, headR, 0, Math.PI * 2);
     ctx.fill();
-    if (isFlash) return;
-
-    // Moonlight on the back of the head, where a dark cowl meets a dark city.
     ctx.strokeStyle = rimColor;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(0, headY, headR, Math.PI * .72, Math.PI * 1.12);
+    ctx.lineWidth = 1.3;
     ctx.stroke();
-    const eyeColor = stunned ? '#ff4b45' : art.eye;
+    if (!isFlash && !isRoseShadow) {
+      ctx.fillStyle = sid === 'stealth' ? '#889db8' : 'rgba(216,228,255,.23)';
+      ctx.beginPath();
+      ctx.moveTo(-8, headY - 3);
+      ctx.quadraticCurveTo(-6, headY - 10, 3, headY - 8);
+      ctx.lineTo(-4, headY - 4);
+      ctx.lineTo(-6, headY + 4);
+      ctx.fill();
+    }
 
-    if (sid === 'rose_shadow') {
+    if (isBatwoman && !isFlash) {
+      // Batwoman: sharp black/crimson-rimmed bat ears + open lower face
+      ctx.fillStyle = '#0f111a';
+      ctx.beginPath();
+      ctx.moveTo(-7, headY - 5); ctx.lineTo(-9.5, headY - 18.5); ctx.lineTo(-2, headY - 8);
+      ctx.moveTo(2, headY - 8); ctx.lineTo(9.5, headY - 18.5); ctx.lineTo(7, headY - 5);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.72)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.fillStyle = '#f2c9ac';
+      ctx.beginPath();
+      ctx.moveTo(0.5, headY + 1.8); ctx.lineTo(8.5, headY + 1.8); ctx.quadraticCurveTo(7.5, headY + 8.8, 0.5, headY + 8.8);
+      ctx.closePath();
+      ctx.fill();
+    } else if (isBatgirl && !isFlash) {
+      // Batgirl: violet bat ears with gold rim + open lower face
+      ctx.fillStyle = '#2e1065';
+      ctx.beginPath();
+      ctx.moveTo(-7, headY - 5); ctx.lineTo(-9, headY - 17.5); ctx.lineTo(-2, headY - 8);
+      ctx.moveTo(2, headY - 8); ctx.lineTo(9, headY - 17.5); ctx.lineTo(7, headY - 5);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.65)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.fillStyle = '#f2c9ac';
+      ctx.beginPath();
+      ctx.moveTo(0.5, headY + 1.8); ctx.lineTo(8.5, headY + 1.8); ctx.quadraticCurveTo(7.5, headY + 8.8, 0.5, headY + 8.8);
+      ctx.closePath();
+      ctx.fill();
+    } else if (isRoseShadow && !isFlash) {
       // Pearl fringe continues the ponytail across the mask.
       ctx.fillStyle = '#ffe3f1';
       ctx.beginPath();
-      ctx.arc(-.5, headY - .5, headR + .8, Math.PI * .7, Math.PI * 1.9);
-      ctx.lineTo(5.4, headY - 5.4);
-      ctx.lineTo(3, headY - 1.4);
-      ctx.lineTo(-.4, headY - 4.6);
-      ctx.lineTo(-3.6, headY + 6);
+      ctx.arc(-0.5, headY - 0.5, headR + 0.6, Math.PI * 0.72, Math.PI * 1.92);
+      ctx.lineTo(2, headY - 4);
       ctx.closePath();
       ctx.fill();
       ctx.strokeStyle = rimColor;
       ctx.lineWidth = 1.2;
       ctx.stroke();
-      inkFacet(ctx, '#160b22', [-.8,-4, 9.8,-4.8, 9.8,.8, 5.8,1.8, 3.6,.6, 0,1], null, headY);
-    } else {
-      inkFacet(ctx, art.brow, [-7.4,-2.6, -5.4,-8, 1.8,-8.6, 6.8,-6, 2,-5.4, -3.8,-4.2, -5.8,2], null, headY);
-    }
-
-    if (sid === 'cyber') {
-      // A helmet: jaw guard below, and one chevron of light across the face.
-      inkFacet(ctx, art.plane, [1,3, 5,3.8, 10.2,1.2, 10,5.4, 7,9.8, 2.4,9.4], art.edge, headY, 1);
-      inkFacet(ctx, eyeColor, [-1.6,-4.2, 4.8,-1.8, 11.2,-5, 10.8,-.6, 5,2.2, -.8,-.8], null, headY);
-      if (!stunned) inkFacet(ctx, '#f0fbff', [1,-2, 5,-.4, 10.6,-3.4, 10.4,-1.8, 5,1, 1,-.7], null, headY);
-      return;
-    }
-    if (sid === 'crimson') {
-      // The mask covers the whole face. Only the planes of the jaw catch light.
-      inkFacet(ctx, art.cowl, [2,0, 11,.6, 9.8,6, 7.2,10.4, 3,9.8], null, headY);
-      inkFacet(ctx, art.brow, [3.4,3.2, 10.2,2, 9,6, 6.8,9.2, 5.4,5.8], null, headY);
-    } else if (isFemale) {
-      inkFacet(ctx, art.skin, FEMALE_FACE, null, headY);
-      inkFacet(ctx, art.lips, [5.4,5, 8.4,4.7, 7.4,6.6, 5.8,6.5], null, headY);
-      if (art.ears) inkFacet(ctx, art.cowl, [2.4,-2, 10,-.6, 9.4,1.6, 6.6,1.7, 4.6,3, 1,2.4], null, headY);
-    } else {
-      // Square bare jaw under a cowl that ends in a point over the nose.
-      inkFacet(ctx, art.skin, [1,1.6, 9.6,1.2, 9.9,5.4, 8.2,10, 3,10.2], null, headY);
-      inkFacet(ctx, '#c4957a', [1,1.6, 4,3, 4.8,10.1, 3,10.2], null, headY);
-      ctx.fillStyle = '#7d4d3d';
-      ctx.fillRect(5.8, headY + 5.2, 3.6, 1.2);
-      inkFacet(ctx, art.cowl, [2,-3, 9.4,-3.4, 11.6,1.2, 8.6,2.4, 6,1.8, 3.8,3.4, 0,3], null, headY);
-    }
-    if (sid === 'stealth') {
-      // Snow goggles: a dark strap with one glowing pane.
-      inkFacet(ctx, art.focus, [-9.6,-3.4, 10.6,-5.4, 11.2,1.4, -9.2,1.4], null, headY);
-      inkFacet(ctx, eyeColor, [2,-3.4, 10.4,-4.2, 10,-.2, 6.6,.6, 2.6,-.2], null, headY);
-      inkFacet(ctx, '#f0fbff', [3.4,-3, 6.2,-3.3, 4.6,-.8], null, headY);
-      return;
-    }
-    if (isFemale && isBlinking) return;
-    // Fierce lenses, wide enough to stay two pixels high on a phone.
-    inkFacet(ctx, eyeColor, isFemale ? [1.8,-1.2, 8.8,-4, 7.6,.2, 4.2,.8] : [1.8,-1.4, 9.4,-4.6, 8.2,0, 4,.7], null, headY);
-  }
-
-  // One flat limb segment with a lit upper edge.
-  function inkLimb(ax, ay, bx, by, wa, wb, fill, edge) {
-    const dx = bx - ax, dy = by - ay, n = 1 / (Math.sqrt(dx * dx + dy * dy) || 1), nx = dy * n, ny = -dx * n;
-    ctx.beginPath();
-    ctx.moveTo(ax + nx * wa, ay + ny * wa);
-    ctx.lineTo(bx + nx * wb, by + ny * wb);
-    ctx.lineTo(bx - nx * wb, by - ny * wb);
-    ctx.lineTo(ax - nx * wa, ay - ny * wa);
-    ctx.closePath();
-    ctx.fillStyle = fill;
-    ctx.fill();
-    if (edge) {
-      ctx.strokeStyle = edge;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    }
-  }
-
-  // Upper arm in the suit's cloth, then gauntlet and fist. size grows the fist at full reach.
-  // finSide turns the fins up (1) or down and outwards (-1).
-  function drawArm(art, isFlash, shX, shY, elbX, elbY, handX, handY, width, size, fist, finSide) {
-    inkLimb(shX, shY, elbX, elbY, width, width - .3, isFlash ? '#ffffff' : art.body, isFlash ? null : art.edge);
-    const angle = Math.atan2(handY - elbY, handX - elbX);
-    inkLimb(elbX, elbY, handX, handY, width - .4, width - .2, isFlash ? '#ffffff' : art.glove, null);
-    ctx.save();
-    ctx.translate(handX, handY);
-    ctx.rotate(angle);
-    ctx.save();
-    ctx.translate(-7, 0);
-    ctx.scale(1, finSide);
-    inkFacet(ctx, isFlash ? '#ffffff' : art.guard, art.gauntlet);
-    ctx.restore();
-    ctx.scale(size, size);
-    inkFacet(ctx, isFlash ? '#ffffff' : fist, FIST, isFlash ? null : art.rim, 0, 1);
-    ctx.restore();
-  }
-
-  // The striking arm. Same length and timing as the hit itself: the fist is where the blow lands.
-  function drawStrikeArm(f, suit, idleBob, punch, fistColor) {
-    const art = getSuitArt(suit), isFlash = f.flashWhite > 0, strike = swingClass(f);
-    const width = suit.gender === 'female' ? 2.5 : 3.1;
-    const handX = 18 + (strike === 2 ? 23 : strike === 1 ? 19 : 16) * punch;
-    const handY = -39 + idleBob + (strike === 2 ? -6 : strike === 1 ? 9 : 3) * punch;
-    // The other hand stays up on guard, behind the blow.
-    inkLimb(-8, -41 + idleBob, -11.5, -33 + idleBob, 2.4, 2.2, isFlash ? '#ffffff' : art.body, isFlash ? null : art.edge);
-    inkLimb(-11.5, -33 + idleBob, -6, -37 + idleBob, 2.3, 2.5, isFlash ? '#ffffff' : art.glove, null);
-    drawArm(art, isFlash, 8, -42 + idleBob, (8 + handX) / 2, handY + 6 * (1 - punch), handX, handY, width, 1 + .32 * punch, fistColor, 1);
-  }
-
-  // --- Capes, wing and scarf. d: speed drag, w: wave, a: air lift, y: breathing. ---
-  const CAPES = {
-    vigilante(d, w, a, y) {
-      ctx.moveTo(-6, -46 + y);
-      ctx.quadraticCurveTo(-19 - d * .7, -26 + a * .5, -31 - d, -6 + w + a);
-      ctx.quadraticCurveTo(-24 - d * .5, -14 + a * .4, -19.5 - d * .3, -2.5 + w * .5 + a * .4);
-      ctx.quadraticCurveTo(-13.5, -13 + a * .3, -9, -3 + a * .2);
-      ctx.lineTo(-3, -20);
-    },
-    cyber(d, w, a, y) {
-      // Two stiff tails with air between them.
-      ctx.moveTo(-9, -45 + y);
-      ctx.lineTo(-35 - d, -25 + w * .6 + a);
-      ctx.lineTo(-31 - d * .9, -15 + w * .5 + a * .8);
-      ctx.lineTo(-10, -30 + y);
-      ctx.lineTo(-24 - d * .55, -5 + w * .4 + a * .5);
-      ctx.lineTo(-16 - d * .4, -2 + a * .4);
-      ctx.lineTo(-4, -21);
-    },
-    stealth(d, w, a, y) {
-      // Heavy cloth, cut straight above the boots.
-      ctx.moveTo(-13, -44 + y);
-      ctx.lineTo(-22 - d * .5, -33 + a * .3);
-      ctx.lineTo(-28 - d, -12 + w * .7 + a);
-      ctx.lineTo(-12 - d * .4, -6.5 + w * .3 + a * .4);
-      ctx.lineTo(-4, -21);
-    },
-    dark89(d, w, a, y) {
-      // The bell also closes in front of the body, and opens when the fighter runs.
-      const front = Math.max(-2, 13.5 - d * .9);
-      ctx.moveTo(-13, -42 + y);
-      ctx.quadraticCurveTo(-27 - d * .75, -25 + a * .5, -36 - d, -4 + w + a);
-      ctx.quadraticCurveTo(-29 - d * .6, -11 + a * .4, -25 - d * .45, -2 + w * .5 + a * .4);
-      ctx.quadraticCurveTo(-19, -11 + a * .3, -14, -1.5 + a * .2);
-      ctx.quadraticCurveTo(-8, -10, front - 9, -2.5 + a * .15);
-      ctx.quadraticCurveTo(front - 4, -10, front + 2, -5 + a * .2);
-      ctx.lineTo(12, -36 + y);
-    },
-    batwoman(d, w, a, y) {
-      // Swallow tail: two long points and a deep cut.
-      ctx.moveTo(-6, -45 + y);
-      ctx.quadraticCurveTo(-20 - d * .7, -28 + a * .5, -33 - d, -4 + w + a);
-      ctx.quadraticCurveTo(-24 - d * .6, -11 + a * .5, -19 - d * .3, -19 + w * .4 + a * .4);
-      ctx.quadraticCurveTo(-17 - d * .2, -9 + a * .3, -10 - d * .1, -1.5 + a * .2);
-      ctx.lineTo(-4, -22);
-    },
-    batgirl(d, w, a, y) {
-      // Short and wide.
-      ctx.moveTo(-7, -45 + y);
-      ctx.quadraticCurveTo(-20 - d * .7, -38 + a * .4, -35 - d, -21 + w + a);
-      ctx.quadraticCurveTo(-27 - d * .6, -23 + a * .5, -25 - d * .5, -12.5 + w * .6 + a * .5);
-      ctx.quadraticCurveTo(-18 - d * .3, -20 + a * .3, -13, -10 + a * .3);
-      ctx.lineTo(-4, -23);
-    },
-    crimson(d, w, a, y) {
-      // Stiff glider wing with straight spars.
-      ctx.moveTo(-5, -44 + y);
-      ctx.lineTo(-22 - d * .5, -46 + a * .3 + w * .2);
-      ctx.lineTo(-39 - d * .85, -36 + w * .45 + a * .75);
-      ctx.quadraticCurveTo(-29 - d * .6, -33 + w * .3, -29 - d * .55, -23 + w * .3 + a * .5);
-      ctx.quadraticCurveTo(-20 - d * .35, -28 + a * .2, -18 - d * .3, -15 + w * .2 + a * .3);
-      ctx.quadraticCurveTo(-11, -24 + y, -5, -25 + y);
-    }
-  };
-
-  function drawCape(f, suit, art, isFlash, nowMs, rx, idleBob, d, vdx, vdy) {
-    const sid = suit.id, w = Math.sin(nowMs * 0.015 + rx * 0.05) * 5.5;
-    const a = f.grounded ? 0 : Math.max(-14, Math.min(18, -f.vy * 0.032));
-    if (sid === 'rose_shadow') {
-      drawScarf(art, isFlash, w, a, idleBob, d, vdx, vdy);
-      return;
-    }
-    const shape = CAPES[sid] || CAPES.vigilante;
-    if (!isFlash && (sid === 'batwoman' || sid === 'batgirl')) {
-      // The lining shows below the hem, one flat colour.
-      ctx.fillStyle = sid === 'batwoman' ? '#c81f1f' : '#d1930f';
-      ctx.save();
-      ctx.translate(3.4, 2);
+      ctx.fillStyle = '#0f172a';
       ctx.beginPath();
-      shape(d * .9, w * .85, a * .85, idleBob);
+      ctx.roundRect(0, headY - 4.2, 9.2, 4.4, 2.0);
+      ctx.fill();
+    }
+
+    // Sculpted lower jawline for Vigilante & 1989 Dark Knight (NOT Batman Beyond — Beyond has full black cowl!)
+    if (!isFlash && (sid === 'vigilante' || sid === 'dark89')) {
+      ctx.fillStyle = '#e2bfa3';
+      ctx.beginPath();
+      ctx.moveTo(1, headY + 2);
+      ctx.lineTo(9.0, headY + 2);
+      ctx.quadraticCurveTo(8.2, headY + 9.2, 1, headY + 9.2);
       ctx.closePath();
       ctx.fill();
-      ctx.restore();
     }
-    ctx.fillStyle = isFlash ? '#ffffff' : sid === 'crimson' ? '#cf2525' : suit.cape;
-    ctx.beginPath();
-    shape(d, w, a, idleBob);
-    ctx.closePath();
-    ctx.fill();
-    if (isFlash) return;
-    ctx.strokeStyle = f.isBoss ? '#facc15' : art.edge;
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-    if (sid === 'crimson') {
-      ctx.strokeStyle = art.cowl;
-      ctx.lineWidth = 1.6;
+
+    if (isFemale) {
+      if (!isBlinking && !isFlash) {
+        const eye = stunned ? '#ef4444' : isBatwoman ? '#fff' : isBatgirl ? '#fef08a' : '#f472b6';
+        inkFacet(ctx, eye, [1,headY-1,8,headY-3.5,6.5,headY+.4,4,headY+.8], '#170d27');
+      }
+    } else if (sid === 'cyber') {
+      // Swept-back angular cyber tech-fins + cyan LED visor
+      ctx.fillStyle = isFlash ? '#ffffff' : '#0f172a';
       ctx.beginPath();
-      ctx.moveTo(-29 - d * .55, -23 + w * .3 + a * .5);
-      ctx.lineTo(-22 - d * .5, -45 + a * .3 + w * .2);
-      ctx.lineTo(-18 - d * .3, -15 + w * .2 + a * .3);
+      ctx.moveTo(-5.5, headY - 6); ctx.lineTo(-13.5, headY - 17); ctx.lineTo(-1.5, headY - 9);
+      ctx.moveTo(1, headY - 8); ctx.lineTo(-4.5, headY - 17); ctx.lineTo(5.5, headY - 8);
+      ctx.fill();
+      ctx.strokeStyle = rimColor;
+      ctx.lineWidth = 1.1;
       ctx.stroke();
+      ctx.fillStyle = stunned ? '#ef4444' : '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(0, headY - 3.0); ctx.lineTo(10.0, headY - 4.0); ctx.lineTo(9.2, headY + 0.4); ctx.lineTo(1, headY + 0.4);
+      ctx.closePath();
+      ctx.fill();
+    } else if (sid === 'crimson') {
+      // Batman Beyond: FULL matte-black cowl + sharp pointed black bat ears + narrow glowing WHITE eyes!
+      ctx.fillStyle = isFlash ? '#ffffff' : '#090d16';
+      ctx.beginPath();
+      ctx.moveTo(-7.5, headY - 5.5); ctx.lineTo(-10.5, headY - 20); ctx.lineTo(-2, headY - 9);
+      ctx.moveTo(2, headY - 9); ctx.lineTo(10.5, headY - 20); ctx.lineTo(7.5, headY - 5.5);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.fillStyle = stunned ? '#ef4444' : '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(1.8, headY - 2.2); ctx.lineTo(8.8, headY - 3.6); ctx.lineTo(7.2, headY + 0.3);
+      ctx.closePath();
+      ctx.fill();
+    } else if (sid === 'dark89') {
+      // 1989 Dark Knight: classic sharp matte-black cowl ears with rim-light + crisp comic eyes
+      ctx.fillStyle = isFlash ? '#ffffff' : '#0b0f19';
+      ctx.beginPath();
+      ctx.moveTo(-7.5, headY - 5.5); ctx.lineTo(-9.8, headY - 20); ctx.lineTo(-2.5, headY - 9);
+      ctx.moveTo(2.5, headY - 9); ctx.lineTo(9.8, headY - 20); ctx.lineTo(7.5, headY - 5.5);
+      ctx.fill();
+      ctx.strokeStyle = rimColor;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.fillStyle = stunned ? '#ef4444' : '#fef08a';
+      ctx.beginPath();
+      ctx.moveTo(1.8, headY - 2.0); ctx.lineTo(8.5, headY - 3.3); ctx.lineTo(7.0, headY + 0.5);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      // Night Vigilante & Arctic Stealth: classic sharp cowl ears with rim-light + narrow fierce eyes
+      ctx.fillStyle = isFlash ? '#ffffff' : (sid === 'stealth' ? '#94a3b8' : '#0f172a');
+      ctx.beginPath();
+      ctx.moveTo(-7.5, headY - 5.5); ctx.lineTo(-9.5, headY - 19.5); ctx.lineTo(-2.5, headY - 9);
+      ctx.moveTo(2.5, headY - 9); ctx.lineTo(9.5, headY - 19.5); ctx.lineTo(7.5, headY - 5.5);
+      ctx.fill();
+      ctx.strokeStyle = rimColor;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.fillStyle = stunned ? '#ef4444' : (sid === 'stealth' ? '#38bdf8' : '#ffffff');
+      ctx.beginPath();
+      ctx.moveTo(1.8, headY - 2.2); ctx.lineTo(8.5, headY - 3.5); ctx.lineTo(7.0, headY + 0.3);
+      ctx.closePath();
+      ctx.fill();
     }
   }
 
-  // A flat silk band with two pointed ends.
-  function drawScarf(art, isFlash, w, a, y, d, vdx, vdy) {
-    const x1 = -17 - d * .65 + vdx * .6, y1 = -50 + w * .5 + a * .35 + vdy * .6;
-    const x2 = -37 - d * 1.05 + vdx * 1.2, y2 = -43 + w * .45 + a * .6 + vdy * 1.2;
-    const x3 = -30 - d * .9 + vdx, y3 = -30 + w * .7 + a * .5 + vdy;
-    ctx.fillStyle = isFlash ? '#ffffff' : art.belt;
-    ctx.beginPath();
-    ctx.moveTo(-3, -48 + y);
-    ctx.quadraticCurveTo(x1, y1 - 2, x2, y2);
-    ctx.lineTo(x2 + 5, y2 + 4);
-    ctx.quadraticCurveTo(x1 + 2, y1 + 5, -8, -42.5 + y);
-    ctx.quadraticCurveTo(x1 + 3, y1 + 9, x3, y3);
-    ctx.lineTo(x3 + 7, y3 + 2);
-    ctx.quadraticCurveTo(x1 + 7, y1 + 13, -2, -42 + y);
-    ctx.closePath();
-    ctx.fill();
-    if (isFlash) return;
-    ctx.strokeStyle = '#ffc4de';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(-3, -48 + y);
-    ctx.quadraticCurveTo(x1, y1 - 2, x2, y2);
-    ctx.stroke();
-  }
+  const guardProfiles = {
+    stealth: [-4,-2,0,-6,5,-7,8,-3,3,4,-2,3],
+    cyber: [-3,0,-4,-7,0,-4,4,-8,8,-4,2,3],
+    crimson: [-2,1,-6,-6,0,-3,5,-6,7,-3,2,3],
+    dark89: [-4,0,-7,-7,-2,-4,-3,-9,1,-5,5,-7,8,-3,3,4],
+    vigilante: [-3,0,-5,-5,0,-3,1,-6,7,-3,2,3],
+  };
 
-  function drawLegs(f, suit, art, isFlash, rimColor, runPhase, isMoving, speedRatio, idleBob) {
+  function drawCapeFighter(f, nowMs, rx, runPhase, isMoving, speedRatio, idleBob, vdx, vdy, effectiveAccent) {
+    const suit = f.costume || COSTUMES[0];
+    const isFlash = f.flashWhite > 0;
+    const { sid, isFemale, isBatwoman, isBatgirl, isRoseShadow } = getSuitFlags(suit);
+    const bodySuitColor = suit.suit;
+    const rimColor = isFlash ? '#ffffff'
+      : isRoseShadow ? 'rgba(244, 114, 182, 0.58)'
+      : (isBatwoman || sid === 'crimson') ? 'rgba(239, 68, 68, 0.62)'
+      : isBatgirl ? 'rgba(250, 204, 21, 0.58)'
+      : (sid === 'cyber' || sid === 'stealth') ? 'rgba(56, 189, 248, 0.55)'
+      : 'rgba(148, 163, 184, 0.52)';
+    const earsStyle = f.batEars || (sid === 'cyber' ? 'beyond' : sid === 'crimson' ? 'tactical' : 'classic');
+    const emblemStyle = f.batEmblem || 'wing';
+    // --- 1. CHARACTER-SPECIFIC CAPE / GLIDER WINGS / WHIP / SCARF (with Verlet Spring Secondary Motion) ---
+    const capeWave = Math.sin(nowMs * 0.015 + rx * 0.05) * 5.5;
+    const airFlare = f.grounded ? 0 : Math.max(-14, Math.min(18, -f.vy * 0.032));
+    const spdDrag = Math.abs(f.vx) * 0.026 + (f.dashTimer > 0 ? 13 : 0);
+    if (isRoseShadow) {
+      // Rose Vigilante: flowing silk rose-gold scarf driven by Verlet spring motion
+      ctx.strokeStyle = isFlash ? '#ffffff' : '#db2777';
+      ctx.lineWidth = 4.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-4, -45 + idleBob);
+      ctx.bezierCurveTo(-17 - spdDrag * 0.65 + vdx * 0.6, -49 + capeWave * 0.5 + airFlare * 0.35 + vdy * 0.6, -27 - spdDrag * 0.9 + vdx, -37 + capeWave * 0.7 + airFlare * 0.5 + vdy, -34 - spdDrag * 1.05 + vdx * 1.2, -41 + capeWave * 0.45 + airFlare * 0.6 + vdy * 1.2);
+      ctx.stroke();
+      ctx.strokeStyle = isFlash ? '#ffffff' : '#fbcfe8';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    } else if (sid === 'crimson') {
+      // Batman Beyond: sleek swept-back scalloped bat-glider wing
+      ctx.fillStyle = isFlash ? '#ffffff' : 'rgba(220, 38, 38, 0.88)';
+      ctx.beginPath();
+      ctx.moveTo(-5, -43 + idleBob);
+      ctx.quadraticCurveTo(-18 - spdDrag * 0.5, -45 + airFlare * 0.3, -32 - spdDrag * 0.85, -31 + capeWave * 0.45 + airFlare * 0.75);
+      ctx.quadraticCurveTo(-24 - spdDrag * 0.5, -24 + capeWave * 0.3, -22 - spdDrag * 0.45, -16 + capeWave * 0.25 + airFlare * 0.4);
+      ctx.quadraticCurveTo(-14 - spdDrag * 0.25, -23 + idleBob, -11, -18 + idleBob);
+      ctx.quadraticCurveTo(-8, -23 + idleBob, -6, -24 + idleBob);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = isFlash ? '#ffffff' : '#fca5a5';
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+      ctx.strokeStyle = isFlash ? '#ffffff' : '#090d16';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-22 - spdDrag * .45, -17 + capeWave * .25 + airFlare * .4);
+      ctx.lineTo(-5, -42 + idleBob);
+      ctx.quadraticCurveTo(-18 - spdDrag * 0.45, -41 + airFlare * 0.3, -30 - spdDrag * 0.8, -30 + capeWave * 0.4 + airFlare * 0.7);
+      ctx.stroke();
+    } else if (isBatwoman) {
+      // Batwoman: dramatic scalloped matte-black cape with glowing crimson inner lining
+      ctx.fillStyle = isFlash ? '#ffffff' : '#b91c1c';
+      ctx.beginPath();
+      ctx.moveTo(-4, -44 + idleBob);
+      ctx.quadraticCurveTo(-18 - spdDrag * 0.6, -26 + airFlare * 0.45, -26 - spdDrag * 0.85, -7 + capeWave * 0.8 + airFlare * 0.7);
+      ctx.lineTo(-14 - spdDrag * 0.3, -9 + airFlare * 0.3);
+      ctx.lineTo(-4, -20);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = isFlash ? '#ffffff' : '#0b0d14';
+      ctx.beginPath();
+      ctx.moveTo(-6, -45 + idleBob);
+      ctx.quadraticCurveTo(-21 - spdDrag * 0.7, -27 + airFlare * 0.5, -32 - spdDrag, -8 + capeWave + airFlare);
+      ctx.quadraticCurveTo(-24 - spdDrag * 0.5, -14 + airFlare * 0.4, -19 - spdDrag * 0.3, -5 + capeWave * 0.5 + airFlare * 0.4);
+      ctx.quadraticCurveTo(-13, -13 + airFlare * 0.3, -8, -7 + airFlare * 0.2);
+      ctx.lineTo(-5, -22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = rimColor;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = isFlash ? '#ffffff' : suit.cape;
+      ctx.beginPath();
+      if (sid === 'cyber') {
+        // Cyber Knight: sleek split tactical tech-cloak with angular cut
+        ctx.moveTo(-6, -45 + idleBob);
+        ctx.lineTo(-28 - spdDrag, -16 + capeWave * 0.6 + airFlare);
+        ctx.lineTo(-22 - spdDrag * 0.7, -5 + airFlare * 0.5);
+        ctx.lineTo(-14, -14 + airFlare * 0.3);
+        ctx.lineTo(-5, -22);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = isFlash ? '#ffffff' : '#38bdf8';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      } else if (sid === 'stealth') {
+        // Arctic Stealth: full-width tactical winter cloak with crisp cyan rim-light
+        ctx.moveTo(-6, -45 + idleBob);
+        ctx.quadraticCurveTo(-22 - spdDrag * 0.7, -27 + airFlare * 0.5, -32 - spdDrag, -7 + capeWave + airFlare);
+        ctx.lineTo(-21 - spdDrag * 0.45, -5 + airFlare * 0.4);
+        ctx.lineTo(-12, -13 + airFlare * 0.25);
+        ctx.lineTo(-5, -22);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = rimColor;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      } else if (isBatgirl) {
+        // Batgirl: scalloped midnight-violet cape with gold inner lining
+        ctx.fillStyle = isFlash ? '#ffffff' : '#ca8a04';
+        ctx.beginPath();
+        ctx.moveTo(-4, -44 + idleBob);
+        ctx.quadraticCurveTo(-17 - spdDrag * 0.55, -26 + airFlare * 0.45, -25 - spdDrag * 0.8, -8 + capeWave * 0.75 + airFlare * 0.65);
+        ctx.lineTo(-12, -12 + airFlare * 0.3);
+        ctx.lineTo(-4, -22);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = isFlash ? '#ffffff' : suit.cape;
+        ctx.beginPath();
+        ctx.moveTo(-6, -45 + idleBob);
+        ctx.quadraticCurveTo(-22 - spdDrag * 0.7, -27 + airFlare * 0.5, -31 - spdDrag, -7 + capeWave + airFlare);
+        ctx.quadraticCurveTo(-22 - spdDrag * 0.4, -12 + airFlare * 0.35, -16, -6 + airFlare * 0.3);
+        ctx.lineTo(-5, -21);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = rimColor;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      } else if (sid === 'dark89') {
+        // 1989 Dark Knight: wide classic scalloped matte-obsidian mantle with moonlight rim-light
+        ctx.moveTo(-6, -45 + idleBob);
+        ctx.quadraticCurveTo(-24 - spdDrag * 0.75, -27 + airFlare * 0.5, -34 - spdDrag, -6 + capeWave + airFlare);
+        ctx.quadraticCurveTo(-25 - spdDrag * 0.5, -12 + airFlare * 0.4, -20 - spdDrag * 0.3, -4 + capeWave * 0.5 + airFlare * 0.4);
+        ctx.quadraticCurveTo(-13, -12 + airFlare * 0.3, -8, -5 + airFlare * 0.2);
+        ctx.lineTo(-5, -21);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = rimColor;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      } else {
+        // Night Vigilante: classic scalloped 3-point Batman bat-wing cape
+        ctx.moveTo(-6, -45 + idleBob);
+        ctx.quadraticCurveTo(-19 - spdDrag * 0.7, -26 + airFlare * 0.5, -31 - spdDrag, -7 + capeWave + airFlare);
+        ctx.quadraticCurveTo(-24 - spdDrag * 0.5, -13 + airFlare * 0.4, -19 - spdDrag * 0.3, -4 + capeWave * 0.5 + airFlare * 0.4);
+        ctx.quadraticCurveTo(-13, -12 + airFlare * 0.3, -9, -5 + airFlare * 0.2);
+        ctx.lineTo(-4, -20);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = isFlash ? '#ffffff' : (f.isBoss ? '#facc15' : rimColor);
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
+
     // Ground the boots independently of torso bob and bend the knees on the passing step.
-    const sid = suit.id, isFemale = suit.gender === 'female';
     const stride = isMoving ? Math.sin(runPhase) * speedRatio : 0;
     const lift = isMoving ? Math.cos(runPhase) * speedRatio : 0;
-    const hipY = -23 + idleBob, w = art.leg, toe = art.toe;
+    const stance = sid === 'crimson' ? 16 : sid === 'dark89' ? 11 : 14;
+    const cuff = isFlash ? '#fff' : sid === 'vigilante' ? '#96a9bf' : suit.accent;
+    const boot = isFlash ? '#fff' : isBatgirl ? '#cc8616' : isRoseShadow ? '#f7e2f3' : sid === 'stealth' ? '#93aec6' : sid === 'cyber' ? '#203955' : '#101528';
+    const hipY = -23 + idleBob;
+    ctx.save();
+    ctx.lineJoin = 'round';
     for (let side = -1; side <= 1; side += 2) {
       const front = side > 0;
       const hip = side * (isFemale ? 3 : 4);
-      const foot = side * (f.grounded ? art.stance * (1 - speedRatio) + stride * 15 : 11);
+      const foot = side * (f.grounded ? stance * (1 - speedRatio) + stride * 15 : 11);
       const sole = !f.grounded ? (front ? -6 : -3) : -Math.max(0, side * lift) * 9;
       const knee = (foot + hip) / 2 + (front ? 5 : 2) + (f.grounded ? 0 : 3);
       const kneeY = (hipY + sole) / 2 - 1;
-      ctx.fillStyle = isFlash ? '#ffffff' : front ? art.body : art.deep;
-      ctx.strokeStyle = isFlash ? '#ffffff' : art.edge;
+      const w = isFemale ? 3.1 : sid === 'crimson' ? 3.2 : sid === 'stealth' ? 5 : sid === 'dark89' ? 4.6 : 4;
+      const toe = sid === 'crimson' ? 8 : sid === 'stealth' ? 7 : 6;
+      ctx.fillStyle = isFlash ? '#fff' : front ? bodySuitColor : '#101329';
+      ctx.strokeStyle = isFlash ? '#fff' : rimColor;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(hip - w, hipY - 2);
@@ -7747,7 +7804,7 @@
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = isFlash ? '#ffffff' : art.boot;
+      ctx.fillStyle = boot;
       ctx.beginPath();
       ctx.moveTo(knee - w, kneeY);
       ctx.lineTo(knee + w, kneeY - 1);
@@ -7760,113 +7817,188 @@
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      ctx.strokeStyle = isFlash ? '#ffffff' : art.cuff;
+      ctx.strokeStyle = cuff;
       ctx.lineWidth = 1.7;
       ctx.beginPath();
       ctx.moveTo(knee - w, kneeY);
       ctx.lineTo(knee + w, kneeY - 1);
       ctx.stroke();
     }
-  }
+    ctx.restore();
 
-  // Three different heads of hair: long waves, a short flick and a high ponytail.
-  function drawHair(sid, headY, capeWave, d, vdx, vdy) {
-    const long = sid === 'batwoman', tail = sid === 'rose_shadow';
-    const x = (long ? -33 : tail ? -36 : -24) - d * .55 + vdx * .7;
-    const y = headY + (long ? 15 - Math.min(9, d * .5) : tail ? -5 : 5) + capeWave * .6 + vdy * .8;
-    ctx.fillStyle = long ? '#a81c2e' : tail ? '#ebb5d5' : '#c2491a';
-    ctx.beginPath();
-    ctx.moveTo(-3, headY - 7);
-    if (long) {
-      ctx.bezierCurveTo(-19, headY - 13, x + 15, y - 1, x, y - 3);
-      ctx.quadraticCurveTo(x + 4, y + 4, x + 11, y + 1);
-      ctx.lineTo(x + 5, y + 9);
-      ctx.quadraticCurveTo(x + 13, y + 9, x + 17, y + 4);
-      ctx.lineTo(x + 16, y + 13);
-      ctx.quadraticCurveTo(-7, headY + 21, -3, headY + 7);
-    } else if (tail) {
-      ctx.bezierCurveTo(-17, headY - 22, x + 12, y + 3, x, y - 3);
-      ctx.quadraticCurveTo(x + 4, y + 6, x + 15, y + 2);
-      ctx.lineTo(x + 7, y + 8);
-      ctx.quadraticCurveTo(-15, y + 9, -4, headY + 3);
-    } else {
-      ctx.bezierCurveTo(-14, headY - 9, -11, headY + 8, x, y - 4);
-      ctx.quadraticCurveTo(x + 4, y + 7, -11, headY + 12);
-      ctx.quadraticCurveTo(-6, headY + 11, -3, headY + 7);
-    }
-    ctx.fill();
-    ctx.strokeStyle = long ? '#ff7a70' : tail ? '#fff5fd' : '#ffa157';
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.moveTo(-3, headY - 7);
-    if (long) ctx.bezierCurveTo(-19, headY - 13, x + 15, y - 1, x, y - 3);
-    else if (tail) ctx.bezierCurveTo(-17, headY - 22, x + 12, y + 3, x, y - 3);
-    else ctx.bezierCurveTo(-14, headY - 9, -11, headY + 8, x, y - 4);
-    ctx.stroke();
-  }
-
-  // Ears and emblem picked in the locker (male suits only, so female suits stay clean).
-  const PICKED_EARS = {
-    __proto__: null, // the name comes from other players: "constructor" must find nothing
-    arkham: [[-7.5,-6, -11.5,-23, -2.5,-9], [2.5,-9, 11.5,-23, 7.5,-6]],
-    beyond: [[-5.5,-7, -14.5,-19, -1,-9], [2,-9, -6,-19, 6.5,-7]],
-    tactical: [[-7.2,-7, -8.4,-12.5, -4,-8.5], [4,-8.5, 8.4,-12.5, 7.2,-7]]
-  };
-  const PICKED_BAT = [1.5,-38.5, 9,-40, 6.5,-34, 1.5,-32, -3.5,-34, -6,-40];
-  function drawPickedStyle(f, art, headY, idleBob, accent) {
-    if (f.batEmblem === 'oval') {
-      ctx.fillStyle = '#facc15';
-      ctx.beginPath();
-      ctx.ellipse(1.5, -36.6 + idleBob, 8, 4.8, 0, 0, Math.PI * 2);
-      ctx.fill();
-      inkFacet(ctx, '#0b0f19', [1.5,-38, 6.2,-37.6, 4.5,-34, 1.5,-33, -1.5,-34, -3.2,-37.6], null, idleBob);
-    } else if (f.batEmblem === 'neon') {
-      inkFacet(ctx, accent, PICKED_BAT, null, idleBob);
-    }
-    const ears = PICKED_EARS[f.batEars];
-    if (ears) for (const ear of ears) inkFacet(ctx, art.cowl, ear, art.rim, headY, 1.2);
-  }
-
-  function drawCapeFighter(f, nowMs, rx, runPhase, isMoving, speedRatio, idleBob, vdx, vdy, effectiveAccent) {
-    const suit = f.costume || COSTUMES[0], art = getSuitArt(suit), isFemale = suit.gender === 'female';
-    const isFlash = f.flashWhite > 0, rimColor = isFlash ? '#ffffff' : art.rim;
-    const drag = Math.abs(f.vx) * 0.026 + (f.dashTimer > 0 ? 13 : 0);
-    const headY = -53 + idleBob, width = isFemale ? 2.4 : 3;
-    ctx.lineJoin = 'miter';
-    drawCape(f, suit, art, isFlash, nowMs, rx, idleBob, drag, vdx, vdy);
-    drawLegs(f, suit, art, isFlash, rimColor, runPhase, isMoving, speedRatio, idleBob);
-
+    // --- 3. BACK ARM (2-Segment Connected Articulation) ---
+    const armW = isFemale ? 4.6 : 6.0;
+    const gloveCol = isFlash ? '#ffffff'
+      : (sid === 'cyber' || sid === 'stealth') ? '#0284c7'
+      : (sid === 'crimson' || isBatwoman) ? '#b91c1c'
+      : isBatgirl ? '#ca8a04'
+      : isRoseShadow ? '#be185d'
+      : '#1e293b';
     if (f.attackTimer <= 0) {
-      const swing = f.parryTimer > 0 ? -0.78 : (isMoving ? Math.sin(runPhase) * speedRatio * 0.525 : 0.16);
       ctx.save();
       ctx.translate(isFemale ? -8.5 : -10.5, -42 + idleBob);
-      ctx.rotate(swing);
-      inkLimb(0, 0, -1.5, 9.5, width, width - .2, isFlash ? '#ffffff' : art.deep, isFlash ? null : art.edge);
-      inkLimb(-1.5, 9.5, 1.5, 17, width - .2, width, isFlash ? '#ffffff' : art.glove, null);
+      ctx.rotate(f.parryTimer > 0 ? -0.78 : (isMoving ? stride * 0.525 : 0.16));
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = isFlash ? '#ffffff' : bodySuitColor;
+      ctx.lineWidth = armW;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-1.5, 9.5);
+      ctx.stroke();
+      ctx.strokeStyle = gloveCol;
+      ctx.lineWidth = armW - 0.3;
+      ctx.beginPath();
+      ctx.moveTo(-1.5, 9.5);
+      ctx.lineTo(1.5, 16.5);
+      ctx.stroke();
       ctx.restore();
     }
 
-    // The lobby shows its hero at twice the size of the stored pictures, so there it is drawn fresh.
     const layers = !isFlash && !f.closeUp && ctx.globalAlpha === 1 ? getSuitLayers(suit, rimColor) : null;
     if (layers) ctx.drawImage(layers.torso, -24, -56 + idleBob, 48, 38);
     else paintTorso(ctx, suit, rimColor, isFlash, idleBob);
 
+    // --- 5. 2-SEGMENT ARTICULATED FRONT GUARD ARM (Replaces floating boxing-glove blob!) ---
     if (f.attackTimer <= 0) {
-      // Front arm on guard, bent, fist at chin height.
       const armBob = Math.sin(nowMs * 0.008 + f.x * 0.04) * 1.4;
-      const elbX = isFemale ? 11 : 13.7, elbY = -33.5 + idleBob + armBob;
-      drawArm(art, isFlash, isFemale ? 7.2 : 9.2, -42 + idleBob, elbX, elbY,
-        elbX + (isFemale ? 4.9 : 5.6), -39 + idleBob + armBob * .8, width, isFemale ? .8 : 1, art.glove, -1); // fins away from the chest, so the emblem stays clear
+      const shX = isFemale ? 7.2 : 9.2;
+      const shY = -42 + idleBob;
+      const elbX = shX + (isFemale ? 3.8 : 4.5);
+      const elbY = -33.5 + idleBob + armBob;
+      const fstX = elbX + (isFemale ? 4.4 : 5.0);
+      const fstY = -38.5 + idleBob + armBob * 0.8;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      // Upper arm (suit color)
+      ctx.strokeStyle = isFlash ? '#ffffff' : (isRoseShadow ? '#e2e8f0' : bodySuitColor);
+      ctx.lineWidth = armW;
+      ctx.beginPath();
+      ctx.moveTo(shX, shY);
+      ctx.lineTo(elbX, elbY);
+      ctx.stroke();
+      // Forearm + gauntlet (angled martial-arts guard)
+      ctx.strokeStyle = gloveCol;
+      ctx.lineWidth = armW - 0.3;
+      ctx.beginPath();
+      ctx.moveTo(elbX, elbY);
+      ctx.lineTo(fstX, fstY);
+      ctx.stroke();
+      // Sleek gloved fist cap
+      ctx.fillStyle = gloveCol;
+      ctx.beginPath();
+      ctx.arc(fstX + 0.8, fstY - 0.4, armW * 0.52, 0, Math.PI * 2);
+      ctx.fill();
+      if (!isFlash && !isFemale) {
+        ctx.save();
+        ctx.translate(elbX, elbY);
+        ctx.rotate(Math.atan2(fstY - elbY, fstX - elbX));
+        inkFacet(ctx, boot, guardProfiles[sid] || guardProfiles.vigilante, cuff);
+        ctx.restore();
+      }
     }
 
-    if (isFemale && !isFlash) drawHair(suit.id, headY, Math.sin(nowMs * 0.015 + rx * 0.05) * 5.5, drag, vdx, vdy);
+    // --- 6. PROPORTIONED HEAD (r=9.0 female / 9.8 male), COWL, LAYERED HAIR, EARS & EYES ---
+    const headY = -53 + idleBob;
+
+    // Layered flowing hair behind head for female suits (driven by Verlet spring)
+    if (isFemale && !isFlash) {
+      const hairBase = isBatwoman ? '#991b32' : isBatgirl ? '#a93d14' : '#ebb5d5';
+      const hairHi = isBatwoman ? '#ff716b' : isBatgirl ? '#ff9247' : '#fff5fd';
+      const tailX = (isBatgirl ? -29 : -36) - spdDrag * 0.55 + vdx * 0.7;
+      const tailY = headY + (isRoseShadow ? -5 : isBatgirl ? 10 : 6) + capeWave * 0.6 + vdy * 0.8;
+      ctx.fillStyle = hairBase;
+      ctx.beginPath();
+      ctx.moveTo(-4, headY - 5);
+      ctx.bezierCurveTo(-17, headY - (isRoseShadow ? 21 : 7), tailX + 12, tailY + 4, tailX, tailY - 3);
+      ctx.quadraticCurveTo(tailX + 4, tailY + 6, tailX + 16, tailY + 1);
+      ctx.lineTo(tailX + 7, tailY + 6);
+      ctx.quadraticCurveTo(-15, tailY + 8, -4, headY + 3);
+      ctx.fill();
+      ctx.strokeStyle = hairHi;
+      ctx.lineWidth = 1.05;
+      ctx.beginPath();
+      ctx.moveTo(-4, headY - 5);
+      ctx.bezierCurveTo(-17, headY - (isRoseShadow ? 21 : 7), tailX + 12, tailY + 4, tailX, tailY - 3);
+      ctx.stroke();
+    }
+
     const isBlinking = f.grounded && !isMoving && f.stunTimer <= 0 && f.attackTimer <= 0 && ((nowMs + (rx * 17)) % 3800 < 110);
     if (layers && !isBlinking && f.stunTimer <= 0) {
       ctx.drawImage(layers.head, -24, -82 + idleBob, 48, 46);
     } else {
       paintHead(ctx, suit, rimColor, isFlash, headY, isBlinking, f.stunTimer > 0);
     }
-    if (!isFlash && !isFemale && (f.isPlayer || f.hasCustomStyle)) drawPickedStyle(f, art, headY, idleBob, effectiveAccent);
+
+    // Universal Batman Chest Emblem Overlay (male suits only; keeps female suits clean)
+    if (!isFlash && (f.isPlayer || f.hasCustomStyle) && !isFemale) {
+      if (emblemStyle === 'oval') {
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.ellipse(1.5, -36 + idleBob, 7.2, 4.0, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.moveTo(1.5, -38 + idleBob); ctx.lineTo(6.2, -37.6 + idleBob); ctx.lineTo(4.5, -34 + idleBob);
+        ctx.lineTo(1.5, -33 + idleBob); ctx.lineTo(-1.5, -34 + idleBob); ctx.lineTo(-3.2, -37.6 + idleBob);
+        ctx.closePath();
+        ctx.fill();
+      } else if (emblemStyle === 'neon') {
+        ctx.fillStyle = effectiveAccent;
+        ctx.beginPath();
+        ctx.moveTo(1.5, -38.5 + idleBob); ctx.lineTo(9, -40 + idleBob); ctx.lineTo(6.5, -34 + idleBob);
+        ctx.lineTo(1.5, -32 + idleBob); ctx.lineTo(-3.5, -34 + idleBob); ctx.lineTo(-6, -40 + idleBob);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // Custom Batman Ears Silhouette Accent for Player (male suits only!)
+    if (!isFlash && (f.isPlayer || f.hasCustomStyle) && !isFemale && earsStyle === 'arkham') {
+      ctx.fillStyle = '#0b1120';
+      ctx.beginPath();
+      ctx.moveTo(-7.5, headY - 6); ctx.lineTo(-11.5, headY - 23); ctx.lineTo(-2.5, headY - 9);
+      ctx.moveTo(2.5, headY - 9); ctx.lineTo(11.5, headY - 23); ctx.lineTo(7.5, headY - 6);
+      ctx.fill();
+    } else if (!isFlash && (f.isPlayer || f.hasCustomStyle) && !isFemale && earsStyle === 'beyond') {
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(-5.5, headY - 7); ctx.lineTo(-14.5, headY - 19); ctx.lineTo(-1, headY - 9);
+      ctx.moveTo(2, headY - 9); ctx.lineTo(-6, headY - 19); ctx.lineTo(6.5, headY - 7);
+      ctx.fill();
+    } else if (!isFlash && (f.isPlayer || f.hasCustomStyle) && !isFemale && earsStyle === 'tactical') {
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(-7.2, headY - 7); ctx.lineTo(-8.4, headY - 12.5); ctx.lineTo(-4.0, headY - 8.5);
+      ctx.moveTo(4.0, headY - 8.5); ctx.lineTo(8.4, headY - 12.5); ctx.lineTo(7.2, headY - 7);
+      ctx.fill();
+    }
+  }
+
+  function drawStrikeArm(f, suit, idleBob, punch, fistColor) {
+    const strike = swingClass(f);
+      const handX = 18 + (strike === 2 ? 23 : strike === 1 ? 19 : 16) * punch;
+      const handY = -39 + idleBob + (strike === 2 ? -6 : strike === 1 ? 9 : 3) * punch;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = f.flashWhite > 0 ? '#fff' : suit.accent;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-8, -41 + idleBob);
+      ctx.lineTo(-11, -32 + idleBob);
+      ctx.lineTo(-6, -36 + idleBob);
+      ctx.stroke();
+      ctx.lineWidth = 6;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(8, -42 + idleBob);
+      ctx.lineTo((8 + handX) / 2, handY + 6 * (1 - punch));
+      ctx.lineTo(handX, handY);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(handX, handY, 3.5 + 1.5 * punch, 0, Math.PI * 2);
+      ctx.fillStyle = f.flashWhite > 0 ? '#fff' : fistColor;
+      ctx.fill();
+      ctx.restore();
   }
 
   let cachedLobbySpotKey = '';
@@ -8058,6 +8190,7 @@
   }
 
   function drawFighters(alpha) {
+    drawFighters.nameplateFrame = (drawFighters.nameplateFrame || 0) + 1;
     const nowDraw = performance.now();
     // Leave room for extended limbs and cached labels. Threat arrows render separately.
     const center = view.camX - view.shakeX / view.scale;

@@ -78,6 +78,18 @@ test('match end: the last knock-out still reaches the guests before the result',
   assert(last, 'a last picture goes out first');
   assert.equal(last.fighters[0][17], 1);
 });
+test('match end: the terminal snapshot bypasses backpressure but ordinary snapshots do not', () => {
+  const g = online(load());
+  g.run('onlineWs.bufferedAmount = 8192; lastNetSnapshotAt = -1e9; sendOnlineHostSnapshot()');
+  assert(!g.run('onlineWs').sent.some(m => m.type === 'state'));
+  g.run("{ const [a, b] = fighters; a.stocks = 1; a.lastHitBy = 'p2'; handleRingOut(a); checkMatchEnd(); }");
+  const sent = g.run('onlineWs').sent;
+  const end = sent.findIndex(m => m.kind === 'match_end');
+  assert(end >= 0);
+  const last = sent.slice(0, end).filter(m => m.type === 'state').pop();
+  assert(last, 'the final picture must precede the result even with a full send buffer');
+  assert.equal(last.fighters.find(r => r[0] === 'p2')[17], 1);
+});
 test('match end: the host can start again, also when nothing changed in the room', () => {
   const g = online(load());
   g.run(`finishMatch(fighters[0], 'x'); backToOnlineRoom();`);
@@ -128,6 +140,12 @@ for (const [name, save] of Object.entries(DAMAGED)) test(`saved data: a damaged 
   assert.match(p.batStyle.trim, HEX);
   fight(g).run(`finishMatch(fighters[0], 'x'); renderMissions(); goToLobby(); startMatch(1); draw(1)`);
   assert.doesNotMatch(g.el('missionsList').innerHTML + g.el('endRewardBanner').textContent, /NaN|undefined|<b>1/);
+});
+test('saved data: a malformed object in a numeric field cannot prevent startup', () => {
+  let g;
+  assert.doesNotThrow(() => { g = load({ save: { coins: 345, storyChapter: { toString: 0 } } }); });
+  assert.equal(g.run('profile.coins'), 345);
+  assert.equal(g.run('profile.storyChapter'), 1);
 });
 test('saved data: a good save is kept as it is', () => {
   const save = { name: 'Mido', coins: 345, crowns: 6, streak: 4, storyChapter: 3, storyCleared: false, difficulty: 'hard', equipped: 'batgirl', arena: 'storm_spire', crownHolder: 'Omar', muted: true, musicEnabled: false, flair: ['trim_gold'], batStyle: { ears: 'arkham', emblem: 'oval', trim: '#facc15' },
@@ -351,6 +369,14 @@ test('quality: name plates of two fighters on one spot do not print over each ot
   const [a, b] = json(g, 'fighters.slice(1, 3).map(f => f.name)');
   assert(Math.abs(at[a] - at[b]) >= 12, `${a} at ${at[a]}, ${b} at ${at[b]}`);
 });
+test('quality: unequal-width name plates use interpolated positions and fresh bounds', () => {
+  const g = fight(load(), 2);
+  g.run("fighters[0].name = 'MMMMMMMMMMMMMMMM'; fighters[1].name = 'X'; fighters[0].x = 400; fighters[1].x = 430; fighters[0].prevX = 400; fighters[1].prevX = 430; fighters[0].y = fighters[1].y = ARENA_Y; fighters[0].scale = fighters[1].scale = 1; draw(1)");
+  const labels = json(g, 'fighters.map(f => ({ x: f.plateX, halfW: f.plateHalfW, top: f.plateY - f.plateBaselineY, bottom: f.plateY - f.plateBaselineY + f.plateHeight }))');
+  const [a, b] = labels;
+  assert(Math.abs(a.x - b.x) < a.halfW + b.halfW, 'fixture requires horizontal overlap');
+  assert(a.bottom <= b.top || b.bottom <= a.top, 'unequal-width labels must be stacked without intersection');
+});
 test('quality: a rival keeps the coloured ring on the floor in every part of the roof', () => {
   const g = fight(load());
   const rings = x => g.run(`{ const b = fighters[1]; b.x = b.prevX = ${x}; b.grounded = true; b.batTrim = '#12ab34'; window.__n = 0; const old = ctx.drawImage; ctx.drawImage = img => { if (img === floorPictures.rival.get('#12ab34')) window.__n++; }; drawFighter(b, 1, 1, 1); ctx.drawImage = old; } window.__n`);
@@ -484,6 +510,21 @@ test('room server: a dead phone loses its seat after 30 s, also when the room sl
   for (let i = 0; i < 5; i++) { clock.now += 9000; live = wake(); await live.webSocketMessage(host, '{"type":"ping","t":1}'); }
   assert(dead.closed, 'every wake used to give the dead phone another 30 seconds');
   assert(!host.closed, 'the phone that still talks keeps its seat');
+});
+test('room server: a recent message must survive a wake and expire only after the conservative deadline', async () => {
+  const { clock, wake, seat } = room();
+  const host = seat('p1', 'hosthost1'), guest = seat('p2', 'guestguest');
+  let live = wake();
+  clock.now += 9000;
+  await live.webSocketMessage(guest, '{"type":"ping","t":1}');
+  live = wake();
+  clock.now += 22000;
+  await live.webSocketMessage(host, '{"type":"ping","t":2}');
+  assert(!guest.closed, 'only 22 seconds of real inactivity have passed');
+  clock.now += 10000;
+  await live.webSocketMessage(host, '{"type":"ping","t":3}');
+  assert(guest.closed, 'a dead socket may not remain forever after waking');
+  assert(!host.closed);
 });
 test('room server: the time of the last message is written at most every 10 s', async () => {
   const { clock, wake, seat } = room();

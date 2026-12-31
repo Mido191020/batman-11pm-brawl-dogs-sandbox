@@ -98,7 +98,27 @@ async function check(browser, width, height, touch) {
   await page.goto('https://ui.invalid/?debug=1');
   const click = sel => page.evaluate(s => document.querySelector(s).click(), sel);
   const look = async name => {
-    await page.waitForTimeout(260);
+    // CSS entrance transitions can end later than a fixed sleep on a slow
+    // browser. Wait for visible panels to settle, never for the assertions to pass.
+    await page.evaluate(async () => {
+      const deadline = performance.now() + 2500;
+      let last = '', stableSince = performance.now();
+      for (;;) {
+        await new Promise(requestAnimationFrame);
+        const panels = [...document.querySelectorAll('.sheet, .card, .layer')].filter(el => el.checkVisibility());
+        const signature = JSON.stringify(panels.map(el => {
+          const r = el.getBoundingClientRect();
+          return [r.x, r.y, r.width, r.height].map(v => Math.round(v * 10));
+        }));
+        const animating = panels.some(el => el.getAnimations().some(a =>
+          (a.playState === 'running' || a.playState === 'pending') &&
+          Number.isFinite(a.effect?.getComputedTiming().endTime)));
+        const now = performance.now();
+        if (signature !== last || animating) { last = signature; stableSince = now; }
+        if (!animating && now - stableSince >= 120) break;
+        if (now >= deadline) throw new Error('UI panel layout did not settle');
+      }
+    });
     assert.deepEqual(await page.evaluate(inspect), { small: [], tiny: [], cut: [], wide: 0 }, `${name} at ${width}x${height}`);
     assert.deepEqual(await page.evaluate(inspectLayout), { buttons: true, clipped: [], overlapping: [] }, `${name} at ${width}x${height}`);
   };

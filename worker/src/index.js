@@ -64,9 +64,13 @@ export class BrawlRoom extends DurableObject {
       // Older clients do not ping in the lobby, so silence proves nothing there.
       if (!m || m.disconnected || !m.sid) continue;
       const last = Math.max(Number(m.lastSeenAt) || 0, this._seen?.get(s) || 0);
+      // After hibernation the persisted timestamp may lag real activity by nearly
+      // SEEN_SAVE_MS. Only the in-memory timestamp can use the exact deadline.
+      const grace = this._seen?.has(s) ? 0 : BrawlRoom.SEEN_SAVE_MS;
       if (!last) {
         s.serializeAttachment({ ...m, lastSeenAt: now });
-      } else if (now - last > BrawlRoom.GHOST_MS) {
+        (this._seen || (this._seen = new WeakMap())).set(s, now);
+      } else if (now - last > BrawlRoom.GHOST_MS + grace) {
         this.handleDisconnect(s);
         try { s.close(1001, "Timed out"); } catch (_) {}
       }
@@ -150,6 +154,7 @@ export class BrawlRoom extends DurableObject {
       disconnected: false,
       lastSeenAt: now
     });
+    (this._seen || (this._seen = new WeakMap())).set(server, now);
 
     server.send(JSON.stringify({ type: "welcome", pid, role, code }));
     if (resumePid) {

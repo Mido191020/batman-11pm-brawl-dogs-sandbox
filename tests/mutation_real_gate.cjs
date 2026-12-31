@@ -55,17 +55,21 @@ const MUTANTS = [
   back('TIPS_ONLINE', 'tips:', "if (gameState !== 'playing' || onlineMode || introTimer > 0) {", "if (gameState !== 'playing' || introTimer > 0) {"),
   back('ONVO_ROOM_CODE', 'ONVO: in a', "sheet.classList.toggle('onvo-room', onvoRoom);", ''),
   back('RESIZE_EVERY_TIME', 'quality: a slow', "if (gameState === 'playing' && resizedThisMatch) return;", ''),
-  back('NAMES_ON_NAMES', 'quality: name', 'if (Math.abs(o.plateY - plateTopY) < line)', 'if (false)'),
+  back('NAMES_ON_NAMES', 'quality: name', 'if (top < otherTop + o.plateHeight && top + sprite.h > otherTop)', 'if (false)'),
   back('MUSIC_GONE_AFTER_MUTE', 'sound: music', 'if (!track || track.paused || localBgmMode !== kind)', 'if (!track)'),
   back('NO_FIGHT_MUSIC', 'sound: the fight', "const kind = inFight ? 'fight' : 'lobby';", "const kind = 'lobby';"),
   back('PAID_RING_IGNORED', 'shop: the Neon', "f.isPlayer && profile.flair.includes('parry_cyan')", 'false'),
   back('SUIT_LARGER_THAN_HITS', 'suits: they are', 'ctx.scale(f.facing * f.scale *', 'ctx.scale(1.16 * f.facing * f.scale *'),
-  back('GRADIENT_EVERY_FRAME', 'suits: a fight', '    ctx.fillStyle = fill;\n', '    ctx.fillStyle = ctx.createLinearGradient(0, 0, 1, 1);\n'),
+  back('GRADIENT_EVERY_FRAME', 'suits: a fight', '      ctx.fillStyle = gloveCol;\n', '      ctx.fillStyle = ctx.createLinearGradient(0, 0, 1, 1);\n'),
   back('CATWOMAN_REPAINTED', 'suits: a fighter is', '? getRoseLayers() : null', '? null : null'),
   back('FLOOR_PICTURES_GROW', 'security: at most', 'kept.size >= 12', 'kept.size >= 1e9'),
   back('SOFT_LOBBY_HERO', 'suits: the lobby', '!isFlash && !f.closeUp &&', '!isFlash &&'),
   back('SOFT_LOBBY_CATWOMAN', 'suits: the lobby', '!flash && !f.closeUp &&', '!flash &&'),
   back('GHOST_FORGOTTEN', 'room server: a dead', 'Math.max(Number(m.lastSeenAt) || 0, this._seen?.get(s) || 0)', '(this._seen?.get(s) || 0)', 'worker/src/index.js'),
+  back('TERMINAL_SNAPSHOT_SKIPPED', 'match end: the terminal', 'if (!last && onlineWs.bufferedAmount >= 8192)', 'if (onlineWs.bufferedAmount >= 8192)'),
+  back('BAD_NUMERIC_OBJECT', 'saved data: a malformed object', "if (typeof v !== 'number' && typeof v !== 'string') return other;", ''),
+  back('NARROW_LABEL_WIDTH', 'quality: unequal-width', 'o.plateHalfW + sprite.halfW', 'sprite.halfW * 2'),
+  back('EARLY_GHOST_AFTER_WAKE', 'room server: a recent message', 'const grace = this._seen?.has(s) ? 0 : BrawlRoom.SEEN_SAVE_MS;', 'const grace = 0;', 'worker/src/index.js'),
   back('SEEN_EVERY_MESSAGE', 'room server: the time', 'SEEN_SAVE_MS = 10000', 'SEEN_SAVE_MS = 0', 'worker/src/index.js'),
   back('TRIM_UNCHECKED', 'room server: only', 'trim: cleanTrim(rawStyle.trim)', 'trim: String(rawStyle.trim || "").slice(0, 12)', 'worker/src/index.js'),
   {
@@ -190,7 +194,7 @@ const MUTANTS = [
   },
   {
     id: 'ROOM_KEEPS_GHOSTS', file: 'worker/src/index.js', suite: 'tests/online_rooms.cjs',
-    mutate: src => src.replaceAll('\r', '').replace('now - last > BrawlRoom.GHOST_MS', 'false')
+    mutate: src => src.replaceAll('\r', '').replace('now - last > BrawlRoom.GHOST_MS + grace', 'false')
   },
   {
     id: 'ROOM_WATCHER_AS_RIVAL', file: 'worker/src/index.js', suite: 'tests/online_rooms.cjs',
